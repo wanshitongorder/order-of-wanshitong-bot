@@ -1,0 +1,281 @@
+import os
+import logging
+
+from dotenv import load_dotenv
+load_dotenv(os.getenv("ENV_FILE", ".env"))   # must run before importing your own modules
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+import database
+from database import DuplicateSyncError
+from parser import parse_owstcanonical, OwstcanonicalParseError
+from stats_view import StatsView
+
+TOKEN = os.getenv('DISCORD_TOKEN')
+DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
+if not TOKEN:
+    raise RuntimeError("DISCORD_TOKEN not set in environment/.env — refusing to start.")
+
+# Log to stdout only; never log file contents or tokens
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("arc-alliance-bot")
+
+# Configure gateway intents
+intents = discord.Intents.default()
+intents.message_content = True
+
+MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap — matches parser.MAX_FILE_SIZE_BYTES
+
+class AllianceBot(commands.Bot):
+    async def setup_hook(self) -> None:
+        await database.init_db()
+        if DEV_GUILD_ID:
+            guild = discord.Object(id=int(DEV_GUILD_ID))
+            self.tree.copy_global_to(guild=guild)
+            synced = await self.tree.sync(guild=guild)
+        else:
+            synced = await self.tree.sync()
+        logger.info(f"Synced {len(synced)} slash command(s).")
+
+
+bot = AllianceBot(command_prefix='!', intents=intents)
+
+
+@bot.event
+async def on_ready():
+    logger.info(f'Logged in as {bot.user.name} (ID: {bot.user.id})')
+
+@bot.event
+async def on_message(message: discord.Message):
+    # Process standard prefix commands (if any)
+    await bot.process_commands(message)
+
+    # Ignore bot messages or messages without attachments
+    if message.author.bot or not message.attachments:
+        return
+
+    # Check if this is the registered sync channel
+    sync_channel_id = await database.get_sync_channel(message.guild.id)
+    if not sync_channel_id or message.channel.id != sync_channel_id:
+        return
+
+    # Look for the .owstcanonical file
+    target_file = next((att for att in message.attachments if att.filename.lower().endswith(".owstcanonical")), None)
+    if not target_file:
+        return
+
+    # Guard against excessively large files[cite: 1]
+    if target_file.size > MAX_UPLOAD_SIZE_BYTES:
+        await message.reply(f"❌ File is too large ({target_file.size} bytes).")
+        return
+
+    status_msg = await message.reply("⏳ Processing alliance export...")
+
+    try:
+        raw = await target_file.read()
+        parsed = parse_owstcanonical(raw) #[cite: 1]
+        
+        summary = await database.store_parsed_archive( #[cite: 2]
+            guild_id=message.guild.id,
+            uploaded_by=message.author.id,
+            parsed=parsed,
+        )
+        
+        lines = [
+            f"✅ **Auto-Sync Complete:** {summary['alliance_name']} [{summary['alliance_tag']}]",
+            f"• {summary['players']} players | {summary['weeks']} weeks | {summary['invasions']} invasions",
+        ]
+        if summary["count_mismatches"]:
+            lines.append(f"⚠️ Note: {'; '.join(summary['count_mismatches'])}")
+
+        await status_msg.edit(content="\n".join(lines))
+        
+    except OwstcanonicalParseError as e: #[cite: 1]
+        await status_msg.edit(content=f"❌ Couldn't parse file: {e}")
+    except DuplicateSyncError: #[cite: 2]
+        await status_msg.edit(content="ℹ️ This exact export was already synced for this server.")
+    except Exception:
+        logger.exception("Unexpected error in auto-sync listener")
+        await status_msg.edit(content="❌ An unexpected error occurred while saving the data.")
+
+
+@bot.tree.command(name="ping", description="Responds with Pong and the bot latency!")
+async def ping(interaction: discord.Interaction):
+    """Slash command that replies with Pong! and latency."""
+    latency = round(bot.latency * 1000)
+    await interaction.response.send_message(f'Pong! 🏓 (`{latency}ms`)')
+
+
+@bot.tree.command(name="stats", description="View alliance stats: power/resource leaderboards, invasion damage, and more.")
+async def stats(interaction: discord.Interaction):
+    """
+    Public, read-only command. Opens on the power leaderboard with dropdowns
+    to switch stat/time-range and buttons to page through results 10 at a
+    time. Anyone in the channel can use the controls, not just the person
+    who ran the command.
+    """
+    await interaction.response.defer(thinking=True)  # not ephemeral — this is meant to be visible
+
+    view = StatsView(guild_id=interaction.guild_id)
+    try:
+        embed = await view.initial_embed()
+    except Exception:
+        logger.exception("Unexpected error building initial /stats embed")
+        await interaction.followup.send("❌ Something went wrong loading stats. This has been logged.")
+        return
+
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(name="sync", description="Upload a .owstcanonical alliance export to store a new snapshot.")
+@app_commands.describe(file="The .owstcanonical MASTER export file (zip containing manifest.json + archive.db)")
+# 1. Hides the command in the Discord UI from non-admins
+@app_commands.default_permissions(administrator=True)
+# 2. Enforces the check at the code level
+@app_commands.checks.has_permissions(administrator=True)
+async def sync(interaction: discord.Interaction, file: discord.Attachment):
+    """
+    Officer/Admin-only command: accepts a .owstcanonical attachment, parses it,
+    and upserts the alliance/player/week/invasion data it contains.
+    """
+    await interaction.response.defer(thinking=True, ephemeral=True)
+
+    # --- Validate before touching content ---
+    if not file.filename.lower().endswith(".owstcanonical"):
+        await interaction.followup.send(
+            f"❌ Expected a `.owstcanonical` file, got `{file.filename}`.",
+            ephemeral=True,
+        )
+        return
+
+    if file.size > MAX_UPLOAD_SIZE_BYTES:
+        await interaction.followup.send(
+            f"❌ File is too large ({file.size} bytes, max {MAX_UPLOAD_SIZE_BYTES}).",
+            ephemeral=True,
+        )
+        return
+
+    # --- Download and parse ---
+    try:
+        raw = await file.read()
+    except discord.HTTPException:
+        await interaction.followup.send("❌ Couldn't download the attachment from Discord — try again.", ephemeral=True)
+        return
+
+    try:
+        parsed = parse_owstcanonical(raw)
+    except OwstcanonicalParseError as e:
+        # Message is deliberately user-safe (no stack trace, no internals leaked)
+        await interaction.followup.send(f"❌ Couldn't parse file: {e}", ephemeral=True)
+        return
+    except Exception:
+        # Catch-all so a parser bug never crashes the bot or leaks a traceback to users
+        logger.exception("Unexpected error parsing .owstcanonical upload")
+        await interaction.followup.send(
+            "❌ Something went wrong parsing that file. This has been logged.",
+            ephemeral=True,
+        )
+        return
+
+    # --- Store ---
+    try:
+        summary = await database.store_parsed_archive(
+            guild_id=interaction.guild_id,
+            uploaded_by=interaction.user.id,
+            parsed=parsed,
+        )
+    except DuplicateSyncError:
+        await interaction.followup.send(
+            "ℹ️ This exact export was already synced for this server — nothing new to store.",
+            ephemeral=True,
+        )
+        return
+    except Exception:
+        logger.exception("Unexpected error storing snapshot")
+        await interaction.followup.send(
+            "❌ Parsed the file but failed to save it to the database. This has been logged.",
+            ephemeral=True,
+        )
+        return
+
+    lines = [
+        f"✅ Synced **{summary['alliance_name']}** [{summary['alliance_tag']}]:",
+        f"• {summary['players']} players",
+        f"• {summary['weeks']} weekly snapshots",
+        f"• {summary['invasions']} invasions",
+    ]
+    if summary["count_mismatches"]:
+        lines.append("")
+        lines.append("⚠️ Note: " + "; ".join(summary["count_mismatches"]))
+
+    await interaction.followup.send("\n".join(lines), ephemeral=True)
+
+@bot.tree.command(name="setuppanel", description="Set up a channel to automatically listen for .owstcanonical files.")
+@app_commands.describe(channel="The channel to use as the sync listener (defaults to current channel)")
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def setuppanel(interaction: discord.Interaction, channel: discord.TextChannel = None):
+    """Creates a persistent visual panel and registers the channel for auto-syncing."""
+    target_channel = channel or interaction.channel
+    
+    embed = discord.Embed(
+        title="🛡️ Alliance Data Sync Panel",
+        description=(
+            "**Drop your `.owstcanonical` export files directly into this channel!**\n\n"
+            "The bot is now listening. Any valid export file uploaded here will be "
+            "automatically parsed and added to the alliance database so you can view it with `/stats`."
+        ),
+        color=discord.Color.blurple()
+    )
+    
+    try:
+        await target_channel.send(embed=embed)
+    except discord.Forbidden:
+        await interaction.response.send_message(
+            f"❌ This bot does not have permission to send messages or embeds in {target_channel.mention}. "
+            "Please check the channel roles and permissions, then try again.",
+            ephemeral=True
+        )
+        return
+
+    await database.set_sync_channel(interaction.guild_id, target_channel.id)
+    
+    await interaction.response.send_message(
+        f"✅ Sync panel successfully set up in {target_channel.mention}.", 
+        ephemeral=True
+    )
+
+@sync.error
+async def sync_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    if isinstance(error, app_commands.MissingPermissions):
+        await interaction.response.send_message(
+            "❌ You need **Administrator** permissions to run `/sync`.",
+            ephemeral=True,
+        )
+    else:
+        logger.exception("Unhandled error in /sync", exc_info=error)
+        if interaction.response.is_done():
+            await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
+        else:
+            await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
+
+@setuppanel.error
+async def setuppanel_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    if isinstance(error, app_commands.MissingPermissions):
+        await interaction.response.send_message(
+            "❌ You need **Administrator** permissions to set up the sync panel.",
+            ephemeral=True,
+        )
+    else:
+        logger.exception("Unhandled error in /setuppanel", exc_info=error)
+        if interaction.response.is_done():
+            await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
+        else:
+            await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
+
+
+if __name__ == '__main__':
+    bot.run(TOKEN)
