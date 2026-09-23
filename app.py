@@ -2,7 +2,7 @@ import os
 import logging
 
 from dotenv import load_dotenv
-load_dotenv(os.getenv("ENV_FILE", ".env"))   # must run before importing your own modules
+load_dotenv(os.getenv("ENV_FILE", ".env"))
 
 import discord
 from discord import app_commands
@@ -12,6 +12,7 @@ import database
 from database import DuplicateSyncError
 from parser import parse_owstcanonical, OwstcanonicalParseError
 from stats_view import StatsView
+from player_stats_view import PlayerStatsView
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
@@ -20,13 +21,13 @@ if not TOKEN:
 
 # Log to stdout only; never log file contents or tokens
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("arc-alliance-bot")
+logger = logging.getLogger("wan-shi-tong-bot.app")
 
 # Configure gateway intents
 intents = discord.Intents.default()
 intents.message_content = True
 
-MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap — matches parser.MAX_FILE_SIZE_BYTES
+MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap uploads at 15MB to avoid Discord gateway timeouts and memory issues
 
 class AllianceBot(commands.Bot):
     async def setup_hook(self) -> None:
@@ -116,7 +117,7 @@ async def stats(interaction: discord.Interaction):
     time. Anyone in the channel can use the controls, not just the person
     who ran the command.
     """
-    await interaction.response.defer(thinking=True)  # not ephemeral — this is meant to be visible
+    await interaction.response.defer(thinking=True)
 
     view = StatsView(guild_id=interaction.guild_id)
     try:
@@ -124,6 +125,83 @@ async def stats(interaction: discord.Interaction):
     except Exception:
         logger.exception("Unexpected error building initial /stats embed")
         await interaction.followup.send("❌ Something went wrong loading stats. This has been logged.")
+        return
+
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
+
+async def player_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    """
+    Live-filters players by name as the user types. Choice values are the
+    numeric player_id (unambiguous even if two players share a display
+    name); Choice names are what's shown in the dropdown.
+    """
+    if interaction.guild_id is None:
+        return []
+    matches = await database.search_players(interaction.guild_id, current, limit=25)
+    choices = []
+    for m in matches:
+        suffix = " (departed)" if m["active"] == "Historical" else ""
+        name = f"{m['player_name']}{suffix}"
+        choices.append(app_commands.Choice(name=name[:100], value=str(m["player_id"])))
+    return choices
+
+
+async def _resolve_player_arg(guild_id: int, raw: str):
+    """
+    `raw` is normally a numeric player_id chosen from the autocomplete list.
+    Falls back to name matching in case the user typed free text and hit
+    enter without picking a suggestion. Returns a player dict, a list of
+    ambiguous candidate dicts (len > 1), or None if nothing matched.
+    """
+    raw = raw.strip()
+    if raw.isdigit():
+        player = await database.get_player(guild_id, int(raw))
+        if player is not None:
+            return player
+        # Numeric but not a real player_id — fall through to name search.
+
+    matches = await database.search_players(guild_id, raw, limit=10)
+    if not matches:
+        return None
+    exact = [m for m in matches if m["player_name"].lower() == raw.lower()]
+    if len(exact) == 1:
+        return await database.get_player(guild_id, exact[0]["player_id"])
+    if len(matches) == 1:
+        return await database.get_player(guild_id, matches[0]["player_id"])
+    return matches
+
+
+@bot.tree.command(name="playerstats", description="View one player's power, resource, and invasion history.")
+@app_commands.describe(player="Start typing a player's name to search")
+@app_commands.autocomplete(player=player_autocomplete)
+async def playerstats(interaction: discord.Interaction, player: str):
+    """
+    Public, read-only command, same visibility model as /stats. `player` is
+    normally a player_id string supplied by the autocomplete list above.
+    """
+    await interaction.response.defer(thinking=True)  # not ephemeral — meant to be visible, like /stats
+
+    resolved = await _resolve_player_arg(interaction.guild_id, player)
+    if resolved is None:
+        await interaction.followup.send(
+            f"❌ Couldn't find a player matching `{player}`. Try typing part of their name and picking a suggestion."
+        )
+        return
+    if isinstance(resolved, list):
+        names = ", ".join(f"**{m['player_name']}**" for m in resolved[:10])
+        await interaction.followup.send(
+            f"❌ That matches multiple players ({names}) — pick one from the autocomplete list instead of typing free text."
+        )
+        return
+
+    view = PlayerStatsView(guild_id=interaction.guild_id, player_id=resolved["player_id"])
+    try:
+        embed = await view.initial_embed()
+    except Exception:
+        logger.exception("Unexpected error building initial /playerstats embed")
+        await interaction.followup.send("❌ Something went wrong loading player stats. This has been logged.")
         return
 
     await interaction.followup.send(embed=embed, view=view)

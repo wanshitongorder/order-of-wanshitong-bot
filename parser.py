@@ -1,33 +1,5 @@
 """
 Parser for Avatar: Realms Collide `.owstcanonical` alliance export files.
-
-CONFIRMED FORMAT (verified against a real sample on 2026-09-21):
-A `.owstcanonical` file is a ZIP archive containing exactly:
-  - manifest.json  — export metadata (alliance name/tag, record counts,
-                      database_sha256 integrity hash, officer contribution log)
-  - archive.db     — a SQLite database with the actual alliance data
-
-This replaces an earlier, unverified assumption that the file was raw JSON.
-That assumption was wrong; this version is based on inspecting a real file.
-Column sets below match schema/app_version "1.4.45" as observed. Future
-export versions may add columns — reads use dict-style .get() with defaults
-so unknown/missing columns degrade gracefully rather than crashing, but a
-genuinely different major format (manifest["format"] != 1) is rejected
-outright rather than guessed at.
-
-SECURITY NOTES:
-- Zip is parsed with the stdlib `zipfile` module only; no shell `unzip` call.
-- Extraction guards against zip bombs (total uncompressed size cap, per-file
-  cap, entry count cap) and zip-slip / path traversal (reject any member
-  whose name isn't exactly one of the two expected filenames).
-- archive.db is written to a private temp file and opened SQLite
-  read-only (`mode=ro` URI) — the bot only ever executes hardcoded
-  `SELECT` statements against known tables/columns. Nothing from the file
-  is ever passed to `exec`, `eval`, or used to build SQL dynamically.
-- The manifest's `database_sha256` is verified against the actual bytes of
-  archive.db before it's trusted, catching corruption or tampering between
-  export and upload.
-- The temp file is always removed in a `finally` block, even on error.
 """
 from __future__ import annotations
 
@@ -183,7 +155,7 @@ def _parse_manifest(raw: bytes) -> dict:
     if fmt != SUPPORTED_MANIFEST_FORMAT:
         raise OwstcanonicalParseError(
             f"Unsupported manifest format {fmt!r} (this bot understands format {SUPPORTED_MANIFEST_FORMAT}). "
-            "The export tool may have changed its format — this parser needs an update."
+            "The export tool may have changed its format. Contact the administrator."
         )
 
     if "alliance" not in manifest or "alliance_id" not in manifest.get("alliance", {}):
@@ -199,7 +171,7 @@ def _verify_db_hash(db_bytes: bytes, manifest: dict) -> None:
     actual = hashlib.sha256(db_bytes).hexdigest()
     if actual != claimed:
         raise OwstcanonicalParseError(
-            "archive.db doesn't match the hash declared in manifest.json — "
+            "archive.db doesn't match the hash declared in manifest.json, "
             "the file may be corrupted or was modified after export. Try re-exporting."
         )
 
@@ -213,8 +185,7 @@ def _read_archive_db(db_bytes: bytes, manifest: dict) -> ParsedArchive:
             f.write(db_bytes)
 
         # Read-only URI connection: the bot never writes to the uploaded db,
-        # and only ever runs hardcoded SELECTs below — nothing from the file
-        # is used to construct SQL.
+        # and only ever runs hardcoded SELECTs below
         conn = sqlite3.connect(f"file:{tmp_path}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         try:
