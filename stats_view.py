@@ -1,34 +1,5 @@
 """
 Interactive /stats view.
-
-Layout (each row is a Discord ActionRow, max 5 total — we use at most 4):
-  Row 0: which stat            (Overview / Power / Resources / Invasions)
-  Row 1: time scope            (hidden for Overview; options differ by stat)
-  Row 2: specific week/date    (only shown when scope needs one)
-  Row 3: ◀ Prev | Page X/Y | Next ▶   (hidden for Overview)
-
-State lives on the StatsView instance itself and is mutated in place by
-each component's callback, then the whole view is rebuilt and the message
-is edited — simplest way to keep a single message in sync with several
-interacting controls.
-
-Design notes / assumptions [flagged, not verified against user intent]:
-- "All Time" for Power/Resources means each player's PEAK recorded value
-  across every synced week, not a sum — power and resources are snapshots,
-  so summing them across weeks would double-count the same troops/stockpile.
-  If you actually want something else (e.g. average), say so.
-- Leaderboards use each player's CURRENT name (players.player_name), falling
-  back to the name recorded at the time if a player isn't in the current
-  roster. Swap the COALESCE order in database.py to show historical names
-  instead.
-- The "Specific Week" and "Specific Date" pickers are populated from the
-  database and capped at 25 entries (Discord's hard limit on select
-  options), newest first. If your alliance has synced more than 25 weeks
-  or 25 distinct invasion dates, older ones won't appear in the picker —
-  say if that becomes a real limitation and it can be paged too.
-- Not a persistent view: after 10 minutes idle the whole view disables
-  itself. True persistence across bot restarts needs custom_id-based
-  views re-registered on startup, which felt like overkill here.
 """
 from __future__ import annotations
 
@@ -39,7 +10,7 @@ import discord
 
 import database
 
-logger = logging.getLogger("arc-alliance-bot")
+logger = logging.getLogger("wan-shi-tong-bot.stats_view")
 
 VIEW_TIMEOUT_SECONDS = 600
 PAGE_SIZE = 10
@@ -121,7 +92,10 @@ async def build_overview_embed(state: "StatsState") -> discord.Embed:
             color=discord.Color.orange(),
         )
 
-    embed = discord.Embed(title=f"{overview['name']} [{overview['tag']}]", color=discord.Color.blurple())
+    title = f"{overview['name']} [{overview['tag']}]"
+    if overview.get("server_number"):
+        title += f" — Server {overview['server_number']}"
+    embed = discord.Embed(title=title, color=discord.Color.blurple())
     embed.add_field(
         name="Current Members",
         value=f"**{overview['current_member_count']}**\n*In the alliance now*",
@@ -163,7 +137,7 @@ async def build_power_embed(state: "StatsState") -> discord.Embed:
     if state.scope == "all_time":
         rows = await database.get_power_alltime(state.guild_id)
         footer = "All time (peak power per player)"
-        return _build_leaderboard_embed(STAT_LABELS["power"], discord.Color.gold(), rows, state, footer, unit="")
+        return _build_leaderboard_embed(STAT_LABELS["power"], discord.Color.gold(), rows, state, footer, unit="", show_departed=True)
     elif state.scope == "growth":
         growth = await database.get_power_growth(state.guild_id)
         if growth is None:
@@ -191,7 +165,7 @@ async def build_resources_embed(state: "StatsState") -> discord.Embed:
     if state.scope == "all_time":
         rows = await database.get_resources_alltime(state.guild_id)
         footer = "All time (peak resources per player)"
-        return _build_leaderboard_embed(STAT_LABELS["resources"], discord.Color.green(), rows, state, footer, unit="")
+        return _build_leaderboard_embed(STAT_LABELS["resources"], discord.Color.green(), rows, state, footer, unit="", show_departed=True)
     elif state.scope == "growth":
         growth = await database.get_resources_growth(state.guild_id)
         if growth is None:
@@ -250,7 +224,8 @@ async def build_invasion_embed(state: "StatsState") -> discord.Embed:
         footer = "All time"
 
     return _build_leaderboard_embed(
-        STAT_LABELS["invasions"], discord.Color.red(), rows, state, footer, unit=" dmg", show_count=True
+        STAT_LABELS["invasions"], discord.Color.red(), rows, state, footer, unit=" dmg",
+        show_count=True, show_departed=(footer == "All time"),
     )
 
 
@@ -295,6 +270,7 @@ def _build_leaderboard_embed(
     footer_scope: str,
     unit: str = "",
     show_count: bool = False,
+    show_departed: bool = False,
 ) -> discord.Embed:
     page_rows, clamped_page, total_pages = _paginate(rows, state.page)
     state.page = clamped_page  # keep state in sync if it was out of range
@@ -306,11 +282,15 @@ def _build_leaderboard_embed(
         lines = []
         for i, r in enumerate(page_rows, start=start_rank):
             extra = f" ({r['invasion_count']} invasion{'s' if r['invasion_count'] != 1 else ''})" if show_count else ""
-            lines.append(f"{_medal(i)} **{r['name']}** — {_fmt_number(r['value'])}{unit}{extra}")
+            departed = " 🕊️" if show_departed and r.get("active") == "Historical" else ""
+            lines.append(f"{_medal(i)} **{r['name']}**{departed} — {_fmt_number(r['value'])}{unit}{extra}")
         description = "\n".join(lines)
 
     embed = discord.Embed(title=title, description=description, color=color)
-    embed.set_footer(text=f"{footer_scope} • Page {clamped_page + 1}/{total_pages}")
+    footer = f"{footer_scope} • Page {clamped_page + 1}/{total_pages}"
+    if show_departed:
+        footer += " • 🕊️ = no longer in the alliance"
+    embed.set_footer(text=footer)
     return embed
 
 
@@ -327,8 +307,8 @@ class StatsState:
 
     def __init__(self, guild_id: int):
         self.guild_id = guild_id
-        self.stat = "power"
-        self.scope = DEFAULT_SCOPE["power"]
+        self.stat = "overview"  # Changed from "power" to "overview"
+        self.scope = DEFAULT_SCOPE.get("overview", "all_time")  # Safely defaults since overview has no scopes
         self.week_id: str | None = None
         self.date_str: str | None = None
         self.page = 0
@@ -462,8 +442,12 @@ class StatsView(discord.ui.View):
             # Page indicator label is parsed back out of the embed footer we just built,
             # so Prev/Next reflect the exact same pagination the embed used.
             page_label = "Page 1/1"
-            if embed.footer and embed.footer.text and "Page" in embed.footer.text:
-                page_label = embed.footer.text.split("•")[-1].strip()
+            if embed.footer and embed.footer.text:
+                for part in embed.footer.text.split("•"):
+                    part = part.strip()
+                    if part.startswith("Page"):
+                        page_label = part
+                        break
             self.add_item(PrevButton())
             self.add_item(PageIndicatorButton(page_label))
             self.add_item(NextButton())
@@ -491,4 +475,4 @@ class StatsView(discord.ui.View):
             try:
                 await self.message.edit(view=self)
             except discord.HTTPException:
-                pass  # message may have been deleted — nothing to do
+                pass

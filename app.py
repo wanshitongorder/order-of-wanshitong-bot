@@ -2,7 +2,7 @@ import os
 import logging
 
 from dotenv import load_dotenv
-load_dotenv(os.getenv("ENV_FILE", ".env"))   # must run before importing your own modules
+load_dotenv(os.getenv("ENV_FILE", ".env"))
 
 import discord
 from discord import app_commands
@@ -12,6 +12,9 @@ import database
 from database import DuplicateSyncError
 from parser import parse_owstcanonical, OwstcanonicalParseError
 from stats_view import StatsView
+from player_stats_view import PlayerStatsView
+from event_view import EventView, build_event_embed
+from event_info_view import EventInfoView, event_autocomplete
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
@@ -20,13 +23,13 @@ if not TOKEN:
 
 # Log to stdout only; never log file contents or tokens
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("arc-alliance-bot")
+logger = logging.getLogger("wan-shi-tong-bot.app")
 
 # Configure gateway intents
 intents = discord.Intents.default()
 intents.message_content = True
 
-MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap — matches parser.MAX_FILE_SIZE_BYTES
+MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap uploads at 15MB to avoid Discord gateway timeouts and memory issues
 
 class AllianceBot(commands.Bot):
     async def setup_hook(self) -> None:
@@ -116,7 +119,7 @@ async def stats(interaction: discord.Interaction):
     time. Anyone in the channel can use the controls, not just the person
     who ran the command.
     """
-    await interaction.response.defer(thinking=True)  # not ephemeral — this is meant to be visible
+    await interaction.response.defer(thinking=True)
 
     view = StatsView(guild_id=interaction.guild_id)
     try:
@@ -127,6 +130,132 @@ async def stats(interaction: discord.Interaction):
         return
 
     await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
+
+async def player_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    """
+    Live-filters players by name as the user types. Choice values are the
+    numeric player_id (unambiguous even if two players share a display
+    name); Choice names are what's shown in the dropdown.
+    """
+    if interaction.guild_id is None:
+        return []
+    matches = await database.search_players(interaction.guild_id, current, limit=25)
+    choices = []
+    for m in matches:
+        suffix = " (departed)" if m["active"] == "Historical" else ""
+        name = f"{m['player_name']}{suffix}"
+        choices.append(app_commands.Choice(name=name[:100], value=str(m["player_id"])))
+    return choices
+
+
+async def _resolve_player_arg(guild_id: int, raw: str):
+    """
+    `raw` is normally a numeric player_id chosen from the autocomplete list.
+    Falls back to name matching in case the user typed free text and hit
+    enter without picking a suggestion. Returns a player dict, a list of
+    ambiguous candidate dicts (len > 1), or None if nothing matched.
+    """
+    raw = raw.strip()
+    if raw.isdigit():
+        player = await database.get_player(guild_id, int(raw))
+        if player is not None:
+            return player
+        # Numeric but not a real player_id — fall through to name search.
+
+    matches = await database.search_players(guild_id, raw, limit=10)
+    if not matches:
+        return None
+    exact = [m for m in matches if m["player_name"].lower() == raw.lower()]
+    if len(exact) == 1:
+        return await database.get_player(guild_id, exact[0]["player_id"])
+    if len(matches) == 1:
+        return await database.get_player(guild_id, matches[0]["player_id"])
+    return matches
+
+
+@bot.tree.command(name="playerstats", description="View one player's power, resource, and invasion history.")
+@app_commands.describe(player="Start typing a player's name to search")
+@app_commands.autocomplete(player=player_autocomplete)
+async def playerstats(interaction: discord.Interaction, player: str):
+    """
+    Public, read-only command, same visibility model as /stats. `player` is
+    normally a player_id string supplied by the autocomplete list above.
+    """
+    await interaction.response.defer(thinking=True)  # not ephemeral — meant to be visible, like /stats
+
+    resolved = await _resolve_player_arg(interaction.guild_id, player)
+    if resolved is None:
+        await interaction.followup.send(
+            f"❌ Couldn't find a player matching `{player}`. Try typing part of their name and picking a suggestion."
+        )
+        return
+    if isinstance(resolved, list):
+        names = ", ".join(f"**{m['player_name']}**" for m in resolved[:10])
+        await interaction.followup.send(
+            f"❌ That matches multiple players ({names}) — pick one from the autocomplete list instead of typing free text."
+        )
+        return
+
+    view = PlayerStatsView(guild_id=interaction.guild_id, player_id=resolved["player_id"])
+    try:
+        embed = await view.initial_embed()
+    except Exception:
+        logger.exception("Unexpected error building initial /playerstats embed")
+        await interaction.followup.send("❌ Something went wrong loading player stats. This has been logged.")
+        return
+
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(name="event", description="View which alliance events are currently running (and what's next).")
+async def event(interaction: discord.Interaction):
+    """
+    Public, read-only command, same visibility model as /stats. Requires the
+    guild's server/state number to have been set via /setserver — the event
+    schedule is computed from that server's release date, not from any
+    per-alliance data.
+    """
+    await interaction.response.defer(thinking=True)
+
+    try:
+        embed = await build_event_embed(interaction.guild_id)
+    except Exception:
+        logger.exception("Unexpected error building initial /event embed")
+        await interaction.followup.send("❌ Something went wrong loading the event schedule. This has been logged.")
+        return
+
+    view = EventView(guild_id=interaction.guild_id)
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(name="eventinfo", description="Look up full details (tasks, rewards, tips) for a specific event.")
+@app_commands.describe(event="Start typing an event's name to search")
+@app_commands.autocomplete(event=event_autocomplete)
+async def eventinfo(interaction: discord.Interaction, event: str):
+    """
+    Public, read-only command. `event` is normally an event id string
+    supplied by the autocomplete list above; falls back to nothing special
+    since the autocomplete list is exhaustive (there's no free-text search
+    fallback needed the way /playerstats needs one for player names).
+    """
+    await interaction.response.defer(thinking=True)
+
+    view = EventInfoView(guild_id=interaction.guild_id, event_id=event)
+    try:
+        embed, icon_file = await view.initial_embed()
+    except Exception:
+        logger.exception("Unexpected error building initial /eventinfo embed (event=%s)", event)
+        await interaction.followup.send("❌ Something went wrong loading that event's info. This has been logged.")
+        return
+
+    kwargs = {"embed": embed, "view": view}
+    if icon_file is not None:
+        kwargs["file"] = icon_file
+    await interaction.followup.send(**kwargs)
     view.message = await interaction.original_response()
 
 
@@ -248,6 +377,19 @@ async def setuppanel(interaction: discord.Interaction, channel: discord.TextChan
         ephemeral=True
     )
 
+@bot.tree.command(name="setserver", description="Set the in-game server/state number this alliance plays on.")
+@app_commands.describe(number="The server/state number (1001-1104)")
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def setserver(interaction: discord.Interaction, number: app_commands.Range[int, 1001, 1104]):
+    """Officer/Admin-only command: records the alliance's game server number, since it's not present in .owstcanonical exports."""
+    await database.set_server_number(interaction.guild_id, number)
+    await interaction.response.send_message(
+        f"✅ Server number set to **{number}**.",
+        ephemeral=True,
+    )
+
+
 @sync.error
 async def sync_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.MissingPermissions):
@@ -271,6 +413,21 @@ async def setuppanel_error(interaction: discord.Interaction, error: app_commands
         )
     else:
         logger.exception("Unhandled error in /setuppanel", exc_info=error)
+        if interaction.response.is_done():
+            await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
+        else:
+            await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
+
+
+@setserver.error
+async def setserver_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    if isinstance(error, app_commands.MissingPermissions):
+        await interaction.response.send_message(
+            "❌ You need **Administrator** permissions to set the server number.",
+            ephemeral=True,
+        )
+    else:
+        logger.exception("Unhandled error in /setserver", exc_info=error)
         if interaction.response.is_done():
             await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
         else:

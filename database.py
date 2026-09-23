@@ -3,18 +3,6 @@ Database layer for the ARC Alliance Bot.
 
 Stores data extracted from .owstcanonical uploads, scoped per Discord guild
 (guild_id) so multiple servers using this bot never see each other's data.
-
-Uses aiosqlite so DB calls don't block discord.py's event loop.
-All queries are parameterized — no string-built SQL, no injection surface,
-even though the ultimate source is an uploaded file.
-
-Sync semantics: a "MASTER Canonical Alliance Sync" export is a cumulative
-snapshot (it embeds the full history of merged officer contributions), not
-a delta. Re-uploading the same or a newer master file is expected and
-should update existing rows rather than duplicate them — so writes here
-are upserts keyed on each table's natural key. To avoid needlessly
-reprocessing an identical file twice, sync_log is checked for the file's
-database_sha256 before writing, scoped per guild.
 """
 from __future__ import annotations
 
@@ -31,7 +19,8 @@ DB_PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(__file__), "alliance
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS guild_settings (
     guild_id TEXT PRIMARY KEY,
-    sync_channel_id INTEGER
+    sync_channel_id INTEGER,
+    server_number INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS sync_log (
@@ -142,6 +131,13 @@ async def init_db() -> None:
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("PRAGMA foreign_keys = ON;")
         await db.executescript(SCHEMA)
+
+        # Migration: guild_settings.server_number was added after initial release.
+        async with db.execute("PRAGMA table_info(guild_settings)") as cur:
+            columns = {row[1] async for row in cur}
+        if "server_number" not in columns:
+            await db.execute("ALTER TABLE guild_settings ADD COLUMN server_number INTEGER")
+
         await db.commit()
 
 
@@ -371,7 +367,7 @@ async def get_power_alltime(guild_id: int, limit: Optional[int] = None) -> list[
             FROM weekly_players
             WHERE guild_id = ? AND power IS NOT NULL
         )
-        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.power AS value
+        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.power AS value, p.active AS active
         FROM ranked r
         LEFT JOIN players p ON p.guild_id = ? AND p.player_id = r.player_id
         WHERE r.rn = 1
@@ -396,7 +392,7 @@ async def get_resources_alltime(guild_id: int, limit: Optional[int] = None) -> l
             FROM weekly_players
             WHERE guild_id = ? AND resources IS NOT NULL
         )
-        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.resources AS value
+        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.resources AS value, p.active AS active
         FROM ranked r
         LEFT JOIN players p ON p.guild_id = ? AND p.player_id = r.player_id
         WHERE r.rn = 1
@@ -452,7 +448,7 @@ async def get_invasion_leaderboard(
             GROUP BY player_id
         )
         SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name,
-               t.total_damage AS value, t.invasion_count
+               t.total_damage AS value, t.invasion_count, p.active AS active
         FROM totals t
         JOIN ranked r ON r.player_id = t.player_id AND r.rn = 1
         LEFT JOIN players p ON p.guild_id = ? AND p.player_id = t.player_id
@@ -601,10 +597,12 @@ async def get_alliance_overview(guild_id: int) -> Optional[dict]:
             last_synced_at = (await cur.fetchone())["t"]
 
     latest_week = await get_latest_week(guild_id)
+    server_number = await get_server_number(guild_id)
 
     return {
         "name": alliance_row["name"],
         "tag": alliance_row["tag"],
+        "server_number": server_number,
         "current_member_count": current_member_count,
         "alltime_tracked_count": alltime_tracked_count,
         "active_count": active_count,
@@ -647,3 +645,132 @@ async def get_sync_channel(guild_id: int) -> Optional[int]:
         async with db.execute("SELECT sync_channel_id FROM guild_settings WHERE guild_id = ?", (str(guild_id),)) as cur:
             row = await cur.fetchone()
             return row[0] if row else None
+
+
+async def set_server_number(guild_id: int, server_number: int) -> None:
+    """Save the in-game server/state number this alliance plays on (not present in .owstcanonical exports)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO guild_settings (guild_id, server_number)
+            VALUES (?, ?)
+            ON CONFLICT(guild_id) DO UPDATE SET server_number = excluded.server_number
+            """,
+            (str(guild_id), server_number),
+        )
+        await db.commit()
+
+
+async def get_server_number(guild_id: int) -> Optional[int]:
+    """Retrieve the in-game server/state number for a guild, if set."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT server_number FROM guild_settings WHERE guild_id = ?", (str(guild_id),)) as cur:
+            row = await cur.fetchone()
+            return row[0] if row else None
+
+
+# --- /playerstats support --------------------------------------------------
+
+def _escape_like(raw: str) -> str:
+    """
+    Escape SQLite LIKE wildcards in user-typed search text. Parameter
+    binding already prevents SQL injection here; this is purely so a player
+    named e.g. "50%_Cool" doesn't accidentally act as a wildcard pattern.
+    """
+    return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+async def search_players(guild_id: int, query: str, limit: int = 25) -> list[dict]:
+    """
+    Name search for the /playerstats autocomplete dropdown. Matches
+    anywhere in the name (case-insensitive); players whose name *starts*
+    with the query are ranked first, then alphabetically. Includes departed
+    (active='Historical') players — /playerstats can still look them up.
+    Capped at 25 to match Discord's autocomplete result limit.
+    """
+    escaped = _escape_like(query.strip())
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT player_id, player_name, active
+            FROM players
+            WHERE guild_id = ? AND player_name LIKE ? ESCAPE '\\'
+            ORDER BY
+                CASE WHEN player_name LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END,
+                player_name COLLATE NOCASE ASC
+            LIMIT ?
+            """,
+            (str(guild_id), f"%{escaped}%", f"{escaped}%", limit),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_player(guild_id: int, player_id: int) -> Optional[dict]:
+    """Single player's profile fields (not their stats — see get_player_weekly_history)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT player_id, player_name, active, alliance_role, join_date, leave_date,
+                   discord, discord_name, weekly_activity, activity_reason, reliable
+            FROM players
+            WHERE guild_id = ? AND player_id = ?
+            """,
+            (str(guild_id), player_id),
+        ) as cur:
+            row = await cur.fetchone()
+            return dict(row) if row else None
+
+
+async def get_player_weekly_history(guild_id: int, player_id: int) -> list[dict]:
+    """
+    This player's own weekly_players records joined to week metadata, in
+    chronological order (oldest first). Deltas/growth % for /playerstats
+    are computed against *this list's* previous entry — i.e. the previous
+    week THIS player has a record for, not necessarily the guild's
+    previous synced week (a player who missed a sync just has a gap
+    skipped, rather than showing a misleading delta against a stale week).
+    Only weeks with a record for this player are included, so there's no
+    week-count cap here (unlike the 25-item pickers elsewhere) — Prev/Next
+    buttons in the view step through all of them.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT w.week_id, w.year, w.week_number, w.start_date, w.end_date,
+                   wp.power, wp.resources, wp.pvp_points, wp.record_status
+            FROM weekly_players wp
+            JOIN weeks w ON w.guild_id = wp.guild_id AND w.week_id = wp.week_id
+            WHERE wp.guild_id = ? AND wp.player_id = ?
+            ORDER BY w.year ASC, w.week_number ASC
+            """,
+            (str(guild_id), player_id),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_player_invasions_for_week(
+    guild_id: int, player_id: int, iso_year: int, iso_week: int
+) -> list[dict]:
+    """
+    Every invasion this player took part in during one ISO year+week, most
+    recent first. Same iso_year/iso_week convention as the rest of the
+    codebase (see build_invasion_embed's "this_week" branch in
+    stats_view.py): a synced week's (year, week_number) is treated as
+    (iso_year, iso_week) for matching against invasions.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT i.date_utc, i.boss, i.difficulty, ip.damage, ip.rank
+            FROM invasion_players ip
+            JOIN invasions i ON i.guild_id = ip.guild_id AND i.invasion_id = ip.invasion_id
+            WHERE ip.guild_id = ? AND ip.player_id = ? AND i.iso_year = ? AND i.iso_week = ?
+            ORDER BY i.date_utc DESC
+            """,
+            (str(guild_id), player_id, iso_year, iso_week),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
