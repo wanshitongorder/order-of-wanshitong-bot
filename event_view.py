@@ -10,7 +10,8 @@ import logging
 import discord
 
 import database
-from event_data import EVENTS, SERVERS
+from event_data import EVENTS, SERVERS, EventDef
+from event_info_view import EventInfoView
 from event_schedule import (
     Server,
     create_context,
@@ -25,6 +26,7 @@ logger = logging.getLogger("arc-alliance-bot")
 
 MAX_ACTIVE_SHOWN = 10
 MAX_UPCOMING_SHOWN = 8
+UPCOMING_WINDOW_DAYS = 7
 CHRONICLE_LAST_DAY = 67
 
 
@@ -41,6 +43,31 @@ def _field_value(lines: list[str], sep: str = "\n") -> str:
     return value
 
 
+def _resolve_server(guild_id: int, server_number: int | None) -> Server | None:
+    if server_number is None:
+        return None
+    release_date = SERVERS.get(server_number)
+    if release_date is None:
+        return None
+    return Server(id=server_number, release_date=release_date)
+
+
+async def _get_active_events(guild_id: int) -> list[EventDef]:
+    """
+    Currently-active events for guild_id's configured server. Returns an
+    empty list if the guild has no server configured or the server has no
+    release-date data. The returned list is sorted by soonest-ending first, 
+    then soonest-starting next, then all-time.
+    """
+    server_number = await database.get_server_number(guild_id)
+    server = _resolve_server(guild_id, server_number)
+    if server is None:
+        return []
+    ctx = create_context(server)
+    ranked = sort_events(EVENTS, server, ctx=ctx)
+    return [e for e, s in ranked if s.is_active]
+
+
 async def build_event_embed(guild_id: int) -> discord.Embed:
     server_number = await database.get_server_number(guild_id)
     if server_number is None:
@@ -48,13 +75,13 @@ async def build_event_embed(guild_id: int) -> discord.Embed:
             title="Server not configured",
             description=(
                 "This server hasn't been linked to an in-game world yet.\n"
-                "Ask an officer to run `/setserver` with your alliance's server/state number first."
+                "Ask an officer to run `/setserver` with your alliance's in-game server first."
             ),
             color=discord.Color.orange(),
         )
 
-    release_date = SERVERS.get(server_number)
-    if release_date is None:
+    server = _resolve_server(guild_id, server_number)
+    if server is None:
         return discord.Embed(
             title="Unknown server",
             description=(
@@ -64,12 +91,25 @@ async def build_event_embed(guild_id: int) -> discord.Embed:
             color=discord.Color.orange(),
         )
 
-    server = Server(id=server_number, release_date=release_date)
     ctx = create_context(server)
     ranked = sort_events(EVENTS, server, ctx=ctx)
 
     active = [(e, s) for e, s in ranked if s.is_active]
-    upcoming = [(e, s) for e, s in ranked if not s.is_active and not s.is_disabled and not s.is_all_time and s.next_start is not None]
+
+    upcoming_window_ms = ctx.now + UPCOMING_WINDOW_DAYS * 86_400_000
+    upcoming = [
+        (e, s) for e, s in ranked
+        if not s.is_active
+        and not s.is_disabled
+        and not s.is_all_time
+        and s.next_start is not None
+        and s.next_start <= upcoming_window_ms
+    ]
+    # `ranked` (from sort_events) already orders non-active events by
+    # next_start ascending, but sort explicitly here too so this list's
+    # ordering doesn't silently depend on that upstream invariant.
+    upcoming.sort(key=lambda pair: pair[1].next_start)
+
     all_time = [e for e, s in ranked if s.is_all_time]
 
     overview = await database.get_alliance_overview(guild_id)
@@ -95,8 +135,8 @@ async def build_event_embed(guild_id: int) -> discord.Embed:
     if upcoming:
         lines = [f"**{event['name']}** — starts {_ts(status.next_start)}" for event, status in upcoming[:MAX_UPCOMING_SHOWN]]
         if len(upcoming) > MAX_UPCOMING_SHOWN:
-            lines.append(f"…and {len(upcoming) - MAX_UPCOMING_SHOWN} more")
-        embed.add_field(name="🔜 Upcoming", value=_field_value(lines), inline=False)
+            lines.append(f"…and {len(upcoming) - MAX_UPCOMING_SHOWN} more within {UPCOMING_WINDOW_DAYS} days")
+        embed.add_field(name=f"🔜 Upcoming (next {UPCOMING_WINDOW_DAYS} days)", value=_field_value(lines), inline=False)
 
     if all_time:
         embed.add_field(
@@ -149,12 +189,149 @@ class RefreshButton(discord.ui.Button):
         await interaction.response.edit_message(embed=embed, view=self.view)
 
 
+async def _send_event_info(interaction: discord.Interaction, guild_id: int, event_id: str) -> None:
+    """Send a fresh, ephemeral /eventinfo-style panel as a new message (interaction has not responded yet)."""
+    info_view = EventInfoView(guild_id=guild_id, event_id=event_id)
+    try:
+        embed, icon_file = await info_view.initial_embed()
+    except Exception:
+        logger.exception("Failed to build /eventinfo embed from /event active-event button (event_id=%s)", event_id)
+        await interaction.response.send_message(
+            "❌ Something went wrong loading that event's info. This has been logged.", ephemeral=True
+        )
+        return
+    kwargs = {"embed": embed, "view": info_view, "ephemeral": True}
+    if icon_file is not None:
+        kwargs["file"] = icon_file
+    await interaction.response.send_message(**kwargs)
+    info_view.message = await interaction.original_response()
+
+
+ACTIVE_PICKER_PROMPT = "Multiple events are active right now. Pick one:"
+
+
+class ActiveEventInfoView(EventInfoView):
+    """
+    Same panel as /eventinfo, opened from the /event active-events picker.
+    Adds a Back button (on its own row, clear of EventInfoView's own
+    select/pager row) that returns to the picker instead of dead-ending.
+    Overriding the private `_rebuild_items` hook (rather than re-adding the
+    button after the fact) is what keeps Back present across every refresh
+    triggered by EventInfoView's own section/table selects and pager
+    buttons, since those call `_rebuild_items` -> `clear_items()` directly.
+    """
+
+    def __init__(self, guild_id: int, event_id: str, active_events: list[EventDef]):
+        super().__init__(guild_id=guild_id, event_id=event_id)
+        self.active_events = active_events
+
+    async def _rebuild_items(self) -> tuple[discord.Embed, discord.File | None]:
+        embed, icon_file = await super()._rebuild_items()
+        self.add_item(BackToActiveListButton())
+        return embed, icon_file
+
+
+class BackToActiveListButton(discord.ui.Button):
+    def __init__(self):
+        super().__init__(label="◀ Back", style=discord.ButtonStyle.secondary, row=3)
+
+    async def callback(self, interaction: discord.Interaction):
+        view: ActiveEventInfoView = self.view
+        picker = ActiveEventPickerView(view.guild_id, view.active_events)
+        await interaction.response.edit_message(
+            content=ACTIVE_PICKER_PROMPT, embed=None, view=picker, attachments=[]
+        )
+        picker.message = await interaction.original_response()
+
+
+async def _edit_into_event_info(
+    interaction: discord.Interaction, guild_id: int, event_id: str, active_events: list[EventDef]
+) -> None:
+    """Replace the interaction's own (ephemeral) message with an /eventinfo-style panel for event_id."""
+    info_view = ActiveEventInfoView(guild_id=guild_id, event_id=event_id, active_events=active_events)
+    try:
+        embed, icon_file = await info_view.initial_embed()
+    except Exception:
+        logger.exception("Failed to build /eventinfo embed from /event active-event picker (event_id=%s)", event_id)
+        await interaction.response.send_message(
+            "❌ Something went wrong loading that event's info. This has been logged.", ephemeral=True
+        )
+        return
+    attachments = [icon_file] if icon_file is not None else []
+    await interaction.response.edit_message(content=None, embed=embed, view=info_view, attachments=attachments)
+    info_view.message = await interaction.original_response()
+
+
+class ActiveEventSelect(discord.ui.Select):
+    def __init__(self, guild_id: int, active_events: list[EventDef]):
+        self.guild_id = guild_id
+        self.active_events = active_events
+        options = [
+            discord.SelectOption(label=e["name"][:100], value=e["id"])
+            for e in active_events[:25]  # Discord select menus cap out at 25 options.
+        ]
+        super().__init__(placeholder="Choose an active event...", options=options, min_values=1, max_values=1)
+
+    async def callback(self, interaction: discord.Interaction):
+        await _edit_into_event_info(interaction, self.guild_id, self.values[0], self.active_events)
+
+
+class ActiveEventPickerView(discord.ui.View):
+    """Ephemeral one-shot picker shown when more than one event is active."""
+
+    def __init__(self, guild_id: int, active_events: list[EventDef]):
+        super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
+        self.guild_id = guild_id
+        self.message: discord.Message | None = None
+        self.add_item(ActiveEventSelect(guild_id, active_events))
+
+    async def on_timeout(self) -> None:
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+
+class ActiveEventInfoButton(discord.ui.Button):
+    def __init__(self):
+        super().__init__(label="ℹ️ Active Event Info", style=discord.ButtonStyle.primary, row=0)
+
+    async def callback(self, interaction: discord.Interaction):
+        view: EventView = self.view
+        try:
+            active = await _get_active_events(view.guild_id)
+        except Exception:
+            logger.exception("Failed to load active events for /event info button")
+            await interaction.response.send_message(
+                "❌ Something went wrong loading active events. This has been logged.", ephemeral=True
+            )
+            return
+
+        if not active:
+            await interaction.response.send_message(
+                "No time-boxed events are active right now.", ephemeral=True
+            )
+            return
+
+        if len(active) == 1:
+            await _send_event_info(interaction, view.guild_id, active[0]["id"])
+            return
+
+        picker = ActiveEventPickerView(view.guild_id, active)
+        await interaction.response.send_message(ACTIVE_PICKER_PROMPT, view=picker, ephemeral=True)
+        picker.message = await interaction.original_response()
+
+
 class EventView(discord.ui.View):
     def __init__(self, guild_id: int):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
         self.guild_id = guild_id
         self.message: discord.Message | None = None
         self.add_item(RefreshButton())
+        self.add_item(ActiveEventInfoButton())
 
     async def on_timeout(self) -> None:
         for item in self.children:

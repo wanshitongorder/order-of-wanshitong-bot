@@ -1444,7 +1444,7 @@ EVENT_CONTENT: dict[str, dict] = {
             "Cross-server TGL's activity varies quite a lot as each of the 4 server on your server-pool gets the new hero cycle on different times. If obtaining the hero immediately is not a priority, consider keeping track of which TGL is the least active one."
         ],
         'informations': [
-            'The hero rotates after **every third event**.\nThe rotation for The Greatest Leader (Cross Server) is **Yangchen ➔ Roku ➔ Kuruk ➔ Zaheer ➔ Kuvira ➔ Jinora ➔ Desna & Eska ➔ Opal ➔ Bolin**.'
+            'The hero rotates after **every third event**.\nThe rotation for The Greatest Leader (Cross Server) is **Yangchen ➔ Roku ➔ Kuruk ➔ Zaheer ➔ Kuvira ➔ Jinora ➔ Desna & Eska ➔ Opal ➔ Bolin ➔ Ty Lee ➔ Mad King - King Bumi ➔ Kelsang**.'
         ],
         'details_lines': [
             'Determine the greatest leader in the world.',
