@@ -92,7 +92,10 @@ async def build_overview_embed(state: "StatsState") -> discord.Embed:
             color=discord.Color.orange(),
         )
 
-    embed = discord.Embed(title=f"{overview['name']} [{overview['tag']}]", color=discord.Color.blurple())
+    title = f"{overview['name']} [{overview['tag']}]"
+    if overview.get("server_number"):
+        title += f" — Server {overview['server_number']}"
+    embed = discord.Embed(title=title, color=discord.Color.blurple())
     embed.add_field(
         name="Current Members",
         value=f"**{overview['current_member_count']}**\n*In the alliance now*",
@@ -304,8 +307,8 @@ class StatsState:
 
     def __init__(self, guild_id: int):
         self.guild_id = guild_id
-        self.stat = "power"
-        self.scope = DEFAULT_SCOPE["power"]
+        self.stat = "overview"  # Changed from "power" to "overview"
+        self.scope = DEFAULT_SCOPE.get("overview", "all_time")  # Safely defaults since overview has no scopes
         self.week_id: str | None = None
         self.date_str: str | None = None
         self.page = 0
@@ -472,4 +475,4 @@ class StatsView(discord.ui.View):
             try:
                 await self.message.edit(view=self)
             except discord.HTTPException:
-                pass  # message may have been deleted — nothing to do
+                pass

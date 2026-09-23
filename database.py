@@ -19,7 +19,8 @@ DB_PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(__file__), "alliance
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS guild_settings (
     guild_id TEXT PRIMARY KEY,
-    sync_channel_id INTEGER
+    sync_channel_id INTEGER,
+    server_number INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS sync_log (
@@ -130,6 +131,13 @@ async def init_db() -> None:
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("PRAGMA foreign_keys = ON;")
         await db.executescript(SCHEMA)
+
+        # Migration: guild_settings.server_number was added after initial release.
+        async with db.execute("PRAGMA table_info(guild_settings)") as cur:
+            columns = {row[1] async for row in cur}
+        if "server_number" not in columns:
+            await db.execute("ALTER TABLE guild_settings ADD COLUMN server_number INTEGER")
+
         await db.commit()
 
 
@@ -589,10 +597,12 @@ async def get_alliance_overview(guild_id: int) -> Optional[dict]:
             last_synced_at = (await cur.fetchone())["t"]
 
     latest_week = await get_latest_week(guild_id)
+    server_number = await get_server_number(guild_id)
 
     return {
         "name": alliance_row["name"],
         "tag": alliance_row["tag"],
+        "server_number": server_number,
         "current_member_count": current_member_count,
         "alltime_tracked_count": alltime_tracked_count,
         "active_count": active_count,
@@ -633,6 +643,28 @@ async def get_sync_channel(guild_id: int) -> Optional[int]:
     """Retrieve the designated sync channel for a guild."""
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute("SELECT sync_channel_id FROM guild_settings WHERE guild_id = ?", (str(guild_id),)) as cur:
+            row = await cur.fetchone()
+            return row[0] if row else None
+
+
+async def set_server_number(guild_id: int, server_number: int) -> None:
+    """Save the in-game server/state number this alliance plays on (not present in .owstcanonical exports)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO guild_settings (guild_id, server_number)
+            VALUES (?, ?)
+            ON CONFLICT(guild_id) DO UPDATE SET server_number = excluded.server_number
+            """,
+            (str(guild_id), server_number),
+        )
+        await db.commit()
+
+
+async def get_server_number(guild_id: int) -> Optional[int]:
+    """Retrieve the in-game server/state number for a guild, if set."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT server_number FROM guild_settings WHERE guild_id = ?", (str(guild_id),)) as cur:
             row = await cur.fetchone()
             return row[0] if row else None
 

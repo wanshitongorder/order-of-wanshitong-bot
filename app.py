@@ -13,6 +13,8 @@ from database import DuplicateSyncError
 from parser import parse_owstcanonical, OwstcanonicalParseError
 from stats_view import StatsView
 from player_stats_view import PlayerStatsView
+from event_view import EventView, build_event_embed
+from event_info_view import EventInfoView, event_autocomplete
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
@@ -208,6 +210,55 @@ async def playerstats(interaction: discord.Interaction, player: str):
     view.message = await interaction.original_response()
 
 
+@bot.tree.command(name="event", description="View which alliance events are currently running (and what's next).")
+async def event(interaction: discord.Interaction):
+    """
+    Public, read-only command, same visibility model as /stats. Requires the
+    guild's server/state number to have been set via /setserver — the event
+    schedule is computed from that server's release date, not from any
+    per-alliance data.
+    """
+    await interaction.response.defer(thinking=True)
+
+    try:
+        embed = await build_event_embed(interaction.guild_id)
+    except Exception:
+        logger.exception("Unexpected error building initial /event embed")
+        await interaction.followup.send("❌ Something went wrong loading the event schedule. This has been logged.")
+        return
+
+    view = EventView(guild_id=interaction.guild_id)
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(name="eventinfo", description="Look up full details (tasks, rewards, tips) for a specific event.")
+@app_commands.describe(event="Start typing an event's name to search")
+@app_commands.autocomplete(event=event_autocomplete)
+async def eventinfo(interaction: discord.Interaction, event: str):
+    """
+    Public, read-only command. `event` is normally an event id string
+    supplied by the autocomplete list above; falls back to nothing special
+    since the autocomplete list is exhaustive (there's no free-text search
+    fallback needed the way /playerstats needs one for player names).
+    """
+    await interaction.response.defer(thinking=True)
+
+    view = EventInfoView(guild_id=interaction.guild_id, event_id=event)
+    try:
+        embed, icon_file = await view.initial_embed()
+    except Exception:
+        logger.exception("Unexpected error building initial /eventinfo embed (event=%s)", event)
+        await interaction.followup.send("❌ Something went wrong loading that event's info. This has been logged.")
+        return
+
+    kwargs = {"embed": embed, "view": view}
+    if icon_file is not None:
+        kwargs["file"] = icon_file
+    await interaction.followup.send(**kwargs)
+    view.message = await interaction.original_response()
+
+
 @bot.tree.command(name="sync", description="Upload a .owstcanonical alliance export to store a new snapshot.")
 @app_commands.describe(file="The .owstcanonical MASTER export file (zip containing manifest.json + archive.db)")
 # 1. Hides the command in the Discord UI from non-admins
@@ -326,6 +377,19 @@ async def setuppanel(interaction: discord.Interaction, channel: discord.TextChan
         ephemeral=True
     )
 
+@bot.tree.command(name="setserver", description="Set the in-game server/state number this alliance plays on.")
+@app_commands.describe(number="The server/state number (1001-1104)")
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def setserver(interaction: discord.Interaction, number: app_commands.Range[int, 1001, 1104]):
+    """Officer/Admin-only command: records the alliance's game server number, since it's not present in .owstcanonical exports."""
+    await database.set_server_number(interaction.guild_id, number)
+    await interaction.response.send_message(
+        f"✅ Server number set to **{number}**.",
+        ephemeral=True,
+    )
+
+
 @sync.error
 async def sync_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.MissingPermissions):
@@ -349,6 +413,21 @@ async def setuppanel_error(interaction: discord.Interaction, error: app_commands
         )
     else:
         logger.exception("Unhandled error in /setuppanel", exc_info=error)
+        if interaction.response.is_done():
+            await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
+        else:
+            await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
+
+
+@setserver.error
+async def setserver_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    if isinstance(error, app_commands.MissingPermissions):
+        await interaction.response.send_message(
+            "❌ You need **Administrator** permissions to set the server number.",
+            ephemeral=True,
+        )
+    else:
+        logger.exception("Unhandled error in /setserver", exc_info=error)
         if interaction.response.is_done():
             await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
         else:
