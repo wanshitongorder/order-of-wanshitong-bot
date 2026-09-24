@@ -26,6 +26,9 @@ PRUNE_AFTER_MS = 30 * DAY_MS         # forget sent-reminder records older than t
 MAX_EMBED_DESCRIPTION = 4000         # Discord's limit is 4096
 
 KIND_START = "start"
+KIND_ENDING = "ending"
+KIND_ENDED = "ended"
+ENDING_SOON_MS = DAY_MS
 
 def _duration_ms(event: EventDef) -> int:
     d = event.get("duration")
@@ -80,15 +83,66 @@ def compute_due_reminders(server: Server, now: int | None = None, disabled: froz
     return due
 
 
-def _build_embed(reminders: list[Reminder]) -> discord.Embed:
-    lines = [f"• **{r.event['name']}** — ends <t:{r.end_ms // 1000}:R>" for r in reminders]
-    description = "\n".join(lines)
-    if len(description) > MAX_EMBED_DESCRIPTION:
-        kept = description[:MAX_EMBED_DESCRIPTION].rsplit("\n", 1)[0]
-        description = f"{kept}\n…and {len(reminders) - kept.count(chr(10)) - 1} more"
+def compute_ending_soon_reminders(server: Server, now: int | None = None, disabled: frozenset[str] | set[str] = frozenset()) -> list[Reminder]:
+    """Active events with at most ENDING_SOON_MS left for `server`, ignoring which were already sent."""
+    ctx = create_context(server, now=now)
+    ending: list[Reminder] = []
+
+    for event in REMINDABLE_EVENTS:
+        if event["id"] in disabled or _duration_ms(event) <= ENDING_SOON_MS:
+            continue
+        status = get_event_status(event, server, ctx=ctx)
+        if status.is_disabled or not status.is_active or status.remaining_time is None:
+            continue
+        if 0 < status.remaining_time <= ENDING_SOON_MS:
+            end = ctx.now + status.remaining_time
+            ending.append(Reminder(event, end - _duration_ms(event), end))
+
+    ending.sort(key=lambda r: (r.end_ms, r.event["name"]))
+    return ending
+
+
+def compute_ended_reminders(server: Server, now: int | None = None, disabled: frozenset[str] | set[str] = frozenset()) -> list[Reminder]:
+    """Events that ended within the last START_GRACE_MS for `server`, ignoring which were already sent."""
+    now = now_ms() if now is None else now
+    ctx = create_context(server, now=now - START_GRACE_MS)  # what was running at the start of the window
+    ended: list[Reminder] = []
+
+    for event in REMINDABLE_EVENTS:
+        if event["id"] in disabled:
+            continue
+        status = get_event_status(event, server, ctx=ctx)
+        if status.is_disabled or not status.is_active or status.remaining_time is None:
+            continue
+        end = ctx.now + status.remaining_time
+        if end <= now:
+            ended.append(Reminder(event, end - _duration_ms(event), end))
+
+    ended.sort(key=lambda r: (r.end_ms, r.event["name"]))
+    return ended
+
+
+def _section(header: str, reminders: list[Reminder], limit: int, past: bool = False) -> str:
+    verb = "ended" if past else "ends"
+    lines = [f"• **{r.event['name']}** — {verb} <t:{r.end_ms // 1000}:R>" for r in reminders]
+    text = f"**{header}**\n" + "\n".join(lines)
+    if len(text) > limit:
+        kept = text[:limit].rsplit("\n", 1)[0]
+        text = f"{kept}\n…and {len(lines) - kept.count(chr(10))} more"
+    return text
+
+
+def _build_embed(started: list[Reminder], ending: list[Reminder], ended: list[Reminder]) -> discord.Embed:
+    parts = [
+        ("📅 New Events Started", started, False),
+        ("⏳ Ending Soon", ending, False),
+        ("🏁 Events Ended", ended, True),
+    ]
+    parts = [p for p in parts if p[1]]
+    sections = [_section(h, r, MAX_EMBED_DESCRIPTION // len(parts), past) for h, r, past in parts]
     return discord.Embed(
-        title="📅 New Events Started",
-        description=description,
+        title="Event Reminders",
+        description="\n\n".join(sections),
         color=discord.Color.gold(),
     )
 
@@ -100,21 +154,26 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
         return
 
     disabled = await database.get_disabled_reminder_events(guild_id)
-    due = compute_due_reminders(Server(id=target["server_number"], release_date=release_date), now, disabled)
-    if not due:
-        return
+    server = Server(id=target["server_number"], release_date=release_date)
+    candidates = [
+        (KIND_START, compute_due_reminders(server, now, disabled)),
+        (KIND_ENDING, compute_ending_soon_reminders(server, now, disabled)),
+        (KIND_ENDED, compute_ended_reminders(server, now, disabled)),
+    ]
 
     # Claim before sending so a restart or overlapping tick can never post the same reminder twice.
-    claimed: list[Reminder] = []
-    for r in due:
-        if await database.claim_event_reminder(guild_id, r.event["id"], KIND_START, r.start_ms):
-            claimed.append(r)
-    if not claimed:
+    claimed: dict[str, list[Reminder]] = {KIND_START: [], KIND_ENDING: [], KIND_ENDED: []}
+    for kind, reminders in candidates:
+        for r in reminders:
+            if await database.claim_event_reminder(guild_id, r.event["id"], kind, r.start_ms):
+                claimed[kind].append(r)
+    if not any(claimed.values()):
         return
 
     async def unclaim_all():
-        for r in claimed:
-            await database.release_event_reminder(guild_id, r.event["id"], KIND_START, r.start_ms)
+        for kind, reminders in claimed.items():
+            for r in reminders:
+                await database.release_event_reminder(guild_id, r.event["id"], kind, r.start_ms)
 
     channel = bot.get_channel(target["channel_id"])
     if not isinstance(channel, discord.abc.Messageable):
@@ -129,7 +188,7 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
     try:
         await channel.send(
             content=role.mention if role else None,
-            embed=_build_embed(claimed),
+            embed=_build_embed(claimed[KIND_START], claimed[KIND_ENDING], claimed[KIND_ENDED]),
             allowed_mentions=discord.AllowedMentions(roles=True, everyone=False, users=False),
         )
     except discord.Forbidden:
