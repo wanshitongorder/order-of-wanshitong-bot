@@ -189,96 +189,96 @@ EVENT_CONTENT: dict[str, dict] = {
                 'title': 'Day 1 - I (Login)',
                 'description': None,
                 'lines': [
-                    '• Log in for **1 Day** ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~76 Gems',
-                    '• Log in for **2 Days** ➔ **2x** 🍪 Avatar Cookie, **2x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~152 Gems',
-                    '• Log in for **3 Days** ➔ **3x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~238 Gems',
-                    '• Log in for **4 Days** ➔ **4x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **40,000x** <:cab:1552248868576698368> Food, **40,000x** <:wood:1552248876176637993> Wood, **40,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~384 Gems',
-                    '• Log in for **5 Days** ➔ **5x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~855 Gems'
+                    '• Log in for **1 Day** ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~76 Gems',
+                    '• Log in for **2 Days** ➔ **2x** <:aangcookie:1552563559953727498> Avatar Cookie, **2x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~152 Gems',
+                    '• Log in for **3 Days** ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~238 Gems',
+                    '• Log in for **4 Days** ➔ **4x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **40,000x** <:cab:1552248868576698368> Food, **40,000x** <:wood:1552248876176637993> Wood, **40,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~384 Gems',
+                    '• Log in for **5 Days** ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~855 Gems'
                 ]
             },
             {
                 'title': 'Day 1 - II (Recruitment)',
                 'description': None,
                 'lines': [
-                    '• Recruit **3,000** Benders ➔ **1x** 🍪 Avatar Cookie, **60min** <:Accelerator:1552248439260315729> Speedup, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~251 Gems',
-                    '• Recruit **6,000** Benders ➔ **3x** 🍪 Avatar Cookie, **120min** <:Accelerator:1552248439260315729> Speedup, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~693 Gems',
-                    '• Recruit **12,000** Benders ➔ **5x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,235 Gems',
-                    '• Recruit **20,000** Benders ➔ **10x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup, **500,000x** <:cab:1552248868576698368> Food, **500,000x** <:wood:1552248876176637993> Wood, **500,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~2,710 Gems'
+                    '• Recruit **3,000** Benders ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **60min** <:Accelerator:1552248439260315729> Speedup, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~251 Gems',
+                    '• Recruit **6,000** Benders ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **120min** <:Accelerator:1552248439260315729> Speedup, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~693 Gems',
+                    '• Recruit **12,000** Benders ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,235 Gems',
+                    '• Recruit **20,000** Benders ➔ **10x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup, **500,000x** <:cab:1552248868576698368> Food, **500,000x** <:wood:1552248876176637993> Wood, **500,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~2,710 Gems'
                 ]
             },
             {
                 'title': 'Day 2 - I (AP)',
                 'description': None,
                 'lines': [
-                    '• Use **500** ⚡ AP ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~216 Gems',
-                    '• Use **1,000** ⚡ AP ➔ **3x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~673 Gems',
-                    '• Use **2,000** ⚡ AP ➔ **5x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,455 Gems'
+                    '• Use **500** ⚡ AP ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~216 Gems',
+                    '• Use **1,000** ⚡ AP ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~673 Gems',
+                    '• Use **2,000** ⚡ AP ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,455 Gems'
                 ]
             },
             {
                 'title': 'Day 2 - II (Field resources)',
                 'description': None,
                 'lines': [
-                    '• Gather **100,000** Resources from the Field ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
-                    '• Gather **200,000** Resources from the Field ➔ **2x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~332 Gems',
-                    '• Gather **400,000** Resources from the Field ➔ **3x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **225min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~848 Gems',
-                    '• Gather **800,000** Resources from the Field ➔ **5x** 🍪 Avatar Cookie, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,565 Gems'
+                    '• Gather **100,000** Resources from the Field ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
+                    '• Gather **200,000** Resources from the Field ➔ **2x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~332 Gems',
+                    '• Gather **400,000** Resources from the Field ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **225min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~848 Gems',
+                    '• Gather **800,000** Resources from the Field ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,565 Gems'
                 ]
             },
             {
                 'title': 'Day 3 - I (Construction)',
                 'description': None,
                 'lines': [
-                    '• Increase Power by **1,000** with Construction ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
-                    '• Increase Power by **2,000** with Construction ➔ **3x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~403 Gems',
-                    '• Increase Power by **3,000** with Construction ➔ **5x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,065 Gems'
+                    '• Increase Power by **1,000** with Construction ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
+                    '• Increase Power by **2,000** with Construction ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~403 Gems',
+                    '• Increase Power by **3,000** with Construction ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,065 Gems'
                 ]
             },
             {
                 'title': 'Day 3 - II (Expedition)',
                 'description': None,
                 'lines': [
-                    '• Complete **10** Expedition missions ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~216 Gems',
-                    '• Complete **20** Expedition missions ➔ **3x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~673 Gems',
-                    '• Complete **30** Expedition missions ➔ **5x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,455 Gems'
+                    '• Complete **10** Expedition missions ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~216 Gems',
+                    '• Complete **20** Expedition missions ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~673 Gems',
+                    '• Complete **30** Expedition missions ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,455 Gems'
                 ]
             },
             {
                 'title': 'Day 4 - I (City resources)',
                 'description': None,
                 'lines': [
-                    '• Gather **10,000** Resources from the City ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~76 Gems',
-                    '• Gather **50,000** Resources from the City ➔ **2x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~197 Gems',
-                    '• Gather **100,000** Resources from the City ➔ **3x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~373 Gems',
-                    '• Gather **150,000** Resources from the City ➔ **5x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,155 Gems'
+                    '• Gather **10,000** Resources from the City ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~76 Gems',
+                    '• Gather **50,000** Resources from the City ➔ **2x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~197 Gems',
+                    '• Gather **100,000** Resources from the City ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~373 Gems',
+                    '• Gather **150,000** Resources from the City ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,155 Gems'
                 ]
             },
             {
                 'title': 'Day 4 - II (Research)',
                 'description': None,
                 'lines': [
-                    '• Increase Power by **1,500** with Research ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
-                    '• Increase Power by **3,000** with Research ➔ **3x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~403 Gems',
-                    '• Increase Power by **5,000** with Research ➔ **5x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,065 Gems'
+                    '• Increase Power by **1,500** with Research ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
+                    '• Increase Power by **3,000** with Research ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~403 Gems',
+                    '• Increase Power by **5,000** with Research ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,065 Gems'
                 ]
             },
             {
                 'title': 'Day 5 - I (Shattered Skulls)',
                 'description': None,
                 'lines': [
-                    '• Defeat **5** Shattered Skulls ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~126 Gems',
-                    '• Defeat **10** Shattered Skulls ➔ **3x** 🍪 Avatar Cookie, **2x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~323 Gems',
-                    '• Defeat **20** Shattered Skulls ➔ **5x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~755 Gems',
-                    '• Defeat **30** Shattered Skulls ➔ **7x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,537 Gems'
+                    '• Defeat **5** Shattered Skulls ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~126 Gems',
+                    '• Defeat **10** Shattered Skulls ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **2x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~323 Gems',
+                    '• Defeat **20** Shattered Skulls ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~755 Gems',
+                    '• Defeat **30** Shattered Skulls ➔ **7x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,537 Gems'
                 ]
             },
             {
                 'title': 'Day 5 - II (Scrolls)',
                 'description': None,
                 'lines': [
-                    '• Use **5** Scrolls ➔ **1x** 🍪 Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
-                    '• Use **10** Scrolls ➔ **3x** 🍪 Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~298 Gems',
-                    '• Use **15** Scrolls ➔ **5x** 🍪 Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~885 Gems'
+                    '• Use **5** Scrolls ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
+                    '• Use **10** Scrolls ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~298 Gems',
+                    '• Use **15** Scrolls ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~885 Gems'
                 ]
             }
         ],
@@ -287,19 +287,19 @@ EVENT_CONTENT: dict[str, dict] = {
                 'title': 'Avatar Day Festival Exchange',
                 'description': None,
                 'lines': [
-                    '• **1x** 🍪 ➔ **50,000x** <:cab:1552248868576698368> Food\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** 🍪 ➔ **50,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** 🍪 ➔ **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** 🍪 ➔ **25,000x** <:coin:1552248845210091522> Gold\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** 🍪 ➔ **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~60 Gems',
-                    '• **2x** 🍪 ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **2x** 🍪 ➔ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge\n└ <:gem:1552242012663586866> ~40 Gems',
-                    '• **2x** 🍪 ➔ **1x** <:SilverParchment:1552249257334145044> Silver Scroll\n└ <:gem:1552242012663586866> ~100 Gems',
-                    '• **8x** 🍪 ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard\n└ <:gem:1552242012663586866> ~250 Gems',
-                    '• **10x** 🍪 ➔ **1x** <:ResetTalents:1552248332011970711> Reset Talents\n└ <:gem:1552242012663586866> ~500 Gems',
-                    '• **10x** 🍪 ➔ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll\n└ <:gem:1552242012663586866> ~500 Gems',
-                    '• **30x** 🍪 ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard\n└ <:gem:1552242012663586866> ~1,000 Gems',
-                    '• **30x** 🍪 ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge\n└ <:gem:1552242012663586866> ~700 Gems'
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:cab:1552248868576698368> Food\n└ <:gem:1552242012663586866> ~50 Gems',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~50 Gems',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~50 Gems',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **25,000x** <:coin:1552248845210091522> Gold\n└ <:gem:1552242012663586866> ~50 Gems',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~60 Gems',
+                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard\n└ <:gem:1552242012663586866> ~50 Gems',
+                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge\n└ <:gem:1552242012663586866> ~40 Gems',
+                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:SilverParchment:1552249257334145044> Silver Scroll\n└ <:gem:1552242012663586866> ~100 Gems',
+                    '• **8x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard\n└ <:gem:1552242012663586866> ~250 Gems',
+                    '• **10x** <:aangcookie:1552563559953727498> ➔ **1x** <:ResetTalents:1552248332011970711> Reset Talents\n└ <:gem:1552242012663586866> ~500 Gems',
+                    '• **10x** <:aangcookie:1552563559953727498> ➔ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll\n└ <:gem:1552242012663586866> ~500 Gems',
+                    '• **30x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard\n└ <:gem:1552242012663586866> ~1,000 Gems',
+                    '• **30x** <:aangcookie:1552563559953727498> ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge\n└ <:gem:1552242012663586866> ~700 Gems'
                 ]
             }
         ]
@@ -1259,73 +1259,200 @@ EVENT_CONTENT: dict[str, dict] = {
     },
     'temple-war': {
         'id': 'temple-war',
-        'name': 'Temple War',
-        'description': 'Fight for control of the sacred temple and claim glorious dominance!',
-        'duration': 2,
-        'repeat': 7,
-        'start_date': None,
-        'seed_start_date': None,
-        'image': 'temple.png',
-        'disclaimer': None,
-        'tips': [],
-        'informations': [
-            'Alliance coordination and strong rally formations are critical for success in the Temple War.'
-        ],
-        'details_lines': [
-            'Battle against rival alliances to seize control of the temple grounds and earn powerful buffs and rewards.',
-            '',
-            '**[Rules]**',
-            '1. Occupy the temple structure to accumulate occupancy points over time.',
-            '2. Alliance members must work together to defend the temple from opposing forces.'
-        ],
-        'tasks': [{
-            'title': 'Temple Participation',
-            'description': None,
-            'lines': [
-                '• Participate in temple combat ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Secure temple holding time ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
-            ]
-        }],
-        'rewards': [{
-            'title': 'Temple Ranking Rewards',
-            'description': None,
-            'lines': [
-                '• **1** ➔ **1,500x** <:gem:1552242012663586866> Gem, **12x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,500min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~16,500 Gems',
-                '• **2-3** ➔ **1,000x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,000min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~11,000 Gems',
-                '• **4-10** ➔ **600x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~6,800 Gems'
-            ]
-        }]
-    },
-    'vault-of-murang': {
-        'id': 'vault-of-murang',
-        'name': 'Vault of Murang',
-        'description': 'Plunder the ancient Vault of Murang for hidden riches!',
-        'duration': 3,
+        'name': 'Temple War / TW',
+        'description': 'The fate of this land is stirring once more. Battle for control of the Temple of Corruption and its surrounding territories.',
+        'duration': 1,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': 'vault.png',
-        'disclaimer': None,
+        'image': 'temple.png',
+        'disclaimer': 'The Guardian of Harmony cannot be used during the Temple War.',
         'tips': [],
         'informations': [
-            'Ensure your storage capacities are ready to handle the massive resource payouts from the vault.'
+            'Alliance coordination and strong rally formations are critical for success in the Temple War.',
+            'The Temple of Corruption can only be captured during the event period, and only after the Chronicle of Harmony has ended.'
         ],
         'details_lines': [
-            'Break into the Vault of Murang to acquire rare treasures, high-value chests, and progression materials.'
+            '**[Schedule]**',
+            '1. Takes place every 2 weeks and lasts for 24 hours.',
+            '2. The first event starts 14 days after the Chronicle of Harmony ends; the second begins at least 7 days after the first one ends, then every 2 weeks after that.',
+            '',
+            '**[War Points]**',
+            "1. Earned by defeating other Leaders' troops in the territory surrounding the Temple of Corruption.",
+            '2. Wounding/retiring an enemy Bender ➔ Tier 1: **2**, Tier 2: **4**, Tier 3: **12**, Tier 4: **32**, Tier 5: **80**, Tier 6: **200**, Tier 7: **492**.',
+            '3. Having your own Bender wounded/retired by an enemy ➔ Tier 1: **1**, Tier 2: **2**, Tier 3: **6**, Tier 4: **16**, Tier 5: **40**, Tier 6: **100**, Tier 7: **246**.',
+            '',
+            '**[Territories]**',
+            '1. War Points can be earned around the Lv.4 Gate, Lv.3 Base, Sanctuary, and the Temple of Corruption.',
+            '2. Territory Points at the end of the event ➔ Lv.4 Gate: **1,500** each, Lv.3 Base: **300** each, Sanctuary: **1,500** each, Temple of Corruption: **10,000**.'
         ],
-        'tasks': [{
-            'title': 'Vault Challenges',
-            'description': None,
-            'lines': [
-                '• Unlock Vault Tier **1** ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **2x** <:RewardChest:1552248338642894898> Lv.2 Custom Resource Chest\n└ <:gem:1552242012663586866> ~400 Gems',
-                '• Unlock Vault Tier **2** ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **3x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,450 Gems'
-            ]
-        }],
+        'tasks': [],
         'rewards': [{
-            'title': 'Vault Milestones',
+            'title': 'War Points Rewards',
+            'description': "Alliance milestone rewards based on the alliance's total War Points.",
+            'lines': [
+                '• Reach **10,000+** War Points ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **50,000+** War Points ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **200,000+** War Points ➔ **2x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **3x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **500,000+** War Points ➔ **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **4x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **1,200,000+** War Points ➔ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **2,500,000+** War Points ➔ **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **6x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **5,000,000+** War Points ➔ **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **7x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **10,000,000+** War Points ➔ **4x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **8x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **15,000,000+** War Points ➔ **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **9x** <:Accelerator:1552248439260315729> 1h Speedup',
+                '• Reach **20,000,000+** War Points ➔ **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **10x** <:Accelerator:1552248439260315729> 1h Speedup'
+            ]
+        }, {
+            'title': 'Territory Points Rewards',
+            'description': "Additional alliance milestone rewards based on the Territory Points of the alliance's land around the Temple of Corruption.",
+            'lines': [
+                '• Reach **0+** Territory Points ➔ **2x** <:PurifiedEssence:1552248318329884732> Purified Essence, **2,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **500+** Territory Points ➔ **4x** <:PurifiedEssence:1552248318329884732> Purified Essence, **4,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **1,000+** Territory Points ➔ **6x** <:PurifiedEssence:1552248318329884732> Purified Essence, **6,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **1,500+** Territory Points ➔ **8x** <:PurifiedEssence:1552248318329884732> Purified Essence, **8,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **2,000+** Territory Points ➔ **10x** <:PurifiedEssence:1552248318329884732> Purified Essence, **10,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **3,000+** Territory Points ➔ **15x** <:PurifiedEssence:1552248318329884732> Purified Essence, **15,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **4,000+** Territory Points ➔ **20x** <:PurifiedEssence:1552248318329884732> Purified Essence, **20,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **5,000+** Territory Points ➔ **25x** <:PurifiedEssence:1552248318329884732> Purified Essence, **25,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **7,000+** Territory Points ➔ **30x** <:PurifiedEssence:1552248318329884732> Purified Essence, **30,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• Reach **10,000+** Territory Points ➔ **40x** <:PurifiedEssence:1552248318329884732> Purified Essence, **40,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter'
+            ]
+        }, {
+            'title': 'Ranking Rewards',
+            'description': 'Awarded to alliance leaders who score at least 1,000,000 War Points during the event, ranked by individual War Points.',
+            'lines': [
+                '• **Rank 1** ➔ **5,000x** <:gem:1552242012663586866> Gem, **200x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup, **20x** 1.5M <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone',
+                '• **Rank 2** ➔ **3,000x** <:gem:1552242012663586866> Gem, **150x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup, **15x** 1.5M <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone',
+                '• **Rank 3** ➔ **2,000x** <:gem:1552242012663586866> Gem, **100x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup, **10x** 1.5M <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone',
+                '• **Rank 4-10** ➔ **1,000x** <:gem:1552242012663586866> Gem, **80x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup, **7x** 1.5M <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone',
+                '• **Rank 11-20** ➔ **500x** <:gem:1552242012663586866> Gem, **60x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup, **5x** 1.5M <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone',
+                '• **Rank 21-50** ➔ **300x** <:gem:1552242012663586866> Gem, **40x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup, **3x** 1.5M <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone'
+            ]
+        }]
+    },
+    'vault-of-murong': {
+        'id': 'vault-of-murong',
+        'name': 'Vault of Murong / Vault',
+        'description': 'Battle for control of the Vaults of Murong, ancient fortresses concealed by Murong, the Shattered Skulls\' King.',
+        'duration': 1,
+        'repeat': 'Unregularly',
+        'start_date': None,
+        'seed_start_date': None,
+        'image': None,
+        'disclaimer': 'Beta event. Schedule and rewards may change between servers.',
+        'tips': [],
+        'informations': [
+            'Available on early-game servers; replaced by Murong\'s Grand Melee once a server finishes Chronicle of Harmony.',
+            'Only Alliance R4/R5 officials can register the alliance, with registration open for 24 hours.',
+            'To join, your City must have no troops outside, no wounded Benders in the Healing Center, no reinforcements in the Cooperation Center, no garrison battle in progress, and must not be on fire.'
+        ],
+        'details_lines': [
+            'Every week, alliances battle for control of the Vault of Murong on a separate battle map. Joining grants your City a Shield for 1 hour.',
+            '',
+            '**[Rules]**',
+            '1. Capture at least 2 of the 4 Posts to unlock the Vault.',
+            '2. Hold the Vault for 15 minutes to secure the Final Capture.',
+            '3. Territory Rewards are based on how many of Murong\'s structures your alliance controls at the end.',
+            '4. Individual Rewards are based on how many enemy Benders you wound during the battle.'
+        ],
+        'tasks': [],
+        'rewards': [{
+            'title': 'Alliance Rewards',
+            'description': "Based on the number of Murong's structures your alliance captures.",
+            'lines': [
+                "• Capture **1+** Murong's Structures ➔ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **6x** <:Accelerator:1552248439260315729> 1h Speedup, **6x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **2+** Murong's Structures ➔ **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **8x** <:Accelerator:1552248439260315729> 1h Speedup, **8x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **3+** Murong's Structures ➔ **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **10x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **5+** Murong's Structures ➔ **6x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **12x** <:Accelerator:1552248439260315729> 1h Speedup, **12x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **7+** Murong's Structures ➔ **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **14x** <:Accelerator:1552248439260315729> 1h Speedup, **14x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **10+** Murong's Structures ➔ **8x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **16x** <:Accelerator:1552248439260315729> 1h Speedup, **16x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **15+** Murong's Structures ➔ **9x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **18x** <:Accelerator:1552248439260315729> 1h Speedup, **18x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **20+** Murong's Structures ➔ **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **20x** <:Accelerator:1552248439260315729> 1h Speedup, **20x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone"
+            ]
+        }, {
+            'title': 'Individual Rewards',
+            'description': 'Based on the number of enemy Benders you wound during the Warzone.',
+            'lines': [
+                '• **2,000+** Points ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:PurifiedEssence:1552248318329884732> Purified Essence, **200x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **4,000+** Points ➔ **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **4x** <:PurifiedEssence:1552248318329884732> Purified Essence, **400x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **8,000+** Points ➔ **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **6x** <:PurifiedEssence:1552248318329884732> Purified Essence, **600x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **20,000+** Points ➔ **4x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **8x** <:PurifiedEssence:1552248318329884732> Purified Essence, **800x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **40,000+** Points ➔ **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **10x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **72,000+** Points ➔ **6x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **12x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,200x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **120,000+** Points ➔ **7x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **14x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,400x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **200,000+** Points ➔ **8x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **16x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,600x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **300,000+** Points ➔ **9x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **18x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,800x** <:VerdantSplinter:1552248305029742604> Verdant Splinter',
+                '• **400,000+** Points ➔ **10x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **20x** <:PurifiedEssence:1552248318329884732> Purified Essence, **2,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter'
+            ]
+        }, {
+            'title': 'Final Capture Reward',
             'description': None,
             'lines': [
-                '• Complete all vault breach levels ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **600min** <:Accelerator:1552248439260315729> Speedup, **10x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~7,000 Gems'
+                '• **Final Capture Reward** ➔ <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge (**200x** Division A / **180x** Division B)\n└ Given to the alliance that wins each Warzone; distributed among members by the alliance leader during the result phase.'
+            ]
+        }]
+    },
+    'murongs-grand-melee': {
+        'id': 'murongs-grand-melee',
+        'name': "Murong's Grand Melee / MGM",
+        'description': 'A cross-server War event that pits top alliances from different servers against each other, replacing the Vault of Murong on mature servers.',
+        'duration': 1,
+        'repeat': 14,
+        'start_date': None,
+        'seed_start_date': None,
+        'image': None,
+        'disclaimer': 'Beta event. Schedule and rewards may change between servers.',
+        'tips': [],
+        'informations': [
+            'Available on late-game servers once they graduate from Chronicle of Harmony.',
+            'Alliance officials pick the participating members (up to 40 per alliance) and the preferred battle time.',
+            'Matching is based on the combined Power of the selected members.'
+        ],
+        'details_lines': [
+            'Held every two weeks, alliances from across servers clash in intense cross-server PvP battles for glory.',
+            '',
+            '**[Rules]**',
+            '1. Alliance officials select up to 40 participating members and a preferred battle time.',
+            '2. Matchmaking pairs alliances of similar combined Power.',
+            '3. The winning alliance earns a limited-time Town Hall skin that lasts for 3 days.',
+            '4. The losing alliance still receives a reward based on their performance.'
+        ],
+        'tasks': [],
+        'rewards': [{
+            'title': 'Alliance Rewards',
+            'description': "Based on the number of Murong's structures your alliance captures.",
+            'lines': [
+                "• Capture **1+** Murong's Structures ➔ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **6x** <:Accelerator:1552248439260315729> 1h Speedup, **6x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **2+** Murong's Structures ➔ **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **8x** <:Accelerator:1552248439260315729> 1h Speedup, **8x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **3+** Murong's Structures ➔ **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **10x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **5+** Murong's Structures ➔ **6x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **12x** <:Accelerator:1552248439260315729> 1h Speedup, **12x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **7+** Murong's Structures ➔ **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **14x** <:Accelerator:1552248439260315729> 1h Speedup, **14x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **10+** Murong's Structures ➔ **8x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **16x** <:Accelerator:1552248439260315729> 1h Speedup, **16x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **15+** Murong's Structures ➔ **9x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **18x** <:Accelerator:1552248439260315729> 1h Speedup, **18x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone",
+                "• Capture **20+** Murong's Structures ➔ **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **20x** <:Accelerator:1552248439260315729> 1h Speedup, **20x** 150K <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone"
+            ]
+        }, {
+            'title': 'Individual Rewards',
+            'description': 'Based on your Individual Points earned during the Warzone.',
+            'lines': [
+                '• **60,000+** Points ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:PurifiedEssence:1552248318329884732> Purified Essence, **200x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **5x** <:coin:1552248845210091522> 75K Gold',
+                '• **120,000+** Points ➔ **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **4x** <:PurifiedEssence:1552248318329884732> Purified Essence, **400x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **10x** <:coin:1552248845210091522> 75K Gold',
+                '• **240,000+** Points ➔ **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **6x** <:PurifiedEssence:1552248318329884732> Purified Essence, **600x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **15x** <:coin:1552248845210091522> 75K Gold',
+                '• **600,000+** Points ➔ **4x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **8x** <:PurifiedEssence:1552248318329884732> Purified Essence, **800x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **20x** <:coin:1552248845210091522> 75K Gold',
+                '• **1,200,000+** Points ➔ **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **10x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **25x** <:coin:1552248845210091522> 75K Gold',
+                '• **2,160,000+** Points ➔ **6x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **12x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,200x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **30x** <:coin:1552248845210091522> 75K Gold',
+                '• **3,600,000+** Points ➔ **7x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **14x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,400x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **35x** <:coin:1552248845210091522> 75K Gold',
+                '• **6,000,000+** Points ➔ **8x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **16x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,600x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **40x** <:coin:1552248845210091522> 75K Gold',
+                '• **9,000,000+** Points ➔ **9x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **18x** <:PurifiedEssence:1552248318329884732> Purified Essence, **1,800x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **45x** <:coin:1552248845210091522> 75K Gold',
+                '• **12,000,000+** Points ➔ **10x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **20x** <:PurifiedEssence:1552248318329884732> Purified Essence, **2,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **50x** <:coin:1552248845210091522> 75K Gold'
+            ]
+        }, {
+            'title': 'Victory Rewards',
+            'description': None,
+            'lines': [
+                '• **Winning Alliance Reward** ➔ 🏰 Town Hall Skin: "Dark Illusion Vault" (3 days)\n└ Given to every leader from the winning alliance who participated in the Warzone.',
+                '• **Warzone MVP Reward** ➔ 🏷️ Name Tag: "Vault Dominator" (3 days)\n└ Given to the leader with the highest Individual Points among the winning alliance in the Warzone.',
+                '• **Final Capture Reward** ➔ <:RewardChest:1552248338642894898> Item (varies by division, **250x** Division A / **200x** Division B)\n└ Given to the winning alliance; chosen and distributed by the alliance leader.'
             ]
         }]
     },

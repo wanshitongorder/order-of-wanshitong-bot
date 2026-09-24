@@ -201,13 +201,30 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
         table = tables[state.table_index]
 
         description_len = len(table["description"]) + 2 if table.get("description") else 0
-        # Reserve room for the description (plus the blank-line separator
-        # after it) so it never pushes a field's value past MAX_FIELD_CHARS
-        # and gets silently cut off.
-        chunks = _chunk_lines(table["lines"], max_chars=MAX_FIELD_CHARS - description_len)
         base_name = table.get("title") or ("📋 Tasks" if state.section == "tasks" else "🏆 Rewards")
         total_chars = sum(len(line) for line in table["lines"]) + description_len
-        needs_paging = len(chunks) > 1 and (total_chars > MAX_TABLE_TOTAL_CHARS or len(chunks) > MAX_TABLE_FIELDS)
+
+        # Prefer rendering the whole table as one continuous embed
+        # description instead of splitting it across several embed fields:
+        # Discord always shows visible spacing between non-inline fields,
+        # which reads as choppy/broken-up for long tiered reward lists even
+        # though the data itself has no gaps. A single description block has
+        # no such separators, so use it whenever the table fits within
+        # Discord's 4096-char description limit.
+        whole_value_lines = ([table["description"], ""] if table.get("description") else []) + table["lines"]
+        whole_text = f"**{base_name}**\n" + "\n".join(whole_value_lines)
+        fits_as_description = len(whole_text) <= DESCRIPTION_LIMIT
+
+        if fits_as_description:
+            embed.description = whole_text
+            state.chunk_index = 0
+            chunks, needs_paging = [], False
+        else:
+            # Reserve room for the description (plus the blank-line separator
+            # after it) so it never pushes a field's value past MAX_FIELD_CHARS
+            # and gets silently cut off.
+            chunks = _chunk_lines(table["lines"], max_chars=MAX_FIELD_CHARS - description_len)
+            needs_paging = len(chunks) > 1 and (total_chars > MAX_TABLE_TOTAL_CHARS or len(chunks) > MAX_TABLE_FIELDS)
 
         if needs_paging:
             state.chunk_index = max(0, min(state.chunk_index, len(chunks) - 1))
@@ -216,7 +233,7 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
             value_lines = ([table["description"], ""] if table.get("description") else []) + chunk
             embed.add_field(name=field_name[:256], value=("\n".join(value_lines) or "—")[:MAX_FIELD_CHARS], inline=False)
             layout["chunk_count"] = len(chunks)
-        else:
+        elif not fits_as_description:
             state.chunk_index = 0
             for i, chunk in enumerate(chunks):
                 if i == 0:

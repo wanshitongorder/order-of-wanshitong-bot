@@ -122,8 +122,9 @@ EVENTS: list[EventDef] = [
     {"id": "new-world", "name": "New World Event", "description": "Boost your Power to receive a limited Town Hall skin!", "type": "NEW_WORLD", "duration": 8, "repeat": 0},
 
     # -- PvP --
-    {"id": "vault-of-murang", "name": "Vault of Murang", "description": "Capture the Vault of Murang and claim amazing rewards with your alliance!", "type": "VAULT", "duration": 1, "repeat": 7, "start_date": "2026-04-12"},
-    {"id": "temple-war", "name": "Temple War", "description": "The event to capture the Temple of Corruption.", "type": "TEMPLE_WAR", "duration": 1, "repeat": 14, "start_date": "2026-03-31"},
+    {"id": "vault-of-murong", "name": "Vault of Murong / Vault", "description": "Capture the Vault of Murong and claim amazing rewards with your alliance!", "type": "VOM", "duration": 1, "repeat": "Unregularly", "start_date": None},
+    {"id": "murongs-grand-melee", "name": "Murong's Grand Melee / MGM", "description": "Lead your alliance's strongest into cross-server combat for the Grand Melee!", "type": "MGM", "duration": 1, "repeat": 14, "start_date": "2026-04-12"},
+    {"id": "temple-war", "name": "Temple War / TW", "description": "The fate of this land is stirring once more. Capture the Temple of Corruption and claim its rewards.", "type": "TEMPLE_WAR", "duration": 1, "repeat": 14, "start_date": "2026-03-31"},
 
     # -- Always available --
     {"id": "community", "name": "Community", "description": "Join our community.", "type": "ALL_TIME", "duration": "Always", "repeat": 0},

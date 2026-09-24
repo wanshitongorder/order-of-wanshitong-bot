@@ -302,15 +302,6 @@ def _temple_war(event: EventDef, ctx: EventContext) -> EventStatus:
     return _compute_event_status(ctx, start, duration, repeat)
 
 
-def _vault(event: EventDef, ctx: EventContext) -> EventStatus:
-    duration, repeat = _timing(event)
-    FULL_CHRONICLE = 61
-    if ctx.server_age >= FULL_CHRONICLE:
-        return _default_status(is_disabled=True)
-    start = _parse_date_ms(event.get("start_date"))
-    return _compute_event_status(ctx, start, duration, repeat)
-
-
 def _unalaq_pass(event: EventDef, ctx: EventContext) -> EventStatus:
     duration, repeat = _timing(event)
     START = 25
@@ -357,6 +348,21 @@ def _biweekly(event: EventDef, ctx: EventContext) -> EventStatus:
     return _compute_from_event(ctx, event, _seed_start(event, current_seed))
 
 
+VOM_TO_MGM_TRANSITION_DAY = 68  # servers open 68+ days switch from Vault to MGM
+
+
+def _vom(event: EventDef, ctx: EventContext) -> EventStatus:
+    if ctx.server_age >= VOM_TO_MGM_TRANSITION_DAY:
+        return _default_status(is_disabled=True)
+    return _compute_from_event(ctx, event, _parse_date_ms(event.get("start_date")))
+
+
+def _mgm(event: EventDef, ctx: EventContext) -> EventStatus:
+    if ctx.server_age < VOM_TO_MGM_TRANSITION_DAY:
+        return _default_status(is_disabled=True)
+    return _compute_from_event(ctx, event, _parse_date_ms(event.get("start_date")))
+
+
 def _worldboss_single(event: EventDef, ctx: EventContext) -> EventStatus:
     if ctx.server_age >= 64:
         return _default_status(is_disabled=True)
@@ -381,7 +387,8 @@ _HANDLERS = {
     "UNALAQ_PASS": _unalaq_pass,
     "DESERT_TROUBLEMAKERS": _desert_troublemakers,
     "BIWEEKLY": _biweekly,
-    "VAULT": _vault,
+    "VOM": _vom,
+    "MGM": _mgm,
     "WORLDBOSS_SINGLE": _worldboss_single,
     "WORLDBOSS_MULTI": _worldboss_multi,
 }
