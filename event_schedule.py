@@ -202,7 +202,7 @@ def _seed_transition(event: EventDef, ctx: EventContext) -> tuple[Optional[int],
     if start_from_seed is None:
         # Data gap: this event's seed_start_date is missing the server's
         # current seed. Fail safe (treat as "no cycles yet") rather than
-        # crash the whole /event command over one bad entry.
+        # crash the whole /events command over one bad entry.
         return start_from_seed, start_from_seed_a, 0
 
     event_count = _completed_events_from_start(start_from_seed, repeat, duration, ctx.server_release, ctx.now)
@@ -431,7 +431,7 @@ def sort_events(events: list[EventDef], server: Server, *, ctx: Optional[EventCo
     return sorted(pairs, key=key)
 
 
-# --- Chronicle progress summary (for the /event embed) ---------------------
+# --- Chronicle progress summary (for the /events embed) ---------------------
 
 def get_chronicle_info(server_release_ms: int, *, now: Optional[int] = None) -> Optional[dict]:
     """Port of chronicle.ts's getChronicleInfo: current/next milestone + ETA."""

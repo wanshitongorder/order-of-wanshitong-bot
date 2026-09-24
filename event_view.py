@@ -1,5 +1,5 @@
 """
-Interactive /event view: shows which ARC events are currently running (and
+Interactive /events view: shows which ARC events are currently running (and
 what's coming up next) for guild's configured server, using the scheduling 
 engine in event_schedule.py.
 """
@@ -41,6 +41,17 @@ def _field_value(lines: list[str], sep: str = "\n") -> str:
     if len(value) > 1024:
         value = value[:1000] + "\n…(truncated)"
     return value
+
+
+def _pad_last_field(embed: discord.Embed) -> None:
+    """
+    Add a blank line after the embed's last field, to separate it from the next.
+    Uses a zero-width space because Discord strips trailing whitespace, so a
+    plain "\\n" wouldn't render.
+    """
+    i = len(embed.fields) - 1
+    field = embed.fields[i]
+    embed.set_field_at(i, name=field.name, value=f"{field.value}\n{chr(0x200B)}", inline=field.inline)
 
 
 def _resolve_server(guild_id: int, server_number: int | None) -> Server | None:
@@ -125,20 +136,23 @@ async def build_event_embed(guild_id: int) -> discord.Embed:
         lines = []
         for event, status in active[:MAX_ACTIVE_SHOWN]:
             end_ts = ctx.now + status.remaining_time
-            lines.append(f"**{event['name']}** — ends {_ts(end_ts)}\n*{event.get('description', '')}*")
+            lines.append(f"• **{event['name']}** — ends {_ts(end_ts)}\n*{event.get('description', '')}*")
         if len(active) > MAX_ACTIVE_SHOWN:
             lines.append(f"…and {len(active) - MAX_ACTIVE_SHOWN} more")
-        embed.add_field(name="🟢 Active Now", value=_field_value(lines, sep="\n\n"), inline=False)
+        active_value = _field_value(lines)
     else:
-        embed.add_field(name="🟢 Active Now", value="No time-boxed events are running right now.", inline=False)
+        active_value = "No time-boxed events are running right now."
+    embed.add_field(name="🟢 Active Now", value=active_value, inline=False)
 
     if upcoming:
-        lines = [f"**{event['name']}** — starts {_ts(status.next_start)}" for event, status in upcoming[:MAX_UPCOMING_SHOWN]]
+        _pad_last_field(embed)
+        lines = [f"• **{event['name']}** — starts {_ts(status.next_start)}" for event, status in upcoming[:MAX_UPCOMING_SHOWN]]
         if len(upcoming) > MAX_UPCOMING_SHOWN:
             lines.append(f"…and {len(upcoming) - MAX_UPCOMING_SHOWN} more within {UPCOMING_WINDOW_DAYS} days")
         embed.add_field(name=f"🔜 Upcoming (next {UPCOMING_WINDOW_DAYS} days)", value=_field_value(lines), inline=False)
 
     if all_time:
+        _pad_last_field(embed)
         embed.add_field(
             name="🌐 Always Available",
             value=_field_value([" • ".join(e["name"] for e in all_time)]),
@@ -146,6 +160,7 @@ async def build_event_embed(guild_id: int) -> discord.Embed:
         )
 
     # Chronicle of Harmony progress + Cross-World Pool, mirroring ChroniclePanel.tsx
+    _pad_last_field(embed)
     pool = get_server_pool(server_number)
     if ctx.server_age > CHRONICLE_LAST_DAY:
         missing = get_missing_pool_servers(pool, now=ctx.now)
@@ -181,7 +196,7 @@ class RefreshButton(discord.ui.Button):
         try:
             embed = await build_event_embed(view.guild_id)
         except Exception:
-            logger.exception("Failed to refresh /event view")
+            logger.exception("Failed to refresh /events view")
             await interaction.response.send_message(
                 "❌ Something went wrong refreshing that view. This has been logged.", ephemeral=True
             )
@@ -195,7 +210,7 @@ async def _send_event_info(interaction: discord.Interaction, guild_id: int, even
     try:
         embed, icon_file = await info_view.initial_embed()
     except Exception:
-        logger.exception("Failed to build /eventinfo embed from /event active-event button (event_id=%s)", event_id)
+        logger.exception("Failed to build /eventinfo embed from /events active-event button (event_id=%s)", event_id)
         await interaction.response.send_message(
             "❌ Something went wrong loading that event's info. This has been logged.", ephemeral=True
         )
@@ -212,7 +227,7 @@ ACTIVE_PICKER_PROMPT = "Multiple events are active right now. Pick one:"
 
 class ActiveEventInfoView(EventInfoView):
     """
-    Same panel as /eventinfo, opened from the /event active-events picker.
+    Same panel as /eventinfo, opened from the /events active-events picker.
     Adds a Back button (on its own row, clear of EventInfoView's own
     select/pager row) that returns to the picker instead of dead-ending.
     Overriding the private `_rebuild_items` hook (rather than re-adding the
@@ -252,7 +267,7 @@ async def _edit_into_event_info(
     try:
         embed, icon_file = await info_view.initial_embed()
     except Exception:
-        logger.exception("Failed to build /eventinfo embed from /event active-event picker (event_id=%s)", event_id)
+        logger.exception("Failed to build /eventinfo embed from /events active-event picker (event_id=%s)", event_id)
         await interaction.response.send_message(
             "❌ Something went wrong loading that event's info. This has been logged.", ephemeral=True
         )
@@ -304,7 +319,7 @@ class ActiveEventInfoButton(discord.ui.Button):
         try:
             active = await _get_active_events(view.guild_id)
         except Exception:
-            logger.exception("Failed to load active events for /event info button")
+            logger.exception("Failed to load active events for /events info button")
             await interaction.response.send_message(
                 "❌ Something went wrong loading active events. This has been logged.", ephemeral=True
             )
