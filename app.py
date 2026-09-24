@@ -15,6 +15,8 @@ from stats_view import StatsView
 from player_stats_view import PlayerStatsView
 from event_view import EventView, build_event_embed
 from event_info_view import EventInfoView, event_autocomplete
+from event_reminders import start_reminder_loop
+from event_reminder_settings_view import EventReminderSettingsView, NO_SERVER_MESSAGE
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
@@ -41,6 +43,7 @@ class AllianceBot(commands.Bot):
         else:
             synced = await self.tree.sync()
         logger.info(f"Synced {len(synced)} slash command(s).")
+        start_reminder_loop(self)
 
 
 bot = AllianceBot(command_prefix='!', intents=intents)
@@ -162,7 +165,6 @@ async def _resolve_player_arg(guild_id: int, raw: str):
         player = await database.get_player(guild_id, int(raw))
         if player is not None:
             return player
-        # Numeric but not a real player_id — fall through to name search.
 
     matches = await database.search_players(guild_id, raw, limit=10)
     if not matches:
@@ -183,7 +185,7 @@ async def playerstats(interaction: discord.Interaction, player: str):
     Public, read-only command, same visibility model as /stats. `player` is
     normally a player_id string supplied by the autocomplete list above.
     """
-    await interaction.response.defer(thinking=True)  # not ephemeral — meant to be visible, like /stats
+    await interaction.response.defer(thinking=True) 
 
     resolved = await _resolve_player_arg(interaction.guild_id, player)
     if resolved is None:
@@ -194,7 +196,7 @@ async def playerstats(interaction: discord.Interaction, player: str):
     if isinstance(resolved, list):
         names = ", ".join(f"**{m['player_name']}**" for m in resolved[:10])
         await interaction.followup.send(
-            f"❌ That matches multiple players ({names}) — pick one from the autocomplete list instead of typing free text."
+            f"❌ That matches multiple players ({names}). Pick one from the autocomplete list instead of typing free text."
         )
         return
 
@@ -210,20 +212,18 @@ async def playerstats(interaction: discord.Interaction, player: str):
     view.message = await interaction.original_response()
 
 
-@bot.tree.command(name="event", description="View which alliance events are currently running (and what's next).")
-async def event(interaction: discord.Interaction):
+@bot.tree.command(name="events", description="View which alliance events are currently running (and what's next).")
+async def events(interaction: discord.Interaction):
     """
     Public, read-only command, same visibility model as /stats. Requires the
-    guild's server/state number to have been set via /setserver — the event
-    schedule is computed from that server's release date, not from any
-    per-alliance data.
+    guild's server/state number to have been set via /setserver
     """
     await interaction.response.defer(thinking=True)
 
     try:
         embed = await build_event_embed(interaction.guild_id)
     except Exception:
-        logger.exception("Unexpected error building initial /event embed")
+        logger.exception("Unexpected error building initial /events embed")
         await interaction.followup.send("❌ Something went wrong loading the event schedule. This has been logged.")
         return
 
@@ -291,7 +291,7 @@ async def sync(interaction: discord.Interaction, file: discord.Attachment):
     try:
         raw = await file.read()
     except discord.HTTPException:
-        await interaction.followup.send("❌ Couldn't download the attachment from Discord — try again.", ephemeral=True)
+        await interaction.followup.send("❌ Couldn't download the attachment from Discord, try again.", ephemeral=True)
         return
 
     try:
@@ -318,7 +318,7 @@ async def sync(interaction: discord.Interaction, file: discord.Attachment):
         )
     except DuplicateSyncError:
         await interaction.followup.send(
-            "ℹ️ This exact export was already synced for this server — nothing new to store.",
+            "ℹ️ This exact export was already synced for this server, nothing new to store.",
             ephemeral=True,
         )
         return
@@ -342,11 +342,11 @@ async def sync(interaction: discord.Interaction, file: discord.Attachment):
 
     await interaction.followup.send("\n".join(lines), ephemeral=True)
 
-@bot.tree.command(name="setuppanel", description="Set up a channel to automatically listen for .owstcanonical files.")
+@bot.tree.command(name="setupsyncpanel", description="Set up a channel to automatically listen for .owstcanonical files.")
 @app_commands.describe(channel="The channel to use as the sync listener (defaults to current channel)")
 @app_commands.default_permissions(administrator=True)
 @app_commands.checks.has_permissions(administrator=True)
-async def setuppanel(interaction: discord.Interaction, channel: discord.TextChannel = None):
+async def setupsyncpanel(interaction: discord.Interaction, channel: discord.TextChannel = None):
     """Creates a persistent visual panel and registers the channel for auto-syncing."""
     target_channel = channel or interaction.channel
     
@@ -377,6 +377,92 @@ async def setuppanel(interaction: discord.Interaction, channel: discord.TextChan
         ephemeral=True
     )
 
+@bot.tree.command(name="setupeventpanel", description="Set up a channel for alliance event reminders.")
+@app_commands.describe(
+    role="The role to ping when a reminder is posted",
+    channel="The channel to post event reminders in (defaults to current channel)",
+)
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def setupeventpanel(
+    interaction: discord.Interaction,
+    role: discord.Role,
+    channel: discord.TextChannel = None,
+):
+    """Creates an info panel and registers the channel and role for event reminders."""
+    target_channel = channel or interaction.channel
+
+    # Check up front so admins learn exactly what's missing now, not when the first reminder silently fails.
+    perms = target_channel.permissions_for(interaction.guild.me)
+    missing = [
+        label for label, ok in (
+            ("View Channel", perms.view_channel),
+            ("Send Messages", perms.send_messages),
+            ("Embed Links", perms.embed_links),
+            # A non-mentionable role can only be pinged by a bot with this permission.
+            ("Mention @everyone, @here, and All Roles", role.mentionable or perms.mention_everyone),
+        ) if not ok
+    ]
+    if missing:
+        await interaction.response.send_message(
+            f"❌ I can't post event reminders in {target_channel.mention}. I'm missing these permissions there:\n"
+            + "\n".join(f"• **{p}**" for p in missing)
+            + "\n\nGrant them to the bot's role (or the channel's permission overrides), then run the command again.",
+            ephemeral=True,
+        )
+        return
+
+    embed = discord.Embed(
+        title="📅 Alliance Event Reminders",
+        description=(
+            f"**Event reminders for {role.mention} will be posted in this channel.**\n\n"
+            "You'll get one combined reminder whenever new events start (usually at the daily reset). "
+            "Admins can choose which events are included with `/eventreminders`.\n\n"
+            "Use `/events` to see what's running right now and `/eventinfo` for full details on any event. "
+            "Reminders need the alliance's server set with `/setserver`."
+        ),
+        color=discord.Color.gold(),
+    )
+
+    try:
+        await target_channel.send(embed=embed)
+    except discord.Forbidden:
+        await interaction.response.send_message(
+            f"❌ This bot does not have permission to send messages or embeds in {target_channel.mention}. "
+            "Please check the channel roles and permissions, then try again.",
+            ephemeral=True
+        )
+        return
+
+    await database.set_event_channel(interaction.guild_id, target_channel.id, role.id)
+
+    success = f"✅ Event panel successfully set up in {target_channel.mention}."
+
+    # Continue straight into choosing which events get reminders (same picker as /eventreminders).
+    view = await EventReminderSettingsView.create(interaction.guild_id)
+    if view is None:
+        await interaction.response.send_message(
+            f"{success}\n\n⚠️ {NO_SERVER_MESSAGE} Then run `/eventreminders` to choose which events get reminders.",
+            ephemeral=True,
+        )
+        return
+    await interaction.response.send_message(
+        success, embed=await view.build_embed(), view=view, ephemeral=True
+    )
+    view.message = await interaction.original_response()
+
+@bot.tree.command(name="eventreminders", description="Choose which events get a reminder when they start.")
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def eventreminders(interaction: discord.Interaction):
+    """Admin-only: ephemeral picker for which events are included in start reminders."""
+    view = await EventReminderSettingsView.create(interaction.guild_id)
+    if view is None:
+        await interaction.response.send_message(f"❌ {NO_SERVER_MESSAGE}", ephemeral=True)
+        return
+    await interaction.response.send_message(embed=await view.build_embed(), view=view, ephemeral=True)
+    view.message = await interaction.original_response()
+
 @bot.tree.command(name="setserver", description="Set the in-game server/state number this alliance plays on.")
 @app_commands.describe(number="The server/state number (1001-1104)")
 @app_commands.default_permissions(administrator=True)
@@ -404,15 +490,43 @@ async def sync_error(interaction: discord.Interaction, error: app_commands.AppCo
         else:
             await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
 
-@setuppanel.error
-async def setuppanel_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+@eventreminders.error
+async def eventreminders_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    if isinstance(error, app_commands.MissingPermissions):
+        await interaction.response.send_message(
+            "❌ You need **Administrator** permissions to change event reminders.",
+            ephemeral=True,
+        )
+    else:
+        logger.exception("Unhandled error in /eventreminders", exc_info=error)
+        if interaction.response.is_done():
+            await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
+        else:
+            await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
+
+@setupeventpanel.error
+async def setupeventpanel_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    if isinstance(error, app_commands.MissingPermissions):
+        await interaction.response.send_message(
+            "❌ You need **Administrator** permissions to set up the event panel.",
+            ephemeral=True,
+        )
+    else:
+        logger.exception("Unhandled error in /setupeventpanel", exc_info=error)
+        if interaction.response.is_done():
+            await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
+        else:
+            await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
+
+@setupsyncpanel.error
+async def setupsyncpanel_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.MissingPermissions):
         await interaction.response.send_message(
             "❌ You need **Administrator** permissions to set up the sync panel.",
             ephemeral=True,
         )
     else:
-        logger.exception("Unhandled error in /setuppanel", exc_info=error)
+        logger.exception("Unhandled error in /setupsyncpanel", exc_info=error)
         if interaction.response.is_done():
             await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
         else:

@@ -20,7 +20,24 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS guild_settings (
     guild_id TEXT PRIMARY KEY,
     sync_channel_id INTEGER,
-    server_number INTEGER
+    server_number INTEGER,
+    event_channel_id INTEGER,
+    event_role_id INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS event_reminders_sent (
+    guild_id TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    occurrence_ms INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, event_id, kind, occurrence_ms)
+);
+
+-- Events an admin has switched off for reminders. Opt-out (not opt-in) so newly added events default to on.
+CREATE TABLE IF NOT EXISTS event_reminder_disabled (
+    guild_id TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    PRIMARY KEY (guild_id, event_id)
 );
 
 CREATE TABLE IF NOT EXISTS sync_log (
@@ -137,6 +154,11 @@ async def init_db() -> None:
             columns = {row[1] async for row in cur}
         if "server_number" not in columns:
             await db.execute("ALTER TABLE guild_settings ADD COLUMN server_number INTEGER")
+        # Migration: event reminder settings were added after server_number.
+        if "event_channel_id" not in columns:
+            await db.execute("ALTER TABLE guild_settings ADD COLUMN event_channel_id INTEGER")
+        if "event_role_id" not in columns:
+            await db.execute("ALTER TABLE guild_settings ADD COLUMN event_role_id INTEGER")
 
         await db.commit()
 
@@ -298,7 +320,7 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
 
 async def get_latest_week(guild_id: int) -> Optional[dict]:
     """
-    Most recent week for this guild, by (year, week_number) — not by string
+    Most recent week for this guild, by (year, week_number), not by string
     sort of week_id, since week_id formats aren't guaranteed sortable.
     """
     async with aiosqlite.connect(DB_PATH) as db:
@@ -357,8 +379,7 @@ async def get_resource_leaderboard(guild_id: int, week_id: str, limit: Optional[
 async def get_power_alltime(guild_id: int, limit: Optional[int] = None) -> list[dict]:
     """
     "All time" for a snapshot metric (power) means each player's highest
-    recorded value across every synced week — a peak leaderboard, not a
-    sum (summing power across weeks would double-count the same troops).
+    recorded value across every synced week.
     """
     query = """
         WITH ranked AS (
@@ -466,7 +487,7 @@ async def get_invasion_leaderboard(
 
 
 async def get_available_weeks(guild_id: int, limit: int = 25) -> list[dict]:
-    """Most recent weeks for this guild, newest first — used to populate the 'specific week' picker."""
+    """Most recent weeks for this guild, newest first used to populate the 'specific week' picker."""
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
@@ -484,7 +505,7 @@ async def get_available_weeks(guild_id: int, limit: int = 25) -> list[dict]:
 
 async def _get_metric_growth(guild_id: int, column: str, limit: Optional[int] = None) -> Optional[dict]:
     """
-    Week-over-week change in `column` (must be 'power' or 'resources' — never
+    Week-over-week change in `column` (must be 'power' or 'resources' never
     user input) between the two most recently synced weeks. Returns None if
     fewer than two weeks have been synced. Sorted by absolute change, biggest
     gains first (a big loss will sort to the bottom, not disappear).
@@ -532,7 +553,7 @@ async def get_resources_growth(guild_id: int, limit: Optional[int] = None) -> Op
 
 
 async def get_available_invasion_dates(guild_id: int, limit: int = 25) -> list[str]:
-    """Most recent distinct invasion dates (YYYY-MM-DD) — used for the 'specific date' picker."""
+    """Most recent distinct invasion dates (YYYY-MM-DD) used for the 'specific date' picker."""
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             """
@@ -668,6 +689,105 @@ async def get_server_number(guild_id: int) -> Optional[int]:
             row = await cur.fetchone()
             return row[0] if row else None
 
+async def set_event_channel(guild_id: int, channel_id: int, role_id: int) -> None:
+    """Save the event reminder channel and the role to ping for a guild."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO guild_settings (guild_id, event_channel_id, event_role_id)
+            VALUES (?, ?, ?)
+            ON CONFLICT(guild_id) DO UPDATE SET
+                event_channel_id = excluded.event_channel_id,
+                event_role_id = excluded.event_role_id
+            """,
+            (str(guild_id), channel_id, role_id),
+        )
+        await db.commit()
+
+
+async def get_event_channel(guild_id: int) -> Optional[dict]:
+    """Retrieve the event reminder settings for a guild, if a channel is set."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT event_channel_id, event_role_id FROM guild_settings WHERE guild_id = ?",
+            (str(guild_id),),
+        ) as cur:
+            row = await cur.fetchone()
+    if not row or row[0] is None:
+        return None
+    return {"channel_id": row[0], "role_id": row[1]}
+
+
+async def get_event_reminder_targets() -> list[dict]:
+    """Every guild with both an event channel and a server number set (i.e. eligible for reminders)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            """
+            SELECT guild_id, event_channel_id, event_role_id, server_number
+            FROM guild_settings
+            WHERE event_channel_id IS NOT NULL AND server_number IS NOT NULL
+            """
+        ) as cur:
+            rows = await cur.fetchall()
+    return [
+        {"guild_id": int(r[0]), "channel_id": r[1], "role_id": r[2], "server_number": r[3]}
+        for r in rows
+    ]
+
+
+async def get_disabled_reminder_events(guild_id: int) -> set[str]:
+    """Event ids an admin has turned reminders off for in this guild."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT event_id FROM event_reminder_disabled WHERE guild_id = ?", (str(guild_id),)
+        ) as cur:
+            return {row[0] async for row in cur}
+
+
+async def set_reminder_events(guild_id: int, enabled_ids: list[str], disabled_ids: list[str]) -> None:
+    """Turn reminders on for `enabled_ids` and off for `disabled_ids` (other events are untouched)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.executemany(
+            "DELETE FROM event_reminder_disabled WHERE guild_id = ? AND event_id = ?",
+            [(str(guild_id), e) for e in enabled_ids],
+        )
+        await db.executemany(
+            "INSERT OR IGNORE INTO event_reminder_disabled (guild_id, event_id) VALUES (?, ?)",
+            [(str(guild_id), e) for e in disabled_ids],
+        )
+        await db.commit()
+
+
+async def claim_event_reminder(guild_id: int, event_id: str, kind: str, occurrence_ms: int) -> bool:
+    """Record a reminder as sent. Returns False if it was already recorded (so the caller must not send it)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            INSERT OR IGNORE INTO event_reminders_sent (guild_id, event_id, kind, occurrence_ms)
+            VALUES (?, ?, ?, ?)
+            """,
+            (str(guild_id), event_id, kind, occurrence_ms),
+        )
+        await db.commit()
+        return cur.rowcount == 1
+
+
+async def release_event_reminder(guild_id: int, event_id: str, kind: str, occurrence_ms: int) -> None:
+    """Undo a claim so a reminder whose send failed is retried on the next tick."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "DELETE FROM event_reminders_sent WHERE guild_id = ? AND event_id = ? AND kind = ? AND occurrence_ms = ?",
+            (str(guild_id), event_id, kind, occurrence_ms),
+        )
+        await db.commit()
+
+
+async def prune_event_reminders(before_ms: int) -> None:
+    """Drop sent-reminder records for occurrences older than `before_ms`."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM event_reminders_sent WHERE occurrence_ms < ?", (before_ms,))
+        await db.commit()
+
 
 # --- /playerstats support --------------------------------------------------
 
@@ -685,8 +805,7 @@ async def search_players(guild_id: int, query: str, limit: int = 25) -> list[dic
     Name search for the /playerstats autocomplete dropdown. Matches
     anywhere in the name (case-insensitive); players whose name *starts*
     with the query are ranked first, then alphabetically. Includes departed
-    (active='Historical') players — /playerstats can still look them up.
-    Capped at 25 to match Discord's autocomplete result limit.
+    (active='Historical') players.
     """
     escaped = _escape_like(query.strip())
     async with aiosqlite.connect(DB_PATH) as db:
@@ -707,7 +826,7 @@ async def search_players(guild_id: int, query: str, limit: int = 25) -> list[dic
 
 
 async def get_player(guild_id: int, player_id: int) -> Optional[dict]:
-    """Single player's profile fields (not their stats — see get_player_weekly_history)."""
+    """Single player's profile fields (not their stats)."""
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
@@ -727,12 +846,12 @@ async def get_player_weekly_history(guild_id: int, player_id: int) -> list[dict]
     """
     This player's own weekly_players records joined to week metadata, in
     chronological order (oldest first). Deltas/growth % for /playerstats
-    are computed against *this list's* previous entry — i.e. the previous
+    are computed against *this list's* previous entrym i.e. the previous
     week THIS player has a record for, not necessarily the guild's
     previous synced week (a player who missed a sync just has a gap
     skipped, rather than showing a misleading delta against a stale week).
     Only weeks with a record for this player are included, so there's no
-    week-count cap here (unlike the 25-item pickers elsewhere) — Prev/Next
+    week-count cap here (unlike the 25-item pickers elsewhere). Prev/Next
     buttons in the view step through all of them.
     """
     async with aiosqlite.connect(DB_PATH) as db:
