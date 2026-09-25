@@ -1,0 +1,143 @@
+"""
+Persistent "Event Info" / "Event Guide" buttons attached to event reminder messages.
+
+The buttons are stateless (fixed custom_ids, registered once via bot.add_view), so they keep working
+across restarts. On click they look up the events currently running for the clicker's guild and let
+them pick one, then respond ephemerally.
+"""
+from __future__ import annotations
+
+import logging
+
+import discord
+
+import database
+from event_content import EVENT_CONTENT
+from event_data import SERVERS
+from event_info_view import EventInfoView
+from event_reminders import REMINDABLE_EVENTS, current_stage, stage_title
+from event_schedule import Server, create_context, get_event_status
+from stats_view import VIEW_TIMEOUT_SECONDS
+
+logger = logging.getLogger("wan-shi-tong-bot.event_reminder_actions")
+
+INFO_CUSTOM_ID = "eventreminder:info"
+GUIDE_CUSTOM_ID = "eventreminder:guide"
+GUIDE_COLOR = discord.Color.dark_teal()
+
+
+async def _server_for(guild_id: int) -> Server | None:
+    server_number = await database.get_server_number(guild_id)
+    release_date = SERVERS.get(server_number) if server_number is not None else None
+    return Server(id=server_number, release_date=release_date) if release_date is not None else None
+
+
+async def _active_events(guild_id: int) -> list[dict]:
+    """Remindable events running right now for the guild's server (empty if no server is set)."""
+    server = await _server_for(guild_id)
+    if server is None:
+        return []
+    ctx = create_context(server)
+    return [e for e in REMINDABLE_EVENTS if get_event_status(e, server, ctx=ctx).is_active]
+
+
+def _has_guide(event_id: str) -> bool:
+    content = EVENT_CONTENT.get(event_id, {})
+    return bool(content.get("guide") or content.get("stage_tips"))
+
+
+async def build_guide_embeds(guild_id: int, event_id: str) -> list[discord.Embed]:
+    """The event's general guide, plus today's stage (scoring + tips) for daily-stage events."""
+    content = EVENT_CONTENT[event_id]
+    embeds = []
+    guide = content.get("guide")
+    if guide:
+        lines = guide if isinstance(guide, list) else [guide]
+        embeds.append(discord.Embed(title=f"{content['name']} — General Guide", description="\n".join(lines)[:4096], color=GUIDE_COLOR))
+
+    server = await _server_for(guild_id) if content.get("stage_tips") else None
+    event = next((e for e in REMINDABLE_EVENTS if e["id"] == event_id), None)
+    sr = current_stage(event, server) if server and event else None
+    if sr is not None:
+        stage = content["tasks"][sr.stage - 1]
+        lines = [f"**{stage_title(sr)}**"]
+        if stage.get("description"):
+            lines.append(stage["description"])
+        tips = content["stage_tips"].get(sr.stage)
+        if tips:
+            lines.append("\n**💡 Tips**\n" + "\n".join(tips))
+        embeds.append(discord.Embed(title=f"The Greatest Leader Day {sr.stage} Guide", description="\n".join(lines)[:4096], color=GUIDE_COLOR))
+
+    if embeds:
+        embeds[-1].set_footer(text="Event data is community-sourced and may not be 100% accurate.")
+    return embeds
+
+
+async def _send_info(interaction: discord.Interaction, event_id: str) -> None:
+    view = EventInfoView(guild_id=interaction.guild_id, event_id=event_id)
+    embed, icon_file = await view.initial_embed()
+    kwargs = {"embed": embed, "view": view, "ephemeral": True}
+    if icon_file is not None:
+        kwargs["file"] = icon_file
+    await interaction.response.send_message(**kwargs)
+    view.message = await interaction.original_response()
+
+
+async def _send_guide(interaction: discord.Interaction, event_id: str) -> None:
+    embeds = await build_guide_embeds(interaction.guild_id, event_id)
+    if not embeds:
+        await interaction.response.send_message("ℹ️ No guide is available for this event right now.", ephemeral=True)
+        return
+    await interaction.response.send_message(embeds=embeds, ephemeral=True)
+
+
+class EventPickerSelect(discord.ui.Select):
+    def __init__(self, events: list[dict], kind: str):
+        self.kind = kind
+        options = [discord.SelectOption(label=e["name"][:100], value=e["id"]) for e in events[:25]]
+        super().__init__(placeholder="Choose an event...", options=options, min_values=1, max_values=1)
+
+    async def callback(self, interaction: discord.Interaction):
+        send = _send_info if self.kind == "info" else _send_guide
+        try:
+            await send(interaction, self.values[0])
+        except Exception:
+            logger.exception("Failed to send event %s (event=%s)", self.kind, self.values[0])
+            if not interaction.response.is_done():
+                await interaction.response.send_message("❌ Something went wrong. This has been logged.", ephemeral=True)
+
+
+class EventPickerView(discord.ui.View):
+    def __init__(self, events: list[dict], kind: str):
+        super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
+        self.add_item(EventPickerSelect(events, kind))
+
+
+async def _handle_click(interaction: discord.Interaction, kind: str) -> None:
+    events = await _active_events(interaction.guild_id)
+    if kind == "guide":
+        events = [e for e in events if _has_guide(e["id"])]
+        empty = "No guides are available for the events running right now."
+    else:
+        events = [e for e in events if e["id"] in EVENT_CONTENT]
+        empty = "No running events found. Use `/eventinfo` to look up any event."
+
+    if not events:
+        await interaction.response.send_message(f"ℹ️ {empty}", ephemeral=True)
+    elif len(events) == 1:
+        await (_send_info if kind == "info" else _send_guide)(interaction, events[0]["id"])
+    else:
+        await interaction.response.send_message(view=EventPickerView(events, kind), ephemeral=True)
+
+
+class ReminderActionsView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Event Info", emoji="📖", style=discord.ButtonStyle.primary, custom_id=INFO_CUSTOM_ID)
+    async def info(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await _handle_click(interaction, "info")
+
+    @discord.ui.button(label="Event Guide", emoji="🧭", style=discord.ButtonStyle.secondary, custom_id=GUIDE_CUSTOM_ID)
+    async def guide(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await _handle_click(interaction, "guide")

@@ -147,7 +147,8 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
 
     has_tasks = bool(content["tasks"])
     has_rewards = bool(content["rewards"])
-    layout = {"has_tasks": has_tasks, "has_rewards": has_rewards, "tables": []}
+    has_guide = bool(content.get("guide") or content.get("stage_tips"))
+    layout = {"has_tasks": has_tasks, "has_rewards": has_rewards, "has_guide": has_guide, "tables": []}
 
     if state.section == "tasks" and not has_tasks:
         state.set_section("overview")
@@ -297,6 +298,27 @@ class NextChunkButton(discord.ui.Button):
         await view.refresh(interaction)
 
 
+class GuideButton(discord.ui.Button):
+    def __init__(self):
+        super().__init__(label="Event Guide", emoji="🧭", style=discord.ButtonStyle.secondary, row=2)
+
+    async def callback(self, interaction: discord.Interaction):
+        # Imported lazily: event_reminder_actions imports EventInfoView from this module.
+        from event_reminder_actions import build_guide_embeds
+
+        view: EventInfoView = self.view
+        try:
+            embeds = await build_guide_embeds(view.guild_id, view.state.event_id)
+        except Exception:
+            logger.exception("Failed to build event guide (event_id=%s)", view.state.event_id)
+            await interaction.response.send_message("❌ Something went wrong. This has been logged.", ephemeral=True)
+            return
+        if not embeds:
+            await interaction.response.send_message("ℹ️ No guide is available for this event right now.", ephemeral=True)
+            return
+        await interaction.response.send_message(embeds=embeds, ephemeral=True)
+
+
 class EventInfoView(discord.ui.View):
     def __init__(self, guild_id: int, event_id: str):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
@@ -315,6 +337,8 @@ class EventInfoView(discord.ui.View):
             if layout.get("chunk_count", 1) > 1:
                 self.add_item(PrevChunkButton(disabled=(self.state.chunk_index == 0)))
                 self.add_item(NextChunkButton(disabled=(self.state.chunk_index == layout["chunk_count"] - 1)))
+            if layout.get("has_guide"):
+                self.add_item(GuideButton())
 
         return embed, icon_file
 
