@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional, Union
 
-from event_data import CHRONICLE_OF_HARMONY, EventDef, SERVERS
+from events.data import CHRONICLE_OF_HARMONY, EventDef, SERVERS
 
 DAY_MS = 86_400_000
 

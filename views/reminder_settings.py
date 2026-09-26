@@ -10,10 +10,10 @@ import math
 import discord
 
 import database
-from event_data import SERVERS, EventDef
-from event_reminders import available_reminder_events
-from event_schedule import Server
-from stats_view import VIEW_TIMEOUT_SECONDS
+from events.data import SERVERS, EventDef
+from events.reminders import available_reminder_events
+from events.schedule import Server
+from views.stats_view import VIEW_TIMEOUT_SECONDS
 
 MAX_SELECT_OPTIONS = 25  # Discord select menus cap out at 25 options.
 

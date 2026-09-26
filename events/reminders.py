@@ -1,8 +1,8 @@
 """
 Event reminders: a once-a-minute loop that posts a single combined "events
-started" embed to each guild's /setupeventpanel channel whenever events begin
+started" message to each guild's /setupeventpanel channel whenever events begin
 (typically all at once at the daily reset), based on the scheduling engine in
-event_schedule.py. Admins choose which events are included with /eventreminders.
+events/schedule.py. Admins choose which events are included with /eventreminders.
 """
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ import discord
 from discord.ext import tasks
 
 import database
-from event_content import EVENT_CONTENT
-from event_data import EVENTS, SERVERS, EventDef
-from event_schedule import DAY_MS, Server, create_context, get_event_status, now_ms
+from events.content import EVENT_CONTENT
+from events.data import EVENTS, SERVERS, EventDef
+from events.schedule import DAY_MS, Server, create_context, get_event_status, now_ms
 
 logger = logging.getLogger("wan-shi-tong-bot.event_reminders")
 
@@ -25,9 +25,9 @@ LOOP_INTERVAL_MINUTES = 1
 # doesn't skip it. The sent-reminder table is what stops a wider window from re-announcing.
 START_GRACE_MS = 3 * 60 * 60 * 1000
 PRUNE_AFTER_MS = 30 * DAY_MS         # forget sent-reminder records older than this
-MAX_EMBED_DESCRIPTION = 4000         # Discord's limit is 4096
+MAX_EMBED_DESCRIPTION = 3500         # message text limit is 4000 total, shared with the title and ping
 
-ICON_DIR = Path(__file__).resolve().parent / "assets" / "images" / "events" / "icons"
+ICON_DIR = Path(__file__).resolve().parent.parent / "assets" / "images" / "events" / "icons"
 ICON_PATH = ICON_DIR / "events.png"
 
 KIND_START = "start"
@@ -185,7 +185,7 @@ def _section(header: str, reminders: list[Reminder], limit: int, past: bool = Fa
     return text
 
 
-def _build_embed(started: list[Reminder], ending: list[Reminder], ended: list[Reminder], stages: list[StageReminder]) -> discord.Embed:
+def _build_body(started: list[Reminder], ending: list[Reminder], ended: list[Reminder], stages: list[StageReminder]) -> str:
     parts = [
         ("📅 New Events Started", started, False),
         ("⏳ Ending Soon", ending, False),
@@ -199,24 +199,18 @@ def _build_embed(started: list[Reminder], ending: list[Reminder], ended: list[Re
     sections = [_section(h, r, limit, past) for h, r, past in parts]
     if stage_lines:
         sections.append("**🏆 Today's TGL Stage**\n" + "\n".join(stage_lines))
-    embed = discord.Embed(
-        title="Event Reminders",
-        description="\n\n".join(sections),
-        color=discord.Color.gold(),
-    )
-    if ICON_PATH.is_file():
-        embed.set_thumbnail(url=f"attachment://{ICON_PATH.name}")
-    return embed
+    return "\n\n".join(sections)
+
+
+def _build_view(started, ending, ended, stages, prefix: str | None = None) -> discord.ui.LayoutView:
+    from views.reminder_actions import ReminderActionsView  # deferred: that module imports this one
+    icon = f"attachment://{ICON_PATH.name}" if ICON_PATH.is_file() else None
+    return ReminderActionsView(_build_body(started, ending, ended, stages), prefix=prefix, icon=icon)
 
 
 def _icon_files() -> list[discord.File]:
     """A fresh File per send (a discord.File can't be reused); empty if the asset is missing."""
     return [discord.File(ICON_PATH, filename=ICON_PATH.name)] if ICON_PATH.is_file() else []
-
-
-def _actions_view() -> discord.ui.View:
-    from event_reminder_actions import ReminderActionsView  # deferred: that module imports this one
-    return ReminderActionsView()
 
 
 async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> None:
@@ -266,9 +260,7 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
 
     try:
         await channel.send(
-            content=role.mention if role else None,
-            embed=_build_embed(claimed[KIND_START], claimed[KIND_ENDING], claimed[KIND_ENDED], claimed_stages),
-            view=_actions_view(),
+            view=_build_view(claimed[KIND_START], claimed[KIND_ENDING], claimed[KIND_ENDED], claimed_stages, prefix=role.mention if role else None),
             files=_icon_files(),
             allowed_mentions=discord.AllowedMentions(roles=True, everyone=False, users=False),
         )
@@ -306,7 +298,7 @@ async def send_test_reminders(bot: discord.Client, guild_id: int, offset_hours: 
     channel = bot.get_channel(target["channel_id"])
     if not isinstance(channel, discord.abc.Messageable):
         return "❌ Event channel not found."
-    await channel.send(content="🧪 **Test reminder**", embed=_build_embed(started, ending, ended, stages), view=_actions_view(), files=_icon_files())
+    await channel.send(view=_build_view(started, ending, ended, stages, prefix="🧪 **Test reminder**"), files=_icon_files())
     return f"✅ Sent test reminder ({len(started)} started, {len(ending)} ending, {len(ended)} ended, {len(stages)} stage)."
 
 

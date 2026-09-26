@@ -11,13 +11,13 @@ from discord.ext import commands
 import database
 from database import DuplicateSyncError
 from parser import parse_owstcanonical, OwstcanonicalParseError
-from stats_view import StatsView
-from player_stats_view import PlayerStatsView
-from event_view import EventView, build_event_embed
-from event_info_view import EventInfoView, event_autocomplete
-from event_reminder_actions import ReminderActionsView
-from event_reminders import start_reminder_loop, send_test_reminders
-from event_reminder_settings_view import EventReminderSettingsView, NO_SERVER_MESSAGE
+from views.stats_view import StatsView
+from views.player_stats_view import PlayerStatsView
+from views.event_view import EventView, build_event_embed
+from views.event_info_view import EventInfoView, event_autocomplete
+from views.reminder_actions import ReminderActionsView
+from events.reminders import start_reminder_loop, send_test_reminders
+from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")

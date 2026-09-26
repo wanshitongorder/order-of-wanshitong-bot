@@ -11,7 +11,7 @@ import discord
 from datetime import datetime, timezone
 
 import database
-from stats_view import VIEW_TIMEOUT_SECONDS, _fmt_delta, _fmt_number, _fmt_pct
+from views.stats_view import VIEW_TIMEOUT_SECONDS, _fmt_delta, _fmt_number, _fmt_pct
 
 logger = logging.getLogger("arc-alliance-bot")
 
