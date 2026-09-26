@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 
 import discord
 from discord.ext import tasks
 
 import database
+from event_content import EVENT_CONTENT
 from event_data import EVENTS, SERVERS, EventDef
 from event_schedule import DAY_MS, Server, create_context, get_event_status, now_ms
 
@@ -25,10 +27,15 @@ START_GRACE_MS = 3 * 60 * 60 * 1000
 PRUNE_AFTER_MS = 30 * DAY_MS         # forget sent-reminder records older than this
 MAX_EMBED_DESCRIPTION = 4000         # Discord's limit is 4096
 
+ICON_DIR = Path(__file__).resolve().parent / "assets" / "images" / "events" / "icons"
+ICON_PATH = ICON_DIR / "events.png"
+
 KIND_START = "start"
 KIND_ENDING = "ending"
 KIND_ENDED = "ended"
 ENDING_SOON_MS = DAY_MS
+# Events whose tasks change stage every day (tasks[i] is day i+1). Each stage gets its own message.
+STAGE_EVENT_IDS = ("tgl-single", "tgl-crossserver")
 
 def _duration_ms(event: EventDef) -> int:
     d = event.get("duration")
@@ -122,6 +129,52 @@ def compute_ended_reminders(server: Server, now: int | None = None, disabled: fr
     return ended
 
 
+@dataclass(frozen=True)
+class StageReminder:
+    reminder: Reminder  # start_ms is the event occurrence, so a stage's dedupe key is (event, "stageN", start_ms)
+    stage: int          # 1-based
+    stage_end_ms: int
+
+    @property
+    def kind(self) -> str:
+        return f"stage{self.stage}"
+
+
+def current_stage(event: EventDef, server: Server, now: int | None = None, ctx=None) -> StageReminder | None:
+    """Today's stage of a daily-stage event that is running for `server`, or None."""
+    if event["id"] not in STAGE_EVENT_IDS:
+        return None
+    stages = EVENT_CONTENT.get(event["id"], {}).get("tasks") or []
+    ctx = ctx or create_context(server, now=now)
+    status = get_event_status(event, server, ctx=ctx)
+    if status.is_disabled or not status.is_active or status.remaining_time is None:
+        return None
+    end = ctx.now + status.remaining_time
+    start = end - _duration_ms(event)
+    day = (ctx.now - start) // DAY_MS
+    if not 0 <= day < len(stages):
+        return None
+    return StageReminder(Reminder(event, start, end), day + 1, start + (day + 1) * DAY_MS)
+
+
+def compute_stage_reminders(server: Server, now: int | None = None, disabled: frozenset[str] | set[str] = frozenset()) -> list[StageReminder]:
+    """Daily-stage events whose current stage began within START_GRACE_MS, ignoring which were already sent."""
+    ctx = create_context(server, now=now)
+    due = []
+    for event in REMINDABLE_EVENTS:
+        if event["id"] in disabled:
+            continue
+        sr = current_stage(event, server, ctx=ctx)
+        if sr is not None and 0 <= ctx.now - (sr.stage_end_ms - DAY_MS) <= START_GRACE_MS:
+            due.append(sr)
+    return due
+
+
+def stage_title(sr: StageReminder) -> str:
+    stage = EVENT_CONTENT[sr.reminder.event["id"]]["tasks"][sr.stage - 1]
+    return stage.get("title") or f"Stage {sr.stage}"
+
+
 def _section(header: str, reminders: list[Reminder], limit: int, past: bool = False) -> str:
     verb = "ended" if past else "ends"
     lines = [f"• **{r.event['name']}** — {verb} <t:{r.end_ms // 1000}:R>" for r in reminders]
@@ -132,19 +185,38 @@ def _section(header: str, reminders: list[Reminder], limit: int, past: bool = Fa
     return text
 
 
-def _build_embed(started: list[Reminder], ending: list[Reminder], ended: list[Reminder]) -> discord.Embed:
+def _build_embed(started: list[Reminder], ending: list[Reminder], ended: list[Reminder], stages: list[StageReminder]) -> discord.Embed:
     parts = [
         ("📅 New Events Started", started, False),
         ("⏳ Ending Soon", ending, False),
         ("🏁 Events Ended", ended, True),
     ]
     parts = [p for p in parts if p[1]]
-    sections = [_section(h, r, MAX_EMBED_DESCRIPTION // len(parts), past) for h, r, past in parts]
-    return discord.Embed(
+    stage_lines = [
+        f"• **{sr.reminder.event['name']}** — {stage_title(sr)}, ends <t:{sr.stage_end_ms // 1000}:R>" for sr in stages
+    ]
+    limit = MAX_EMBED_DESCRIPTION // (len(parts) + bool(stage_lines))
+    sections = [_section(h, r, limit, past) for h, r, past in parts]
+    if stage_lines:
+        sections.append("**🏆 Today's TGL Stage**\n" + "\n".join(stage_lines))
+    embed = discord.Embed(
         title="Event Reminders",
         description="\n\n".join(sections),
         color=discord.Color.gold(),
     )
+    if ICON_PATH.is_file():
+        embed.set_thumbnail(url=f"attachment://{ICON_PATH.name}")
+    return embed
+
+
+def _icon_files() -> list[discord.File]:
+    """A fresh File per send (a discord.File can't be reused); empty if the asset is missing."""
+    return [discord.File(ICON_PATH, filename=ICON_PATH.name)] if ICON_PATH.is_file() else []
+
+
+def _actions_view() -> discord.ui.View:
+    from event_reminder_actions import ReminderActionsView  # deferred: that module imports this one
+    return ReminderActionsView()
 
 
 async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> None:
@@ -160,6 +232,7 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
         (KIND_ENDING, compute_ending_soon_reminders(server, now, disabled)),
         (KIND_ENDED, compute_ended_reminders(server, now, disabled)),
     ]
+    stage_candidates = compute_stage_reminders(server, now, disabled)
 
     # Claim before sending so a restart or overlapping tick can never post the same reminder twice.
     claimed: dict[str, list[Reminder]] = {KIND_START: [], KIND_ENDING: [], KIND_ENDED: []}
@@ -167,13 +240,19 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
         for r in reminders:
             if await database.claim_event_reminder(guild_id, r.event["id"], kind, r.start_ms):
                 claimed[kind].append(r)
-    if not any(claimed.values()):
+    claimed_stages = [
+        sr for sr in stage_candidates
+        if await database.claim_event_reminder(guild_id, sr.reminder.event["id"], sr.kind, sr.reminder.start_ms)
+    ]
+    if not (any(claimed.values()) or claimed_stages):
         return
 
     async def unclaim_all():
         for kind, reminders in claimed.items():
             for r in reminders:
                 await database.release_event_reminder(guild_id, r.event["id"], kind, r.start_ms)
+        for sr in claimed_stages:
+            await database.release_event_reminder(guild_id, sr.reminder.event["id"], sr.kind, sr.reminder.start_ms)
 
     channel = bot.get_channel(target["channel_id"])
     if not isinstance(channel, discord.abc.Messageable):
@@ -188,7 +267,9 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
     try:
         await channel.send(
             content=role.mention if role else None,
-            embed=_build_embed(claimed[KIND_START], claimed[KIND_ENDING], claimed[KIND_ENDED]),
+            embed=_build_embed(claimed[KIND_START], claimed[KIND_ENDING], claimed[KIND_ENDED], claimed_stages),
+            view=_actions_view(),
+            files=_icon_files(),
             allowed_mentions=discord.AllowedMentions(roles=True, everyone=False, users=False),
         )
     except discord.Forbidden:
@@ -198,6 +279,35 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
     except discord.HTTPException:
         logger.exception("Failed to send event reminders to guild %s; will retry", guild_id)
         await unclaim_all()
+
+
+async def send_test_reminders(bot: discord.Client, guild_id: int, offset_hours: int = 0) -> str:
+    """Dev helper: post the reminder embed now, skipping the sent-reminder table so nothing is claimed.
+
+    `offset_hours` shifts the simulated clock to reach start/ending/ended windows. Returns a status message.
+    """
+    target = next((t for t in await database.get_event_reminder_targets() if t["guild_id"] == guild_id), None)
+    if target is None:
+        return "❌ No event channel set up for this server. Run `/setupeventpanel` (and `/setserver`) first."
+    release_date = SERVERS.get(target["server_number"])
+    if release_date is None:
+        return "❌ Unknown server number."
+
+    now = now_ms() + offset_hours * 60 * 60 * 1000
+    disabled = await database.get_disabled_reminder_events(guild_id)
+    server = Server(id=target["server_number"], release_date=release_date)
+    started = compute_due_reminders(server, now, disabled)
+    ending = compute_ending_soon_reminders(server, now, disabled)
+    ended = compute_ended_reminders(server, now, disabled)
+    stages = compute_stage_reminders(server, now, disabled)
+    if not (started or ending or ended or stages):
+        return "ℹ️ Nothing would be reminded at that time. Try a different `offset_hours`."
+
+    channel = bot.get_channel(target["channel_id"])
+    if not isinstance(channel, discord.abc.Messageable):
+        return "❌ Event channel not found."
+    await channel.send(content="🧪 **Test reminder**", embed=_build_embed(started, ending, ended, stages), view=_actions_view(), files=_icon_files())
+    return f"✅ Sent test reminder ({len(started)} started, {len(ending)} ending, {len(ended)} ended, {len(stages)} stage)."
 
 
 def start_reminder_loop(bot: discord.Client) -> None:

@@ -863,6 +863,7 @@ async def get_player_weekly_history(guild_id: int, player_id: int) -> list[dict]
             FROM weekly_players wp
             JOIN weeks w ON w.guild_id = wp.guild_id AND w.week_id = wp.week_id
             WHERE wp.guild_id = ? AND wp.player_id = ?
+              AND (w.end_date IS NOT NULL OR w.start_date IS NOT NULL)  -- skip weeks not collected yet
             ORDER BY w.year ASC, w.week_number ASC
             """,
             (str(guild_id), player_id),

@@ -20,7 +20,8 @@ EVENT_CONTENT: dict[str, dict] = {
         'disclaimer': None,
         'tips': [],
         'informations': [
-            'This is a special event everyone gets upon unlocking the calendar (**Town Hall 4** and **Chapter 4**).'
+            'This is a special event everyone gets upon unlocking the calendar (**Town Hall 4** and **Chapter 4**).',
+            'This event resets at **UTC 00:00**.'
         ],
         'details_lines': [
             '**Community**',
@@ -30,12 +31,12 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': None,
             'description': None,
             'lines': [
-                '• Visit either Discord, X, Facebook, Instagram or TikTok ➔ **100x** <:gem:1552242012663586866> Gem\n└ <:gem:1552242012663586866> ~100 Gems'
+                '• **Visit either Discord, X, Facebook, Instagram or TikTok**\n└ **100x** <:gem:1552242012663586866> Gem\n└ <:gem:1552242012663586866> ~100 Gems'
             ]
         }],
         'rewards': []
     },
-'path-to-development': {
+    'path-to-development': {
         'id': 'path-to-development',
         'name': 'Path to Development',
         'description': 'Upgrade the Town Hall and make your city more Powerful!',
@@ -56,16 +57,25 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': None,
             'description': None,
             'lines': [
-                '• Achieve Town Hall **Level 5** ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,860 Gems',
-                '• Achieve Town Hall **Level 8** ➔ **200x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~3,780 Gems',
-                '• Achieve Town Hall **Level 11** ➔ **300x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~5,700 Gems',
-                '• Achieve Town Hall **Level 14** ➔ **400x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **4x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~7,800 Gems',
-                '• Achieve Town Hall **Level 17** ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **900min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~9,900 Gems',
-                '• Achieve Town Hall **Level 20** ➔ **600x** <:gem:1552242012663586866> Gem, **6x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **6x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1,200min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~12,000 Gems',
-                '• Achieve Town Hall **Level <Missing>** ➔ **700x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **7x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2,400min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~15,000 Gems',
-                '• Achieve Town Hall **Level <Missing>** ➔ **800x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **8x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **3,600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~18,000 Gems',
-                '• Achieve Town Hall **Level 27** ➔ **900x** <:gem:1552242012663586866> Gem, **9x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **9x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **4,800min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~21,000 Gems',
-                '• Achieve Town Hall **Level 30** ➔ **1,000x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **10x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **6,000min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~24,000 Gems'
+                '• **Achieve Town Hall Level 5**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,860 Gems',
+                '',
+                '• **Achieve Town Hall Level 8**\n└ **200x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~3,780 Gems',
+                '',
+                '• **Achieve Town Hall Level 11**\n└ **300x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~5,700 Gems',
+                '',
+                '• **Achieve Town Hall Level 14**\n└ **400x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **4x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~7,800 Gems',
+                '',
+                '• **Achieve Town Hall Level 17**\n└ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **900min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~9,900 Gems',
+                '',
+                '• **Achieve Town Hall Level 20**\n└ **600x** <:gem:1552242012663586866> Gem, **6x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **6x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1,200min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~12,000 Gems',
+                '',
+                '• **Achieve Town Hall Level <Missing>**\n└ **700x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **7x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2,400min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~15,000 Gems',
+                '',
+                '• **Achieve Town Hall Level <Missing>**\n└ **800x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **8x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **3,600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~18,000 Gems',
+                '',
+                '• **Achieve Town Hall Level 27**\n└ **900x** <:gem:1552242012663586866> Gem, **9x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **9x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **4,800min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~21,000 Gems',
+                '',
+                '• **Achieve Town Hall Level 30**\n└ **1,000x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **10x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **6,000min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~24,000 Gems'
             ]
         }],
         'rewards': []
@@ -96,36 +106,65 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': None,
             'description': None,
             'lines': [
-                '• Defeat Shattered Skull - **Level 1 Fuzhi** ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 1. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 2 Toghrul** ➔ **100x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 2. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 3 Fuzhi** ➔ **100x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 3. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 4 Toghrul** ➔ **100x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 4. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 5 Fuzhi** ➔ **100x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 5. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 6 Fuzhi** ➔ **150x** <:gem:1552242012663586866> Gem, **6x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 6. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 7 Fuzhi** ➔ **150x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 7. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 8 Toghrul** ➔ **150x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 8. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 9 Fuzhi** ➔ **150x** <:gem:1552242012663586866> Gem, **9x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 9. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 10 Toghrul** ➔ **150x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 10. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 11 Amur** ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 11. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 12 Lushan** ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 12. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 13 Amur** ➔ **200x** <:gem:1552242012663586866> Gem, **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 13. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 14 Lushan** ➔ **200x** <:gem:1552242012663586866> Gem, **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 14. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 15 Amur** ➔ **200x** <:gem:1552242012663586866> Gem, **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 15. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 16 Lushan** ➔ **250x** <:gem:1552242012663586866> Gem, **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 16. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 17 Amur** ➔ **250x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 17. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 18 Lushan** ➔ **250x** <:gem:1552242012663586866> Gem, **4x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 18. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 19 Amur** ➔ **250x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 19. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 20 <Missing>** ➔ **250x** <:gem:1552242012663586866> Gem, **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 20. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 21 <Missing>** ➔ **300x** <:gem:1552242012663586866> Gem, **6x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 21. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 22 Kyro** ➔ **300x** <:gem:1552242012663586866> Gem, **6x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 22. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 23 Kyro** ➔ **300x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 23. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 24 Kyro** ➔ **300x** <:gem:1552242012663586866> Gem, **7x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 24. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 25 Kyro** ➔ **300x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 25. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 26 Chanyu** ➔ **500x** <:gem:1552242012663586866> Gem, **8x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 26. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 27 Chanyu** ➔ **500x** <:gem:1552242012663586866> Gem, **9x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 27. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 28 Chanyu** ➔ **500x** <:gem:1552242012663586866> Gem, **9x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 28. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 29 Chanyu** ➔ **500x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 29. Purification Event Chest',
-                '• Defeat Shattered Skull - **Level 30 Chanyu** ➔ **500x** <:gem:1552242012663586866> Gem, **10x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 30. Purification Event Chest'
+                '• **Defeat Shattered Skull - Level 1 Fuzhi**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 1. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 2 Toghrul**\n└ **100x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 2. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 3 Fuzhi**\n└ **100x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 3. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 4 Toghrul**\n└ **100x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 4. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 5 Fuzhi**\n└ **100x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 5. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 6 Fuzhi**\n└ **150x** <:gem:1552242012663586866> Gem, **6x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 6. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 7 Fuzhi**\n└ **150x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 7. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 8 Toghrul**\n└ **150x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 8. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 9 Fuzhi**\n└ **150x** <:gem:1552242012663586866> Gem, **9x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 9. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 10 Toghrul**\n└ **150x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 10. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 11 Amur**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 11. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 12 Lushan**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 12. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 13 Amur**\n└ **200x** <:gem:1552242012663586866> Gem, **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 13. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 14 Lushan**\n└ **200x** <:gem:1552242012663586866> Gem, **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 14. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 15 Amur**\n└ **200x** <:gem:1552242012663586866> Gem, **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 15. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 16 Lushan**\n└ **250x** <:gem:1552242012663586866> Gem, **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 16. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 17 Amur**\n└ **250x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 17. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 18 Lushan**\n└ **250x** <:gem:1552242012663586866> Gem, **4x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 18. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 19 Amur**\n└ **250x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 19. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 20 <Missing>**\n└ **250x** <:gem:1552242012663586866> Gem, **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 20. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 21 <Missing>**\n└ **300x** <:gem:1552242012663586866> Gem, **6x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 21. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 22 Kyro**\n└ **300x** <:gem:1552242012663586866> Gem, **6x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 22. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 23 Kyro**\n└ **300x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 23. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 24 Kyro**\n└ **300x** <:gem:1552242012663586866> Gem, **7x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 24. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 25 Kyro**\n└ **300x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 25. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 26 Chanyu**\n└ **500x** <:gem:1552242012663586866> Gem, **8x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 26. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 27 Chanyu**\n└ **500x** <:gem:1552242012663586866> Gem, **9x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 27. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 28 Chanyu**\n└ **500x** <:gem:1552242012663586866> Gem, **9x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 28. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 29 Chanyu**\n└ **500x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 29. Purification Event Chest',
+                '',
+                '• **Defeat Shattered Skull - Level 30 Chanyu**\n└ **500x** <:gem:1552242012663586866> Gem, **10x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **120m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv 30. Purification Event Chest'
             ]
         }],
         'rewards': []
@@ -152,7 +191,7 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': None,
             'description': None,
             'lines': [
-                '• Visit **avatarrealmscollide.com** ➔ **100x** <:gem:1552242012663586866> Gem\n└ <:gem:1552242012663586866> ~100 Gems'
+                '• **Visit avatarrealmscollide.com**\n└ **100x** <:gem:1552242012663586866> Gem\n└ <:gem:1552242012663586866> ~100 Gems'
             ]
         }],
         'rewards': []
@@ -173,112 +212,149 @@ EVENT_CONTENT: dict[str, dict] = {
         },
         'image': None,
         'disclaimer': None,
+        'guide': [
+            '🍪 Keep checking previous days to see which goals you still need to reach.',
+            '└ Check for synergies with other events to optimise when you hit goals!',
+            '🍪 You only need to rush Day 5 of the event!',
+            '└ Save some AP potions just in case.',
+            '└ Collect all your free scrolls first, then fill up to 15.',
+            '🍪 Spend your Aang Cookies in the shop at the top of the events panel.',
+            '└ Prioritise Legendary Spirit Shards and Badges.',
+            '└ Token event shops are the cheapest place to get hero talent reset items.',
+            '└ Any leftover tokens are saved and can be used next time.'
+        ],
         'tips': [
-            'The event lasts for 5 days, but you can continue purchasing rewards for an additional day.',
-            'You can receive a total of 117 Avatar Cookies throughout the event.'
+            'You can continue purchasing rewards for an additional day after the event ends.',
+            'You can receive a total of 117 Aang Cookies throughout the event.'
         ],
         'informations': [],
         'details_lines': [
             'Join the festivities honoring avatars and enjoy amazing rewards!',
             '1. Different goals will be presented each day throughout the duration of the festival.',
-            '2. Upon completing the goals, you will receive **[Aang Cookie]**.',
-            '3. Collect **[Aang Cookie]** and exchange them at the **[Avatar Day Festival Exchange]** for amazing rewards.'
+            '2. Upon completing the goals, you will receive **Aang Cookie**.',
+            '3. Collect **Aang Cookie** to exchange for amazing rewards.'
         ],
         'tasks': [
             {
                 'title': 'Day 1 - I (Login)',
                 'description': None,
                 'lines': [
-                    '• Log in for **1 Day** ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~76 Gems',
-                    '• Log in for **2 Days** ➔ **2x** <:aangcookie:1552563559953727498> Avatar Cookie, **2x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~152 Gems',
-                    '• Log in for **3 Days** ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~238 Gems',
-                    '• Log in for **4 Days** ➔ **4x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **40,000x** <:cab:1552248868576698368> Food, **40,000x** <:wood:1552248876176637993> Wood, **40,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~384 Gems',
-                    '• Log in for **5 Days** ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~855 Gems'
+                    '• **Log in for 1 Day**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Log in for 2 Days**\n└ **2x** <:aangcookie:1552563559953727498> Aang Cookie, **2x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Log in for 3 Days**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Log in for 4 Days**\n└ **4x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **40,000x** <:cab:1552248868576698368> Food, **40,000x** <:wood:1552248876176637993> Wood, **40,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Log in for 5 Days**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone'
                 ]
             },
             {
                 'title': 'Day 1 - II (Recruitment)',
                 'description': None,
                 'lines': [
-                    '• Recruit **3,000** Benders ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **60min** <:Accelerator:1552248439260315729> Speedup, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~251 Gems',
-                    '• Recruit **6,000** Benders ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **120min** <:Accelerator:1552248439260315729> Speedup, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~693 Gems',
-                    '• Recruit **12,000** Benders ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,235 Gems',
-                    '• Recruit **20,000** Benders ➔ **10x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup, **500,000x** <:cab:1552248868576698368> Food, **500,000x** <:wood:1552248876176637993> Wood, **500,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~2,710 Gems'
+                    '• **Recruit 3,000 Benders**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Recruit 6,000 Benders**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Recruit 12,000 Benders**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **3x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Recruit 20,000 Benders**\n└ **10x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **5x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **500,000x** <:cab:1552248868576698368> Food, **500,000x** <:wood:1552248876176637993> Wood, **500,000x** <:stone:1552248885311832064> Stone'
                 ]
             },
             {
                 'title': 'Day 2 - I (AP)',
                 'description': None,
                 'lines': [
-                    '• Use **500** ⚡ AP ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~216 Gems',
-                    '• Use **1,000** ⚡ AP ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~673 Gems',
-                    '• Use **2,000** ⚡ AP ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,455 Gems'
+                    '• **Use 500 AP**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Use 1,000 AP**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Use 2,000 AP**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone'
                 ]
             },
             {
                 'title': 'Day 2 - II (Field resources)',
                 'description': None,
                 'lines': [
-                    '• Gather **100,000** Resources from the Field ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
-                    '• Gather **200,000** Resources from the Field ➔ **2x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~332 Gems',
-                    '• Gather **400,000** Resources from the Field ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **225min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~848 Gems',
-                    '• Gather **800,000** Resources from the Field ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,565 Gems'
+                    '• **Gather 100,000 Resources from the Field**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Gather 200,000 Resources from the Field**\n└ **2x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **10x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **10x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **10x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Gather 400,000 Resources from the Field**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **15x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **15x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **15x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Gather 800,000 Resources from the Field**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
                 ]
             },
             {
                 'title': 'Day 3 - I (Construction)',
                 'description': None,
                 'lines': [
-                    '• Increase Power by **1,000** with Construction ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
-                    '• Increase Power by **2,000** with Construction ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~403 Gems',
-                    '• Increase Power by **3,000** with Construction ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,065 Gems'
+                    '• **Increase Power by 20,000 with Construction**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Increase Power by 40,000 with Construction**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                    '',
+                    '• **Increase Power by 60,000 with Construction**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
                 ]
             },
             {
                 'title': 'Day 3 - II (Expedition)',
                 'description': None,
                 'lines': [
-                    '• Complete **10** Expedition missions ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~216 Gems',
-                    '• Complete **20** Expedition missions ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~673 Gems',
-                    '• Complete **30** Expedition missions ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,455 Gems'
+                    '• **Complete 10 Expedition missions**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Complete 20 Expedition missions**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Complete 30 Expedition missions**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone'
                 ]
             },
             {
                 'title': 'Day 4 - I (City resources)',
                 'description': None,
                 'lines': [
-                    '• Gather **10,000** Resources from the City ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~76 Gems',
-                    '• Gather **50,000** Resources from the City ➔ **2x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~197 Gems',
-                    '• Gather **100,000** Resources from the City ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~373 Gems',
-                    '• Gather **150,000** Resources from the City ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,155 Gems'
+                    '• **Harvest 10,000 Resources in the City**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **2x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Harvest 50,000 Resources in the City**\n└ **2x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Harvest 100,000 Resources in the City**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Harvest 150,000 Resources in the City**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone'
                 ]
             },
             {
                 'title': 'Day 4 - II (Research)',
                 'description': None,
                 'lines': [
-                    '• Increase Power by **1,500** with Research ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~141 Gems',
-                    '• Increase Power by **3,000** with Research ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~403 Gems',
-                    '• Increase Power by **5,000** with Research ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,065 Gems'
+                    '• **Increase Power by 15,000 with Research**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **1x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Increase Power by 30,000 with Research**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                    '',
+                    '• **Increase Power by 45,000 with Research**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
                 ]
             },
             {
                 'title': 'Day 5 - I (Shattered Skulls)',
                 'description': None,
                 'lines': [
-                    '• Defeat **5** Shattered Skulls ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~126 Gems',
-                    '• Defeat **10** Shattered Skulls ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **2x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~323 Gems',
-                    '• Defeat **20** Shattered Skulls ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~755 Gems',
-                    '• Defeat **30** Shattered Skulls ➔ **7x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,537 Gems'
+                    '• **Defeat 5 Shattered Skulls**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20,000x** <:cab:1552248868576698368> Food, **20,000x** <:wood:1552248876176637993> Wood, **20,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Defeat 10 Shattered Skulls**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **2x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Defeat 20 Shattered Skulls**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood, **150,000x** <:stone:1552248885311832064> Stone',
+                    '',
+                    '• **Defeat 30 Shattered Skulls**\n└ **7x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **250,000x** <:cab:1552248868576698368> Food, **250,000x** <:wood:1552248876176637993> Wood, **250,000x** <:stone:1552248885311832064> Stone'
                 ]
             },
             {
                 'title': 'Day 5 - II (Scrolls)',
                 'description': None,
                 'lines': [
-                    '• Use **5** Scrolls ➔ **1x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **30min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
-                    '• Use **10** Scrolls ➔ **3x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~298 Gems',
-                    '• Use **15** Scrolls ➔ **5x** <:aangcookie:1552563559953727498> Avatar Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~885 Gems'
+                    '• **Use 5 Scrolls**\n└ **1x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **2x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Use 10 Scrolls**\n└ **3x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Use 15 Scrolls**\n└ **5x** <:aangcookie:1552563559953727498> Aang Cookie, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
                 ]
             }
         ],
@@ -287,24 +363,269 @@ EVENT_CONTENT: dict[str, dict] = {
                 'title': 'Avatar Day Festival Exchange',
                 'description': None,
                 'lines': [
-                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:cab:1552248868576698368> Food\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** <:aangcookie:1552563559953727498> ➔ **25,000x** <:coin:1552248845210091522> Gold\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **1x** <:aangcookie:1552563559953727498> ➔ **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~60 Gems',
-                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard\n└ <:gem:1552242012663586866> ~50 Gems',
-                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge\n└ <:gem:1552242012663586866> ~40 Gems',
-                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:SilverParchment:1552249257334145044> Silver Scroll\n└ <:gem:1552242012663586866> ~100 Gems',
-                    '• **8x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard\n└ <:gem:1552242012663586866> ~250 Gems',
-                    '• **10x** <:aangcookie:1552563559953727498> ➔ **1x** <:ResetTalents:1552248332011970711> Reset Talents\n└ <:gem:1552242012663586866> ~500 Gems',
-                    '• **10x** <:aangcookie:1552563559953727498> ➔ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll\n└ <:gem:1552242012663586866> ~500 Gems',
-                    '• **30x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard\n└ <:gem:1552242012663586866> ~1,000 Gems',
-                    '• **30x** <:aangcookie:1552563559953727498> ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge\n└ <:gem:1552242012663586866> ~700 Gems'
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:cab:1552248868576698368> Food',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:wood:1552248876176637993> Wood',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **50,000x** <:stone:1552248885311832064> Stone',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **25,000x** <:coin:1552248845210091522> Gold',
+                    '• **1x** <:aangcookie:1552563559953727498> ➔ **60min** <:Accelerator:1552248439260315729> Speedup',
+                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard',
+                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge',
+                    '• **2x** <:aangcookie:1552563559953727498> ➔ **1x** <:SilverParchment:1552249257334145044> Silver Scroll',
+                    '• **8x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard',
+                    '• **10x** <:aangcookie:1552563559953727498> ➔ **1x** <:ResetTalents:1552248332011970711> Reset Talents',
+                    '• **10x** <:aangcookie:1552563559953727498> ➔ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll',
+                    '• **30x** <:aangcookie:1552563559953727498> ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard',
+                    '• **30x** <:aangcookie:1552563559953727498> ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge'
                 ]
             }
         ]
     },
-'desert-troublemakers': {
+    'dear-fellow-lotus': {
+        'id': 'dear-fellow-lotus',
+        'name': 'Dear Fellow Lotus',
+        'description': 'Obtain Lotus Tiles with various missions.',
+        'duration': 7,
+        'repeat': 'Unregularly',
+        'start_date': '2026-09-17',
+        'seed_start_date': None,
+        'image': None,
+        'disclaimer': None,
+        'tips': [],
+        'guide': [
+            '🪷 Goals remain open for the entire duration of the event, so you\'ll naturally reach most of them if you play daily.',
+            '🪷 Since the event lasts 7 days, you\'ll meet the Mystic Ore goals from your free Ores.',
+            '🪷 Collect all your free Scrolls before completing the remaining scroll goals.',
+            '└ Potential synergy: completing the scroll goals of other events.',
+            '🪷 Try to align using speedups with a power-up/speedup event.',
+            '🪷 If you\'re a F2P/low spender, only meet the gem goals if you can get Lucky Tickets.',
+            '└ You don\'t have to use the Lucky Tickets, they stay in your inventory.'
+        ],
+        'informations': [],
+        'details_lines': [
+            '1. Complete goals to collect Lotus Tiles.',
+            '└ More goals will be presented at 00:00 UTC for 5 days.',
+            '2. Exchange Lotus Tiles at the Grand Lotus Store for amazing rewards.'
+        ],
+        'tasks': [
+        {
+            'title': 'Day 1 - I (Login)',
+            'description': None,
+            'lines': [
+                    '• **Log in for 1 Day**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **10x** <:gem:1552242012663586866> Gem, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Log in for 2 Days**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **20x** <:gem:1552242012663586866> Gem, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Log in for 3 Days**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **30x** <:gem:1552242012663586866> Gem, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Log in for 4 Days**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **40x** <:gem:1552242012663586866> Gem, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Log in for 5 Days**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **50x** <:gem:1552242012663586866> Gem, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 1 - II (Mystic Ore)',
+            'description': None,
+            'lines': [
+                    '• **Use Mystic Ore at the Forge 1 time**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:PurifiedEssence:1552248318329884732> Purified Essence, **100x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **100x** <:forgecoin:1552248860754313266> Forge Coin',
+                    '',
+                    '• **Use Mystic Ore at the Forge 2 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:PurifiedEssence:1552248318329884732> Purified Essence, **150x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **150x** <:forgecoin:1552248860754313266> Forge Coin',
+                    '',
+                    '• **Use Mystic Ore at the Forge 4 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:PurifiedEssence:1552248318329884732> Purified Essence, **200x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **200x** <:forgecoin:1552248860754313266> Forge Coin',
+                    '',
+                    '• **Use Mystic Ore at the Forge 6 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:PurifiedEssence:1552248318329884732> Purified Essence, **300x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **300x** <:forgecoin:1552248860754313266> Forge Coin'
+            ]
+        },
+        {
+            'title': 'Day 1 - III (Expedition)',
+            'description': None,
+            'lines': [
+                    '• **Complete 10 Expedition missions**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:potion:1552249662960836678> AP Potion 200, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Complete 20 Expedition missions**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:potion:1552249662960836678> AP Potion 200, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Complete 30 Expedition missions**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **3x** <:potion:1552249662960836678> AP Potion 200, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Complete 40 Expedition missions**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:potion:1552249662960836678> AP Potion 600, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Complete 60 Expedition missions**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:potion:1552249662960836678> AP Potion 600, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 2 - I (Shattered Skulls)',
+            'description': None,
+            'lines': [
+                    '• **Defeat Shattered Skulls 10 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **20x** <:gem:1552242012663586866> Gem, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Defeat Shattered Skulls 20 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **40x** <:gem:1552242012663586866> Gem, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Defeat Shattered Skulls 30 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **60x** <:gem:1552242012663586866> Gem, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Defeat Shattered Skulls 40 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **80x** <:gem:1552242012663586866> Gem, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Defeat Shattered Skulls 50 times**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **100x** <:gem:1552242012663586866> Gem, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 2 - II (Trading Post)',
+            'description': None,
+            'lines': [
+                    '• **Purchase items at the Trading Post 10 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Purchase items at the Trading Post 20 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **10x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **10x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **10x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Purchase items at the Trading Post 30 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **15x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **15x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **15x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Purchase items at the Trading Post 40 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **20x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **20x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **20x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup'
+            ]
+        },
+        {
+            'title': 'Day 2 - III (Recruitment)',
+            'description': None,
+            'lines': [
+                    '• **Recruit 5,000 Tier 2 or Higher Benders**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:RandomTeleportation:1552957727125405766> Random City Relocation, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Recruit 10,000 Tier 2 or Higher Benders**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:RandomTeleportation:1552957727125405766> Random City Relocation, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Recruit 20,000 Tier 2 or Higher Benders**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:TerritorialTeleportation:1552248325250613292> Territorial City Relocation, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Recruit 30,000 Tier 2 or Higher Benders**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:TerritorialTeleportation:1552248325250613292> Territorial City Relocation, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Recruit 40,000 Tier 2 or Higher Benders**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:TerritorialTeleportation:1552248325250613292> City Relocation, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 3 - I (Field resources)',
+            'description': None,
+            'lines': [
+                    '• **Gather 300,000 Resources from the Field**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Gather 600,000 Resources from the Field**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Gather 900,000 Resources from the Field**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Gather 1,200,000 Resources from the Field**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **4x** <:GoldenParchment:1552241998931427349> Golden Scroll, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Gather 1,500,000 Resources from the Field**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **5x** <:GoldenParchment:1552241998931427349> Golden Scroll, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 3 - II (Arena)',
+            'description': None,
+            'lines': [
+                    '• **Win 5 Arena battles**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:mysticalore:1552242019248640043> Mystic Ore, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Win 10 Arena battles**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:mysticalore:1552242019248640043> Mystic Ore, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Win 15 Arena battles**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:mysticalore:1552242019248640043> Mystic Ore, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Win 20 Arena battles**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:mysticalore:1552242019248640043> Mystic Ore, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 3 - III (Scrolls)',
+            'description': None,
+            'lines': [
+                    '• **Use any Scroll 10 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use any Scroll 20 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use any Scroll 30 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **3x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use any Scroll 40 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **4x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use any Scroll 50 times**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 4 - I (Fortress)',
+            'description': None,
+            'lines': [
+                    '• **Destroy Shattered Skulls\' Fortress 1 time**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **5x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Destroy Shattered Skulls\' Fortress 2 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **10x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Destroy Shattered Skulls\' Fortress 3 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **15x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Destroy Shattered Skulls\' Fortress 5 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **20x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Destroy Shattered Skulls\' Fortress 10 times**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **25x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 4 - II (Alliance help)',
+            'description': None,
+            'lines': [
+                    '• **Help alliance members 5 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:potion:1552249662960836678> AP Potion 100, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Help alliance members 10 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:potion:1552249662960836678> AP Potion 100, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Help alliance members 15 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **3x** <:potion:1552249662960836678> AP Potion 100, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Help alliance members 20 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **5x** <:potion:1552249662960836678> AP Potion 100, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 4 - III (Research donations)',
+            'description': None,
+            'lines': [
+                    '• **Donate to alliance research 10 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Donate to alliance research 30 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Donate to alliance research 50 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Donate to alliance research 70 times**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **4x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Donate to alliance research 100 times**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 5 - I (Speedups)',
+            'description': None,
+            'lines': [
+                    '• **Use Speedup 500m**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:PurifiedEssence:1552248318329884732> Purified Essence, **100x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **100x** <:forgecoin:1552248860754313266> Forge Coin',
+                    '',
+                    '• **Use Speedup 1,000m**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:PurifiedEssence:1552248318329884732> Purified Essence, **150x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **150x** <:forgecoin:1552248860754313266> Forge Coin',
+                    '',
+                    '• **Use Speedup 1,500m**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:PurifiedEssence:1552248318329884732> Purified Essence, **200x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **200x** <:forgecoin:1552248860754313266> Forge Coin',
+                    '',
+                    '• **Use Speedup 2,000m**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:PurifiedEssence:1552248318329884732> Purified Essence, **250x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **250x** <:forgecoin:1552248860754313266> Forge Coin',
+                    '',
+                    '• **Use Speedup 3,000m**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **3x** <:PurifiedEssence:1552248318329884732> Purified Essence, **300x** <:VerdantSplinter:1552248305029742604> Verdant Splinter, **300x** <:forgecoin:1552248860754313266> Forge Coin'
+            ]
+        },
+        {
+            'title': 'Day 5 - II (Airships)',
+            'description': None,
+            'lines': [
+                    '• **Send airship 2 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** 🎲 Airship Reorganizer, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Send airship 5 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** 🎲 Airship Reorganizer, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Successfully raid other airships 2 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** 🎲 Airship Reorganizer, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Successfully raid other airships 5 times**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** 🎲 Airship Reorganizer, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        },
+        {
+            'title': 'Day 5 - III (Gems)',
+            'description': None,
+            'lines': [
+                    '• **Use 500 Gems**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:mysticalore:1552242019248640043> Mystic Ore, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use 1,000 Gems**\n└ **1x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:mysticalore:1552242019248640043> Mystic Ore, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use 1,500 Gems**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **1x** <:mysticalore:1552242019248640043> Mystic Ore, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use 2,000 Gems**\n└ **2x** <:LotusTile:1552971664092958840> Lotus Tile, **2x** <:mysticalore:1552242019248640043> Mystic Ore, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                    '',
+                    '• **Use 3,000 Gems**\n└ **3x** <:LotusTile:1552971664092958840> Lotus Tile, **3x** <:mysticalore:1552242019248640043> Mystic Ore, **5x** <:cab:1552248868576698368> 50K Food, **5x** <:wood:1552248876176637993> 50K Wood'
+            ]
+        }
+        ],
+        'rewards': []
+    },
+    'desert-troublemakers': {
         'id': 'desert-troublemakers',
         'name': 'Desert Troublemakers',
         'description': 'Defeat Scorched Skulls!',
@@ -319,59 +640,83 @@ EVENT_CONTENT: dict[str, dict] = {
         'image': 'dt.png',
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
+        'guide': [
+            '🌵 Fight the enemies together with fellow alliance members to save AP and boost your power!',
+            '└ This only works when you are fighting the **same difficulty**!',
+            '🌵 These enemies give a lot of XP. Use it to level up your heroes!',
+            '🌵 Save up your AP potions when you see this event show up in the calendar.',
+            '└ Need more? AP potions are available in the VIP shop and the trading post, and can be obtained or raided from green airships.',
+            '🌵 **Remember to collect additional rewards the day after the event ends!**'
+        ],
         'informations': [
             'Before starting this event, you have to select a difficulty. You cannot change the difficulty afterward.'
         ],
         'details_lines': [
-            'Take down these troublemakers!',
-            '⚠️ **Warning:** Extremely dangerous!',
-            '1. During the event period, you can choose a difficulty and search for Scorched Skulls to attack. Try challenging from the lowest level to the highest!',
-            '2. You can only challenge one difficulty level during the event. Once selected, it cannot be changed.',
-            '3. After the event ends, you can claim additional rewards based on the highest level of Scorched defeated during the event. Be sure to claim your rewards before the event period is over!'
+            'In Desert Troublemakers you need to defeat **50** "special" enemies called Scorched Skulls.',
+            '1. Scorched Skulls don\'t count as Shattered Skulls.',
+            '2. Scorched Skulls take the same amount of AP as expedition enemies (**100 AP**).',
+            '3. You can search for them on the map through the event page.',
+            '4. After the event ends, you can claim additional rewards based on the highest level of Scorched defeated during the event. Be sure to claim your rewards before the event period is over!'
         ],
         'tasks': [
             {
                 'title': 'Easy Difficulty',
                 'description': None,
                 'lines': [
-                    '• Reach Level **10** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **20** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **30** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **40** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **50** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup'
+                    '• **Reach Level 10**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 20**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 30**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 40**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 50**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup'
                 ]
             },
             {
                 'title': 'Normal Difficulty',
                 'description': None,
                 'lines': [
-                    '• Reach Level **10** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **20** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **30** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **40** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **50** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup'
+                    '• **Reach Level 10**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 20**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:SilverParchment:1552249257334145044> Silver Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 30**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 40**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 50**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup'
                 ]
             },
             {
                 'title': 'Hard / Nightmare Difficulty',
                 'description': None,
                 'lines': [
-                    '• Reach Level **10** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **20** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **30** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **40** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup',
-                    '• Reach Level **50** ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** ⚡ AP, **60m** <:Accelerator:1552248439260315729> Speedup'
+                    '• **Reach Level 10**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 20**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 30**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 40**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup',
+                    '',
+                    '• **Reach Level 50**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** AP, **60m** <:Accelerator:1552248439260315729> Speedup'
                 ]
             },
             {
                 'title': 'Hell Difficulty',
                 'description': None,
                 'lines': [
-                    '• Reach Level **10** ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** ⚡ AP, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,627 Gems',
-                    '• Reach Level **20** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** ⚡ AP, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,327 Gems',
-                    '• Reach Level **30** ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **400x** ⚡ AP, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,253 Gems',
-                    '• Reach Level **40** ➔ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **400x** ⚡ AP, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,953 Gems',
-                    '• Reach Level **50** ➔ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **3x** <:mysticalore:1552242019248640043> Mystic Orb, **600x** ⚡ AP, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~4,880 Gems'
+                    '• **Reach Level 10**\n└ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** AP, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,627 Gems',
+                    '',
+                    '• **Reach Level 20**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:mysticalore:1552242019248640043> Mystic Orb, **200x** AP, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,327 Gems',
+                    '',
+                    '• **Reach Level 30**\n└ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **400x** AP, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,253 Gems',
+                    '',
+                    '• **Reach Level 40**\n└ **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **2x** <:mysticalore:1552242019248640043> Mystic Orb, **400x** AP, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,953 Gems',
+                    '',
+                    '• **Reach Level 50**\n└ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **3x** <:mysticalore:1552242019248640043> Mystic Orb, **600x** AP, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~4,880 Gems'
                 ]
             }
         ],
@@ -440,55 +785,75 @@ EVENT_CONTENT: dict[str, dict] = {
                 'title': 'Day 1',
                 'description': None,
                 'lines': [
-                    '• Defeat **20** Shattered Skulls ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Recruit **8,000** Tier 3 or Higher Benders ➔ **40x** 🎫 Unalaq Pass Points',
-                    '• Donate **30 times** to alliance research ➔ **20x** 🎫 Unalaq Pass Points',
-                    '• Use **10** scrolls ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Complete **10** Expedition missions ➔ **30x** 🎫 Unalaq Pass Points'
+                    '• **Defeat 20 Shattered Skulls**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Recruit 8,000 Tier 3 or Higher Benders**\n└ **40x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Donate 30 times to alliance research**\n└ **20x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Use 10 scrolls**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Complete 10 Expedition missions**\n└ **30x** 🎫 Unalaq Pass Points'
                 ]
             },
             {
                 'title': 'Day 2',
                 'description': None,
                 'lines': [
-                    '• Gather **500,000** Resources from the Field ➔ **20x** 🎫 Unalaq Pass Points',
-                    '• Recruit **8,000** Tier 3 or Higher Benders ➔ **40x** 🎫 Unalaq Pass Points',
-                    "• Destroy **5** Shattered Skulls' Fortresses ➔ **30x** 🎫 Unalaq Pass Points",
-                    '• Participate in **5** arena fights ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Use **1,000** ⚡ AP ➔ **30x** 🎫 Unalaq Pass Points'
+                    '• **Gather 500,000 Resources from the Field**\n└ **20x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Recruit 8,000 Tier 3 or Higher Benders**\n└ **40x** 🎫 Unalaq Pass Points',
+                    '',
+                    "• **Destroy 5 Shattered Skulls' Fortresses**\n└ **30x** 🎫 Unalaq Pass Points",
+                    '',
+                    '• **Participate in 5 arena fights**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Use 1,000 AP**\n└ **30x** 🎫 Unalaq Pass Points'
                 ]
             },
             {
                 'title': 'Day 3',
                 'description': None,
                 'lines': [
-                    '• Defeat **20** Shattered Skulls ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Recruit **8,000** Tier 3 or Higher Benders ➔ **40x** 🎫 Unalaq Pass Points',
-                    '• Donate **30 times** to alliance research ➔ **20x** 🎫 Unalaq Pass Points',
-                    '• Send **4** airships ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Purchase **20 items** at the Trading Post ➔ **30x** 🎫 Unalaq Pass Points'
+                    '• **Defeat 20 Shattered Skulls**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Recruit 8,000 Tier 3 or Higher Benders**\n└ **40x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Donate 30 times to alliance research**\n└ **20x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Send 4 airships**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Purchase 20 items at the Trading Post**\n└ **30x** 🎫 Unalaq Pass Points'
                 ]
             },
             {
                 'title': 'Day 4',
                 'description': None,
                 'lines': [
-                    '• Gather **500,000** Resources in the City ➔ **20x** 🎫 Unalaq Pass Points',
-                    '• Recruit **8,000** Tier 3 or Higher Benders ➔ **40x** 🎫 Unalaq Pass Points',
-                    "• Destroy **5** Shattered Skulls' Fortresses ➔ **30x** 🎫 Unalaq Pass Points",
-                    '• Participate in **5** arena fights ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Use **1,000min** of Speedup ➔ **30x** 🎫 Unalaq Pass Points'
+                    '• **Gather 500,000 Resources in the City**\n└ **20x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Recruit 8,000 Tier 3 or Higher Benders**\n└ **40x** 🎫 Unalaq Pass Points',
+                    '',
+                    "• **Destroy 5 Shattered Skulls' Fortresses**\n└ **30x** 🎫 Unalaq Pass Points",
+                    '',
+                    '• **Participate in 5 arena fights**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Use 1,000min of Speedup**\n└ **30x** 🎫 Unalaq Pass Points'
                 ]
             },
             {
                 'title': 'Day 5',
                 'description': None,
                 'lines': [
-                    '• Defeat **20** Shattered Skulls ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Recruit **8,000** Tier 3 or Higher Benders ➔ **40x** 🎫 Unalaq Pass Points',
-                    '• Donate **30 times** to alliance research ➔ **20x** 🎫 Unalaq Pass Points',
-                    '• Clear Avatar Trail **1 time** ➔ **30x** 🎫 Unalaq Pass Points',
-                    '• Use **500** <:gem:1552242012663586866> Gems ➔ **50x** 🎫 Unalaq Pass Points'
+                    '• **Defeat 20 Shattered Skulls**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Recruit 8,000 Tier 3 or Higher Benders**\n└ **40x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Donate 30 times to alliance research**\n└ **20x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Clear Avatar Trail 1 time**\n└ **30x** 🎫 Unalaq Pass Points',
+                    '',
+                    '• **Use 500 <:gem:1552242012663586866> Gems**\n└ **50x** 🎫 Unalaq Pass Points'
                 ]
             }
         ],
@@ -557,31 +922,55 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': None,
             'description': None,
             'lines': [
-                '• Deal **100,000** Damage to Furious UnaVaatu ➔ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **5x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **1x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~275 Gems',
-                '• Deal **250,000** Damage to Furious UnaVaatu ➔ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **10x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **2x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~450 Gems',
-                '• Deal **560,000** Damage to Furious UnaVaatu ➔ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **15x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~725 Gems',
-                '• Deal **1,040,000** Damage to Furious UnaVaatu ➔ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **20x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **4x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~900 Gems',
-                '• Deal **1,700,000** Damage to Furious UnaVaatu ➔ **10x** 📜 Sacred Glyph, **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **25x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,675 Gems',
-                '• Deal **2,560,000** Damage to Furious UnaVaatu ➔ **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **30x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **6x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,350 Gems',
-                '• Deal **3,630,000** Damage to Furious UnaVaatu ➔ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **35x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **7x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,625 Gems',
-                '• Deal **4,920,000** Damage to Furious UnaVaatu ➔ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **40x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **8x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,800 Gems',
-                '• Deal **6,440,000** Damage to Furious UnaVaatu ➔ **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **45x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **9x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,075 Gems',
-                '• Deal **8,220,000** Damage to Furious UnaVaatu ➔ **15x** 📜 Sacred Glyph, **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **50x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **10x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,500 Gems',
-                '• Deal **10,300,000** Damage to Furious UnaVaatu ➔ **6x** 🍃 Sacred Dew, **6x** 🍎 Sacred Fruit, **55x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **11x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,525 Gems',
-                '• Deal **12,600,000** Damage to Furious UnaVaatu ➔ **7x** 🍃 Sacred Dew, **7x** 🍎 Sacred Fruit, **60x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **12x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,800 Gems',
-                '• Deal **15,200,000** Damage to Furious UnaVaatu ➔ **8x** 🍃 Sacred Dew, **8x** 🍎 Sacred Fruit, **65x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **13x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,075 Gems',
-                '• Deal **18,200,000** Damage to Furious UnaVaatu ➔ **9x** 🍃 Sacred Dew, **9x** 🍎 Sacred Fruit, **70x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **14x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,350 Gems',
-                '• Deal **21,500,000** Damage to Furious UnaVaatu ➔ **20x** 📜 Sacred Glyph, **10x** 🍃 Sacred Dew, **10x** 🍎 Sacred Fruit, **75x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **15x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,625 Gems',
-                '• Deal **25,200,000** Damage to Furious UnaVaatu ➔ **11x** 🍃 Sacred Dew, **11x** 🍎 Sacred Fruit, **80x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **16x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,900 Gems',
-                '• Deal **29,300,000** Damage to Furious UnaVaatu ➔ **12x** 🍃 Sacred Dew, **12x** 🍎 Sacred Fruit, **85x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **17x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,175 Gems',
-                '• Deal **33,800,000** Damage to Furious UnaVaatu ➔ **13x** 🍃 Sacred Dew, **13x** 🍎 Sacred Fruit, **90x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **18x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,450 Gems',
-                '• Deal **38,800,000** Damage to Furious UnaVaatu ➔ **14x** 🍃 Sacred Dew, **14x** 🍎 Sacred Fruit, **95x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **19x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,725 Gems',
-                '• Deal **44,300,000** Damage to Furious UnaVaatu ➔ **30x** 📜 Sacred Glyph, **15x** 🍃 Sacred Dew, **15x** 🍎 Sacred Fruit, **100x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~9,500 Gems',
-                '• Deal **50,300,000** Damage to Furious UnaVaatu ➔ **16x** 🍃 Sacred Dew, **16x** 🍎 Sacred Fruit, **105x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **21x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,275 Gems',
-                '• Deal **56,800,000** Damage to Furious UnaVaatu ➔ **18x** 🍃 Sacred Dew, **18x** 🍎 Sacred Fruit, **110x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **22x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,650 Gems',
-                '• Deal **63,900,000** Damage to Furious UnaVaatu ➔ **20x** 🍃 Sacred Dew, **20x** 🍎 Sacred Fruit, **115x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **23x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,025 Gems',
-                '• Deal **71,600,000** Damage to Furious UnaVaatu ➔ **22x** 🍃 Sacred Dew, **22x** 🍎 Sacred Fruit, **120x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **24x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,400 Gems',
-                '• Deal **80,000,000** Damage to Furious UnaVaatu ➔ **40x** 📜 Sacred Glyph, **24x** 🍃 Sacred Dew, **24x** 🍎 Sacred Fruit, **125x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **25x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~12,775 Gems'
+                '• **Deal 100,000 Damage to Furious UnaVaatu**\n└ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **5x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **1x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~275 Gems',
+                '',
+                '• **Deal 250,000 Damage to Furious UnaVaatu**\n└ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **10x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **2x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~450 Gems',
+                '',
+                '• **Deal 560,000 Damage to Furious UnaVaatu**\n└ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **15x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~725 Gems',
+                '',
+                '• **Deal 1,040,000 Damage to Furious UnaVaatu**\n└ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **20x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **4x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~900 Gems',
+                '',
+                '• **Deal 1,700,000 Damage to Furious UnaVaatu**\n└ **10x** 📜 Sacred Glyph, **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **25x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,675 Gems',
+                '',
+                '• **Deal 2,560,000 Damage to Furious UnaVaatu**\n└ **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **30x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **6x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,350 Gems',
+                '',
+                '• **Deal 3,630,000 Damage to Furious UnaVaatu**\n└ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **35x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **7x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,625 Gems',
+                '',
+                '• **Deal 4,920,000 Damage to Furious UnaVaatu**\n└ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **40x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **8x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,800 Gems',
+                '',
+                '• **Deal 6,440,000 Damage to Furious UnaVaatu**\n└ **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **45x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **9x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,075 Gems',
+                '',
+                '• **Deal 8,220,000 Damage to Furious UnaVaatu**\n└ **15x** 📜 Sacred Glyph, **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **50x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **10x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,500 Gems',
+                '',
+                '• **Deal 10,300,000 Damage to Furious UnaVaatu**\n└ **6x** 🍃 Sacred Dew, **6x** 🍎 Sacred Fruit, **55x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **11x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,525 Gems',
+                '',
+                '• **Deal 12,600,000 Damage to Furious UnaVaatu**\n└ **7x** 🍃 Sacred Dew, **7x** 🍎 Sacred Fruit, **60x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **12x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,800 Gems',
+                '',
+                '• **Deal 15,200,000 Damage to Furious UnaVaatu**\n└ **8x** 🍃 Sacred Dew, **8x** 🍎 Sacred Fruit, **65x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **13x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,075 Gems',
+                '',
+                '• **Deal 18,200,000 Damage to Furious UnaVaatu**\n└ **9x** 🍃 Sacred Dew, **9x** 🍎 Sacred Fruit, **70x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **14x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,350 Gems',
+                '',
+                '• **Deal 21,500,000 Damage to Furious UnaVaatu**\n└ **20x** 📜 Sacred Glyph, **10x** 🍃 Sacred Dew, **10x** 🍎 Sacred Fruit, **75x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **15x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,625 Gems',
+                '',
+                '• **Deal 25,200,000 Damage to Furious UnaVaatu**\n└ **11x** 🍃 Sacred Dew, **11x** 🍎 Sacred Fruit, **80x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **16x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,900 Gems',
+                '',
+                '• **Deal 29,300,000 Damage to Furious UnaVaatu**\n└ **12x** 🍃 Sacred Dew, **12x** 🍎 Sacred Fruit, **85x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **17x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,175 Gems',
+                '',
+                '• **Deal 33,800,000 Damage to Furious UnaVaatu**\n└ **13x** 🍃 Sacred Dew, **13x** 🍎 Sacred Fruit, **90x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **18x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,450 Gems',
+                '',
+                '• **Deal 38,800,000 Damage to Furious UnaVaatu**\n└ **14x** 🍃 Sacred Dew, **14x** 🍎 Sacred Fruit, **95x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **19x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,725 Gems',
+                '',
+                '• **Deal 44,300,000 Damage to Furious UnaVaatu**\n└ **30x** 📜 Sacred Glyph, **15x** 🍃 Sacred Dew, **15x** 🍎 Sacred Fruit, **100x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~9,500 Gems',
+                '',
+                '• **Deal 50,300,000 Damage to Furious UnaVaatu**\n└ **16x** 🍃 Sacred Dew, **16x** 🍎 Sacred Fruit, **105x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **21x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,275 Gems',
+                '',
+                '• **Deal 56,800,000 Damage to Furious UnaVaatu**\n└ **18x** 🍃 Sacred Dew, **18x** 🍎 Sacred Fruit, **110x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **22x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,650 Gems',
+                '',
+                '• **Deal 63,900,000 Damage to Furious UnaVaatu**\n└ **20x** 🍃 Sacred Dew, **20x** 🍎 Sacred Fruit, **115x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **23x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,025 Gems',
+                '',
+                '• **Deal 71,600,000 Damage to Furious UnaVaatu**\n└ **22x** 🍃 Sacred Dew, **22x** 🍎 Sacred Fruit, **120x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **24x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,400 Gems',
+                '',
+                '• **Deal 80,000,000 Damage to Furious UnaVaatu**\n└ **40x** 📜 Sacred Glyph, **24x** 🍃 Sacred Dew, **24x** 🍎 Sacred Fruit, **125x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **25x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~12,775 Gems'
             ]
         }],
         'rewards': [{
@@ -600,7 +989,7 @@ EVENT_CONTENT: dict[str, dict] = {
             ]
         }]
     },
-'unavaatu-single': {
+    'unavaatu-single': {
         'id': 'unavaatu-single',
         'name': 'Furious UnaVaatu (Single Server)',
         'description': 'Defeat Furious UnaVaatu on your server!',
@@ -636,31 +1025,55 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': None,
             'description': None,
             'lines': [
-                '• Deal **100,000** Damage to Furious UnaVaatu ➔ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **5x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **1x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~275 Gems',
-                '• Deal **250,000** Damage to Furious UnaVaatu ➔ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **10x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **2x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~450 Gems',
-                '• Deal **560,000** Damage to Furious UnaVaatu ➔ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **15x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~725 Gems',
-                '• Deal **1,040,000** Damage to Furious UnaVaatu ➔ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **20x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **4x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~900 Gems',
-                '• Deal **1,700,000** Damage to Furious UnaVaatu ➔ **10x** 📜 Sacred Glyph, **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **25x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,675 Gems',
-                '• Deal **2,560,000** Damage to Furious UnaVaatu ➔ **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **30x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **6x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,350 Gems',
-                '• Deal **3,630,000** Damage to Furious UnaVaatu ➔ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **35x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **7x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,625 Gems',
-                '• Deal **4,920,000** Damage to Furious UnaVaatu ➔ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **40x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **8x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,800 Gems',
-                '• Deal **6,440,000** Damage to Furious UnaVaatu ➔ **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **45x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **9x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,075 Gems',
-                '• Deal **8,220,000** Damage to Furious UnaVaatu ➔ **15x** 📜 Sacred Glyph, **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **50x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **10x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,500 Gems',
-                '• Deal **10,300,000** Damage to Furious UnaVaatu ➔ **6x** 🍃 Sacred Dew, **6x** 🍎 Sacred Fruit, **55x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **11x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,525 Gems',
-                '• Deal **12,600,000** Damage to Furious UnaVaatu ➔ **7x** 🍃 Sacred Dew, **7x** 🍎 Sacred Fruit, **60x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **12x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,800 Gems',
-                '• Deal **15,200,000** Damage to Furious UnaVaatu ➔ **8x** 🍃 Sacred Dew, **8x** 🍎 Sacred Fruit, **65x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **13x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,075 Gems',
-                '• Deal **18,200,000** Damage to Furious UnaVaatu ➔ **9x** 🍃 Sacred Dew, **9x** 🍎 Sacred Fruit, **70x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **14x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,350 Gems',
-                '• Deal **21,500,000** Damage to Furious UnaVaatu ➔ **20x** 📜 Sacred Glyph, **10x** 🍃 Sacred Dew, **10x** 🍎 Sacred Fruit, **75x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **15x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,625 Gems',
-                '• Deal **25,200,000** Damage to Furious UnaVaatu ➔ **11x** 🍃 Sacred Dew, **11x** 🍎 Sacred Fruit, **80x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **16x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,900 Gems',
-                '• Deal **29,300,000** Damage to Furious UnaVaatu ➔ **12x** 🍃 Sacred Dew, **12x** 🍎 Sacred Fruit, **85x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **17x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,175 Gems',
-                '• Deal **33,800,000** Damage to Furious UnaVaatu ➔ **13x** 🍃 Sacred Dew, **13x** 🍎 Sacred Fruit, **90x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **18x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,450 Gems',
-                '• Deal **38,800,000** Damage to Furious UnaVaatu ➔ **14x** 🍃 Sacred Dew, **14x** 🍎 Sacred Fruit, **95x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **19x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,725 Gems',
-                '• Deal **44,300,000** Damage to Furious UnaVaatu ➔ **30x** 📜 Sacred Glyph, **15x** 🍃 Sacred Dew, **15x** 🍎 Sacred Fruit, **100x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~9,500 Gems',
-                '• Deal **50,300,000** Damage to Furious UnaVaatu ➔ **16x** 🍃 Sacred Dew, **16x** 🍎 Sacred Fruit, **105x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **21x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,275 Gems',
-                '• Deal **56,800,000** Damage to Furious UnaVaatu ➔ **18x** 🍃 Sacred Dew, **18x** 🍎 Sacred Fruit, **110x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **22x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,650 Gems',
-                '• Deal **63,900,000** Damage to Furious UnaVaatu ➔ **20x** 🍃 Sacred Dew, **20x** 🍎 Sacred Fruit, **115x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **23x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,025 Gems',
-                '• Deal **71,600,000** Damage to Furious UnaVaatu ➔ **22x** 🍃 Sacred Dew, **22x** 🍎 Sacred Fruit, **120x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **24x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,400 Gems',
-                '• Deal **80,000,000** Damage to Furious UnaVaatu ➔ **40x** 📜 Sacred Glyph, **24x** 🍃 Sacred Dew, **24x** 🍎 Sacred Fruit, **125x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **25x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~12,775 Gems'
+                '• **Deal 100,000 Damage to Furious UnaVaatu**\n└ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **5x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **1x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~275 Gems',
+                '',
+                '• **Deal 250,000 Damage to Furious UnaVaatu**\n└ **1x** 🍃 Sacred Dew, **1x** 🍎 Sacred Fruit, **10x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **2x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~450 Gems',
+                '',
+                '• **Deal 560,000 Damage to Furious UnaVaatu**\n└ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **15x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~725 Gems',
+                '',
+                '• **Deal 1,040,000 Damage to Furious UnaVaatu**\n└ **2x** 🍃 Sacred Dew, **2x** 🍎 Sacred Fruit, **20x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **4x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~900 Gems',
+                '',
+                '• **Deal 1,700,000 Damage to Furious UnaVaatu**\n└ **10x** 📜 Sacred Glyph, **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **25x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,675 Gems',
+                '',
+                '• **Deal 2,560,000 Damage to Furious UnaVaatu**\n└ **3x** 🍃 Sacred Dew, **3x** 🍎 Sacred Fruit, **30x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **6x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,350 Gems',
+                '',
+                '• **Deal 3,630,000 Damage to Furious UnaVaatu**\n└ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **35x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **7x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,625 Gems',
+                '',
+                '• **Deal 4,920,000 Damage to Furious UnaVaatu**\n└ **4x** 🍃 Sacred Dew, **4x** 🍎 Sacred Fruit, **40x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **8x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,800 Gems',
+                '',
+                '• **Deal 6,440,000 Damage to Furious UnaVaatu**\n└ **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **45x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **9x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,075 Gems',
+                '',
+                '• **Deal 8,220,000 Damage to Furious UnaVaatu**\n└ **15x** 📜 Sacred Glyph, **5x** 🍃 Sacred Dew, **5x** 🍎 Sacred Fruit, **50x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **10x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,500 Gems',
+                '',
+                '• **Deal 10,300,000 Damage to Furious UnaVaatu**\n└ **6x** 🍃 Sacred Dew, **6x** 🍎 Sacred Fruit, **55x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **11x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,525 Gems',
+                '',
+                '• **Deal 12,600,000 Damage to Furious UnaVaatu**\n└ **7x** 🍃 Sacred Dew, **7x** 🍎 Sacred Fruit, **60x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **12x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~2,800 Gems',
+                '',
+                '• **Deal 15,200,000 Damage to Furious UnaVaatu**\n└ **8x** 🍃 Sacred Dew, **8x** 🍎 Sacred Fruit, **65x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **13x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,075 Gems',
+                '',
+                '• **Deal 18,200,000 Damage to Furious UnaVaatu**\n└ **9x** 🍃 Sacred Dew, **9x** 🍎 Sacred Fruit, **70x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **14x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,350 Gems',
+                '',
+                '• **Deal 21,500,000 Damage to Furious UnaVaatu**\n└ **20x** 📜 Sacred Glyph, **10x** 🍃 Sacred Dew, **10x** 🍎 Sacred Fruit, **75x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **15x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,625 Gems',
+                '',
+                '• **Deal 25,200,000 Damage to Furious UnaVaatu**\n└ **11x** 🍃 Sacred Dew, **11x** 🍎 Sacred Fruit, **80x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **16x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,900 Gems',
+                '',
+                '• **Deal 29,300,000 Damage to Furious UnaVaatu**\n└ **12x** 🍃 Sacred Dew, **12x** 🍎 Sacred Fruit, **85x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **17x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,175 Gems',
+                '',
+                '• **Deal 33,800,000 Damage to Furious UnaVaatu**\n└ **13x** 🍃 Sacred Dew, **13x** 🍎 Sacred Fruit, **90x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **18x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,450 Gems',
+                '',
+                '• **Deal 38,800,000 Damage to Furious UnaVaatu**\n└ **14x** 🍃 Sacred Dew, **14x** 🍎 Sacred Fruit, **95x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **19x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~4,725 Gems',
+                '',
+                '• **Deal 44,300,000 Damage to Furious UnaVaatu**\n└ **30x** 📜 Sacred Glyph, **15x** 🍃 Sacred Dew, **15x** 🍎 Sacred Fruit, **100x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **20x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~9,500 Gems',
+                '',
+                '• **Deal 50,300,000 Damage to Furious UnaVaatu**\n└ **16x** 🍃 Sacred Dew, **16x** 🍎 Sacred Fruit, **105x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **21x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,275 Gems',
+                '',
+                '• **Deal 56,800,000 Damage to Furious UnaVaatu**\n└ **18x** 🍃 Sacred Dew, **18x** 🍎 Sacred Fruit, **110x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **22x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~5,650 Gems',
+                '',
+                '• **Deal 63,900,000 Damage to Furious UnaVaatu**\n└ **20x** 🍃 Sacred Dew, **20x** 🍎 Sacred Fruit, **115x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **23x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,025 Gems',
+                '',
+                '• **Deal 71,600,000 Damage to Furious UnaVaatu**\n└ **22x** 🍃 Sacred Dew, **22x** 🍎 Sacred Fruit, **120x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **24x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~6,400 Gems',
+                '',
+                '• **Deal 80,000,000 Damage to Furious UnaVaatu**\n└ **40x** 📜 Sacred Glyph, **24x** 🍃 Sacred Dew, **24x** 🍎 Sacred Fruit, **125x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **25x** <:RewardChest:1552248338642894898> Lv.3 Custom Resource Chest\n└ <:gem:1552242012663586866> ~12,775 Gems'
             ]
         }],
         'rewards': [{
@@ -682,44 +1095,124 @@ EVENT_CONTENT: dict[str, dict] = {
     'way-to-harmony': {
         'id': 'way-to-harmony',
         'name': 'Way to Harmony',
-        'description': 'Complete chapters in the Chronicle of Harmony to earn rewards!',
-        'duration': 'Always',
-        'repeat': 0,
+        'description': 'Acquire Coins of Harmony by clearing challenging missions!',
+        'duration': 5,
+        'repeat': 28,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
+        'disclaimer': None,
         'tips': [],
-        'informations': [
-            'This is a special event everyone gets upon unlocking the calendar (**Town Hall 4** and **Chapter 4**).'
+        'guide': [
+            '🌄 Each day\'s goals are only available for **24 hours**, so don\'t miss them!',
+            '🌄 Spend your Coins of Harmony in the shop at the top of the events panel.',
+            '└ Prioritise Legendary Spirit Shards and Badges.',
+            '└ Token event shops are the cheapest place to get hero talent reset items.',
+            '└ Any leftover tokens are saved and can be used next time.'
         ],
+        'informations': [],
         'details_lines': [
-            'Follow the Chronicle of Harmony and bring balance to the world.'
+            '1. Complete goals to collect Coins of Harmony.',
+            '└ Different goals will be presented at 00:00 UTC each day.',
+            '2. Exchange Coins of Harmony at the Coins of Harmony Exchange for amazing rewards.'
         ],
-        'tasks': [{
-            'title': None,
+        'tasks': [
+        {
+            'title': 'Day 1',
             'description': None,
             'lines': [
-                '• Complete Chapter **1** ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~385 Gems',
-                '• Complete Chapter **2** ➔ **100x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~510 Gems',
-                '• Complete Chapter **3** ➔ **100x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~635 Gems',
-                '• Complete Chapter **4** ➔ **100x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~760 Gems',
-                '• Complete Chapter **5** ➔ **100x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~885 Gems',
-                '• Complete Chapter **6** ➔ **150x** <:gem:1552242012663586866> Gem, **6x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,110 Gems',
-                '• Complete Chapter **7** ➔ **150x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,235 Gems',
-                '• Complete Chapter **8** ➔ **150x** <:gem:1552242012663586866> Gem, **8x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,360 Gems',
-                '• Complete Chapter **9** ➔ **150x** <:gem:1552242012663586866> Gem, **9x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,485 Gems',
-                '• Complete Chapter **10** ➔ **150x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,610 Gems'
+                    '• **Recruit 1,000 Benders**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Recruit 3,000 Benders**\n└ **2x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **2x** <:XP:1552249667977478174> 5,000 EXP, **2x** <:cab:1552248868576698368> 10K Food, **2x** <:wood:1552248876176637993> 10K Wood, **2x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Recruit 6,000 Benders**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone',
+                    '',
+                    '• **Recruit 12,000 Benders**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood, **2x** <:stone:1552248885311832064> 50K Stone',
+                    '',
+                    '• **Use any Scrolls 5 times**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **2x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Use any Scrolls 10 times**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Use any Scrolls 15 times**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
             ]
-        }],
+        },
+        {
+            'title': 'Day 2',
+            'description': None,
+            'lines': [
+                    '• **Defeat Shattered Skulls 5 times**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **2x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Defeat Shattered Skulls 10 times**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Defeat Shattered Skulls 15 times**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                    '',
+                    '• **Send airship 1 time**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Send airship 3 times**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **2x** <:cab:1552248868576698368> 10K Food, **2x** <:wood:1552248876176637993> 10K Wood, **2x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Successfully raid other airships 2 times**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone'
+            ]
+        },
+        {
+            'title': 'Day 3',
+            'description': None,
+            'lines': [
+                    '• **Gather 100,000 Resources from the Field**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **2x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Gather 300,000 Resources from the Field**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Gather 500,000 Resources from the Field**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                    '',
+                    '• **Purchase items at the Trading Post 3 times**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Purchase items at the Trading Post 10 times**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **2x** <:cab:1552248868576698368> 10K Food, **2x** <:wood:1552248876176637993> 10K Wood, **2x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Purchase items at the Trading Post 15 times**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone'
+            ]
+        },
+        {
+            'title': 'Day 4',
+            'description': None,
+            'lines': [
+                    '• **Donate to alliance research 5 times**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Donate to alliance research 20 times**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **2x** <:cab:1552248868576698368> 10K Food, **2x** <:wood:1552248876176637993> 10K Wood, **2x** <:stone:1552248885311832064> 10K Stone',
+                    '',
+                    '• **Donate to alliance research 40 times**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone',
+                    '',
+                    '• **Destroy Shattered Skulls\' Fortress 1 time**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:XP:1552249667977478174> 5,000 EXP, **2x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Destroy Shattered Skulls\' Fortress 3 times**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Destroy Shattered Skulls\' Fortress 5 times**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
+            ]
+        },
+        {
+            'title': 'Day 5',
+            'description': None,
+            'lines': [
+                    '• **Increase Power by 10,000 (Excluding Hero Power)**\n└ **1x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **2x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Increase Power by 20,000 (Excluding Hero Power)**\n└ **2x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **2x** <:SilverParchment:1552249257334145044> Silver Scroll, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Increase Power by 30,000 (Excluding Hero Power)**\n└ **3x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **3x** <:SilverParchment:1552249257334145044> Silver Scroll, **10x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **10x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **10x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Increase Power by 40,000 (Excluding Hero Power)**\n└ **5x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **15x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **15x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **15x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                    '',
+                    '• **Increase Power by 60,000 (Excluding Hero Power)**\n└ **100x** <:gem:1552242012663586866> Gem, **7x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                    '',
+                    '• **Increase Power by 90,000 (Excluding Hero Power)**\n└ **200x** <:gem:1552242012663586866> Gem, **10x** <:CoinOfHarmony:1552960298674163825> Coin of Harmony, **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **3x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **3x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **3x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
+            ]
+        }
+        ],
         'rewards': []
     },
     'balance-and-order': {
         'id': 'balance-and-order',
         'name': 'Balance and Order',
-        'description': 'Grow your city and maintain balance and order!',
-        'duration': 'Always',
-        'repeat': 0,
+        'description': 'You are the guardians of balance and order.',
+        'duration': 3,
+        'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
@@ -729,17 +1222,23 @@ EVENT_CONTENT: dict[str, dict] = {
             'This is a special event everyone gets upon unlocking the calendar (**Town Hall 4** and **Chapter 4**).'
         ],
         'details_lines': [
-            'Maintain balance and order throughout the land by developing your infrastructure.'
+            'Gather resources on the field, recruit benders and defeat Shattered Skulls. Reach the goals and get rewards.'
         ],
         'tasks': [{
             'title': None,
             'description': None,
             'lines': [
-                '• Upgrade **5** Buildings to Level **5** ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '• Upgrade **5** Buildings to Level **10** ➔ **100x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~320 Gems',
-                '• Upgrade **5** Buildings to Level **15** ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~605 Gems',
-                '• Upgrade **5** Buildings to Level **20** ➔ **300x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~980 Gems',
-                '• Upgrade **5** Buildings to Level **25** ➔ **500x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,000 Gems'
+                '• **Defeat 3 Shattered Skulls**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone',
+                '',
+                '• **Recruit 2,000 Benders**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **10,000x** <:cab:1552248868576698368> Food, **10,000x** <:wood:1552248876176637993> Wood, **10,000x** <:stone:1552248885311832064> Stone',
+                '',
+                '• **Recruit 6,000 Benders**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **30,000x** <:cab:1552248868576698368> Food, **30,000x** <:wood:1552248876176637993> Wood, **30,000x** <:stone:1552248885311832064> Stone',
+                '',
+                '• **Defeat 10 Shattered Skulls**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood, **50,000x** <:stone:1552248885311832064> Stone',
+                '',
+                '• **Gather 100,000 Resources from the Field**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Gather 300,000 Resources from the Field**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **3x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **3x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **3x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup'
             ]
         }],
         'rewards': []
@@ -747,90 +1246,123 @@ EVENT_CONTENT: dict[str, dict] = {
     'beyond-limits': {
         'id': 'beyond-limits',
         'name': 'Beyond Limits',
-        'description': 'Push your heroes and benders beyond their limits!',
-        'duration': 'Always',
-        'repeat': 0,
+        'description': 'Keep trying and strive to surpass your limits!',
+        'duration': 1,
+        'repeat': 28,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'informations': [
-            'This is a special event everyone gets upon unlocking the calendar (**Town Hall 4** and **Chapter 4**).'
+            'This event becomes available once you unlock the event calendar (**Town Hall 4** and **Chapter 4**).'
         ],
         'details_lines': [
-            'Push past your maximum potential and achieve greatness.'
+            'Increase your power (excluding Hero Power) to earn rewards.'
         ],
         'tasks': [{
             'title': None,
             'description': None,
             'lines': [
-                '• Reach Hero Power **10,000** ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
-                '• Reach Hero Power **50,000** ➔ **100x** <:gem:1552242012663586866> Gem, **3x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~238 Gems',
-                '• Reach Hero Power **150,000** ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~441 Gems',
-                '• Reach Hero Power **300,000** ➔ **300x** <:gem:1552242012663586866> Gem, **3x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~823 Gems',
-                '• Reach Hero Power **500,000** ➔ **500x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~960 Gems'
+                '• **Increase Power by 30,000 (Excluding Hero Power)**\n└ **100x** <:gem:1552242012663586866> Gem, **5x** <:Accelerator:1552248439260315729> 5m Speedup, **1x** <:cab:1552248868576698368> 150K Food, **1x** <:wood:1552248876176637993> 150K Wood, **1x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Increase Power by 60,000 (Excluding Hero Power)**\n└ **150x** <:gem:1552242012663586866> Gem, **10x** <:Accelerator:1552248439260315729> 5m Speedup, **2x** <:cab:1552248868576698368> 150K Food, **2x** <:wood:1552248876176637993> 150K Wood, **2x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Increase Power by 120,000 (Excluding Hero Power)**\n└ **200x** <:gem:1552242012663586866> Gem, **2x** <:Accelerator:1552248439260315729> 1h Speedup, **3x** <:cab:1552248868576698368> 150K Food, **3x** <:wood:1552248876176637993> 150K Wood, **3x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Increase Power by 180,000 (Excluding Hero Power)**\n└ **250x** <:gem:1552242012663586866> Gem, **3x** <:Accelerator:1552248439260315729> 1h Speedup, **4x** <:cab:1552248868576698368> 150K Food, **4x** <:wood:1552248876176637993> 150K Wood, **4x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Increase Power by 240,000 (Excluding Hero Power)**\n└ **300x** <:gem:1552242012663586866> Gem, **4x** <:Accelerator:1552248439260315729> 1h Speedup, **5x** <:cab:1552248868576698368> 150K Food, **5x** <:wood:1552248876176637993> 150K Wood, **5x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Increase Power by 300,000 (Excluding Hero Power)**\n└ **500x** <:gem:1552242012663586866> Gem, **5x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:cab:1552248868576698368> 150K Food, **10x** <:wood:1552248876176637993> 150K Wood, **10x** <:stone:1552248885311832064> 150K Stone'
             ]
         }],
         'rewards': []
     },
-'bortes-scheme': {
+    'bortes-scheme': {
         'id': 'bortes-scheme',
         'name': "Borte's Scheme",
-        'description': 'Outsmart Borte and claim your victory!',
-        'duration': 5,
+        'description': "Defeat Shattered Skulls to get Borte's Drum and Beads!",
+        'duration': 2,
+        'repeat': 14,
+        'start_date': None,
+        'seed_start_date': None,
+        'image': None,
+        'disclaimer': None,
+        'tips': [],
+        'guide': [
+            "🥁 You can use Borte's Drums and Beads anytime! Focus on getting the items by defeating Shattered Skulls while the event is on.",
+            '🥁 Save up AP potions when you see this event pop up in the calendar.',
+            "└ If you need more AP potions they're available in the VIP shop and Trading Post, and can be obtained/raided from green airships."
+        ],
+        'informations': [
+            "This event does not have any reward other than getting Borte's Drum and Beads."
+        ],
+        'details_lines': [
+            "🥁 During the event period, defeating Shattered Skulls on the field might grant you Borte's Drum and Beads.",
+            "🥁 Using Borte's Drum and Beads allows you to spawn a special enemy:",
+            "└ Borte's Drum ➔ Borte's Berserker",
+            "└ Borte's Beads ➔ Borte's Elite Berserker",
+            "🥁 Defeating Berserkers will grant you Borte Spirit Shards that can be used to upgrade Borte."
+        ],
+        'tasks': [],
+        'rewards': []
+    },
+    'build-strength': {
+        'id': 'build-strength',
+        'name': 'Build Strength',
+        'description': 'Power Competition!',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
-        'informations': [],
-        'details_lines': [
-            "Borte has set up a new scheme to test your tactical strength. Complete the daily objectives to outwit him and earn rewards!"
+        'guide': [
+            '💪 Start 2 builds ahead of time so they finish as soon as this event starts.',
+            '└ Pay 100 gems to open the second construction queue if you don\'t have the construction bundle.',
+            '└ Best upgrades: Town Hall, walls, healing centres, and refineries.',
+            '💪 Start research ahead of time so it finishes as soon as this event starts.',
+            '└ Best research: level 4/5 on 5-level research, level 8/9/10 on 10-level research, and bender tier upgrades.',
+            '💪 Start training benders before the event begins so you can collect them as soon as it starts.',
+            '└ Upgrading benders to a higher tier can be done in larger batches, which is more time and cost effective.',
+            '💪 Always save your companion upgrades for a power-up event!'
         ],
-        'tasks': [{
-            'title': 'Task Line',
-            'description': None,
-            'lines': [
-                '• Defeat **5** Shattered Skulls ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '• Defeat **10** Shattered Skulls ➔ **100x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~320 Gems',
-                '• Defeat **15** Shattered Skulls ➔ **150x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~455 Gems',
-                '• Defeat **20** Shattered Skulls ➔ **200x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~680 Gems',
-                '• Defeat **25** Shattered Skulls ➔ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,500 Gems'
-            ]
-        }],
-        'rewards': []
-    },
-    'build-strength': {
-        'id': 'build-strength',
-        'name': 'Build Strength',
-        'description': 'Increase your overall power and build ultimate strength!',
-        'duration': 'Always',
-        'repeat': 0,
-        'start_date': None,
-        'seed_start_date': None,
-        'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
-        'tips': [],
         'informations': [
-            'This is a special event everyone gets upon unlocking the calendar (**Town Hall 4** and **Chapter 4**).'
+            'This event becomes available once you unlock the event calendar (**Town Hall 4** and **Chapter 4**).'
         ],
         'details_lines': [
-            'Grow your military might and build an unstoppable force.'
+            'Strengthen your power through building upgrades, research, and bender recruiting.'
         ],
         'tasks': [{
             'title': None,
             'description': None,
             'lines': [
-                '• Reach Power **50,000** ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
-                '• Reach Power **150,000** ➔ **100x** <:gem:1552242012663586866> Gem, **3x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~238 Gems',
-                '• Reach Power **300,000** ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~441 Gems',
-                '• Reach Power **600,000** ➔ **300x** <:gem:1552242012663586866> Gem, **3x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~823 Gems',
-                '• Reach Power **1,000,000** ➔ **500x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~960 Gems'
+                '• **Increase Power by 60,000 (Excluding Hero Power)**\n└ **3x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup',
+                '',
+                '• **Increase Power by 120,000 (Excluding Hero Power)**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **1x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup',
+                '',
+                '• **Increase Power by 180,000 (Excluding Hero Power)**\n└ **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **2x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup',
+                '',
+                '• **Increase Power by 240,000 (Excluding Hero Power)**\n└ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **3x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **3x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **3x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup',
+                '',
+                '• **Increase Power by 300,000 (Excluding Hero Power)**\n└ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup'
             ]
         }],
-        'rewards': []
+        'rewards': [{
+            'title': 'Ranking Rewards',
+            'description': None,
+            'lines': [
+                '• **1** ➔ **30x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,000x** <:gem:1552242012663586866> Gem, **20x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:cab:1552248868576698368> 150K Food, **10x** <:wood:1552248876176637993> 150K Wood',
+                '• **2** ➔ **20x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **500x** <:gem:1552242012663586866> Gem, **15x** <:Accelerator:1552248439260315729> 1h Speedup, **8x** <:cab:1552248868576698368> 150K Food, **8x** <:wood:1552248876176637993> 150K Wood',
+                '• **3** ➔ **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300x** <:gem:1552242012663586866> Gem, **10x** <:Accelerator:1552248439260315729> 1h Speedup, **6x** <:cab:1552248868576698368> 150K Food, **6x** <:wood:1552248876176637993> 150K Wood',
+                '• **4-10** ➔ **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **200x** <:gem:1552242012663586866> Gem, **5x** <:Accelerator:1552248439260315729> 1h Speedup, **4x** <:cab:1552248868576698368> 150K Food, **4x** <:wood:1552248876176637993> 150K Wood',
+                '• **11-20** ➔ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **100x** <:gem:1552242012663586866> Gem, **3x** <:Accelerator:1552248439260315729> 1h Speedup, **3x** <:cab:1552248868576698368> 150K Food, **3x** <:wood:1552248876176637993> 150K Wood',
+                '• **21-50** ➔ **2x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **50x** <:gem:1552242012663586866> Gem, **2x** <:Accelerator:1552248439260315729> 1h Speedup, **2x** <:cab:1552248868576698368> 150K Food, **2x** <:wood:1552248876176637993> 150K Wood',
+                '• **51-100** ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **20x** <:gem:1552242012663586866> Gem, **1x** <:Accelerator:1552248439260315729> 1h Speedup, **1x** <:cab:1552248868576698368> 150K Food, **1x** <:wood:1552248876176637993> 150K Wood'
+            ]
+        }]
     },
     'the-dominator': {
         'id': 'the-dominator',
@@ -851,7 +1383,7 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': 'Task Line',
             'description': None,
             'lines': [
-                '• Achieve Rank position or eliminate major targets to prove your dominance ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,400 Gems'
+                '• **Achieve Rank position or eliminate major targets to prove your dominance**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,400 Gems'
             ]
         }],
         'rewards': [{
@@ -864,29 +1396,43 @@ EVENT_CONTENT: dict[str, dict] = {
             ]
         }]
     },
-'gem-rush': {
+    'gem-rush': {
         'id': 'gem-rush',
         'name': 'Gem Rush',
-        'description': 'Collect and rush your gems for amazing milestone rewards!',
-        'duration': 3,
-        'repeat': 14,
+        'description': "Everyone's friend, Gems!",
+        'duration': 2,
+        'repeat': 28,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
+        'guide': [
+            '💎 This is objectively the worst event because it does not line up with Wheel of Fate on late game servers (the only event where spending a bunch of Gems is worthwhile), so don\'t bother completing it.'
+        ],
         'informations': [],
         'details_lines': [
-            'Gather and spend gems during the event window to claim exclusive bonuses and upgrade materials.'
+            'Enjoy great benefits by using gems for a limited time!'
         ],
         'tasks': [{
-            'title': 'Gem Rush Milestones',
+            'title': 'Gem Milestones',
             'description': None,
             'lines': [
-                '• Collect/Spend **100** Gems ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **1x** <:RewardChest:1552248338642894898> Lv.2 Custom Resource Chest\n└ <:gem:1552242012663586866> ~150 Gems',
-                '• Collect/Spend **500** Gems ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **2x** <:RewardChest:1552248338642894898> Lv.2 Custom Resource Chest\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Collect/Spend **2,000** Gems ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **3x** <:RewardChest:1552248338642894898> Lv.2 Custom Resource Chest\n└ <:gem:1552242012663586866> ~1,250 Gems',
-                '• Collect/Spend **5,000** Gems ➔ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup, **5x** <:RewardChest:1552248338642894898> Lv.2 Custom Resource Chest\n└ <:gem:1552242012663586866> ~3,500 Gems'
+                '• **Use 200 Gems**\n└ **1x** <:Accelerator:1552248439260315729> 1h Speedup, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge',
+                '',
+                '• **Use 500 Gems**\n└ **3x** <:Accelerator:1552248439260315729> 1h Speedup, **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge',
+                '',
+                '• **Use 1,500 Gems**\n└ **4x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **10x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge',
+                '',
+                '• **Use 4,000 Gems**\n└ **6x** <:Accelerator:1552248439260315729> 1h Speedup, **4x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **2x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge',
+                '',
+                '• **Use 8,000 Gems**\n└ **10x** <:Accelerator:1552248439260315729> 1h Speedup, **6x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **3x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge',
+                '',
+                '• **Use 12,000 Gems**\n└ **15x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge',
+                '',
+                '• **Use 18,000 Gems**\n└ **1x** <:Accelerator:1552248439260315729> 1d Speedup, **15x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **10x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge',
+                '',
+                '• **Use 25,000 Gems**\n└ **2x** <:Accelerator:1552248439260315729> 1d Speedup, **20x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **15x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge'
             ]
         }],
         'rewards': []
@@ -894,41 +1440,67 @@ EVENT_CONTENT: dict[str, dict] = {
     'glorious-victory': {
         'id': 'glorious-victory',
         'name': 'Glorious Victory',
-        'description': 'Achieve glorious victories on the battlefield!',
-        'duration': 3,
+        'description': 'The joy of victory is doubled when shared.',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
+        'guide': [
+            '🏅 Organise set times with your alliance members to run rallies against higher-level fortresses.',
+            '└ You can also hit fortresses solo, but they give more points the more people join the rally!',
+            '🏅 Save up your AP potions when you see this event show up in the calendar.',
+            '└ Need more? AP potions are available in the VIP shop and can be obtained or raided from green airships.'
+        ],
         'informations': [],
         'details_lines': [
-            'Defeat enemy forces and secure glorious triumphs to earn prestigious awards.'
+            'Destroy Shattered Skulls\' Fortresses on the field and earn points.',
+            'Shattered Skulls\' Fortresses are very powerful. Cooperate with alliance members to destroy them.',
+            'Fortresses provide different points depending on their level.',
+            'Alliances that rank in the event and score at least 200 points will receive amazing rewards.',
+            '',
+            '**Scoring Rules**',
+            'Level 1: 10 Points',
+            'Level 2: 20 Points',
+            'Level 3: 30 Points',
+            'Level 4: 45 Points',
+            'Level 5: 50 Points',
+            'Level 6: 60 Points',
+            'Level 7: 70 Points',
+            'Level 8: 80 Points'
         ],
         'tasks': [{
             'title': 'Victory Tasks',
             'description': None,
             'lines': [
-                '• Defeat enemy troops or major targets ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Secure multiple combat successes ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
+                '• **Secure 30 points**\n└ **100x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **3x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Secure 70 points**\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **3x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Secure 120 points**\n└ **200x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **5x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Secure 120 points**\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **10x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
             ]
         }],
         'rewards': [{
-            'title': 'Ranking Rewards',
+            'title': 'Alliance Leaderboard Rewards',
             'description': None,
             'lines': [
-                '• **1** ➔ **1,000x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,200min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~13,200 Gems',
-                '• **2-3** ➔ **700x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **900min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~9,200 Gems',
-                '• **4-10** ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~6,500 Gems'
+                '• **1** ➔ **20x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:EpicDecoCustomChest:1552905567788474378> Epic Deco Custom Chest, **20x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **10x** <:Accelerator:1552248439260315729> 1h Speedup, **20x** <:XP:1552249667977478174> 5,000 EXP',
+                '• **2** ➔ **15x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:EpicDecoCustomChest:1552905567788474378> Epic Deco Custom Chest, **15x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **5x** <:Accelerator:1552248439260315729> 1h Speedup, **15x** <:XP:1552249667977478174> 5,000 EXP',
+                '• **3** ➔ **10x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:EpicDecoCustomChest:1552905567788474378> Epic Deco Custom Chest, **10x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **3x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:XP:1552249667977478174> 5,000 EXP',
+                '• **4-5** ➔ **5x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **2x** <:Accelerator:1552248439260315729> 1h Speedup, **5x** <:XP:1552249667977478174> 5,000 EXP',
+                '• **6-10** ➔ **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:Accelerator:1552248439260315729> 1h Speedup, **2x** <:XP:1552249667977478174> 5,000 EXP'
             ]
         }]
     },
     'harvest-season': {
         'id': 'harvest-season',
         'name': 'Harvest Season',
-        'description': 'Gather bountiful resources from the fields during the harvest season!',
-        'duration': 3,
+        'description': 'The seasons have turned, and harvest season is upon us.',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
@@ -937,15 +1509,23 @@ EVENT_CONTENT: dict[str, dict] = {
         'tips': [],
         'informations': [],
         'details_lines': [
-            'Send your gatherers out to reap massive amounts of resources from the world map.'
+            'Gather resources from the field and purchase items at the Trading Post to earn rewards.'
         ],
         'tasks': [{
-            'title': 'Gathering Tasks',
+            'title': 'Harvest Tasks',
             'description': None,
             'lines': [
-                '• Gather **100,000** Total Resources ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **50,000x** <:cab:1552248868576698368> Food\n└ <:gem:1552242012663586866> ~180 Gems',
-                '• Gather **300,000** Total Resources ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **150,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~420 Gems',
-                '• Gather **1,000,000** Total Resources ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **300,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,400 Gems'
+                '• **Gather 200,000 Resources from the Field**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Gather 500,000 Resources from the Field**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **3x** <:cab:1552248868576698368> 10K Food, **3x** <:wood:1552248876176637993> 10K Wood, **3x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Gather 1,000,000 Resources from the Field**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone',
+                '',
+                '• **Purchase items at the Trading Post 5 times**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **1x** <:potion:1552249662960836678> AP Potion 100, **1x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity',
+                '',
+                '• **Purchase items at the Trading Post 15 times**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **3x** <:potion:1552249662960836678> AP Potion 100, **2x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity',
+                '',
+                '• **Purchase items at the Trading Post 30 times**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **5x** <:potion:1552249662960836678> AP Potion 100, **3x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity'
             ]
         }],
         'rewards': []
@@ -953,9 +1533,9 @@ EVENT_CONTENT: dict[str, dict] = {
     'journey-of-us': {
         'id': 'journey-of-us',
         'name': 'Journey of Us',
-        'description': 'Commemorate your collective adventure and milestones with allies!',
-        'duration': 5,
-        'repeat': 0,
+        'description': "Let's not forget our journey.",
+        'duration': 2,
+        'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
@@ -963,24 +1543,28 @@ EVENT_CONTENT: dict[str, dict] = {
         'tips': [],
         'informations': [],
         'details_lines': [
-            'Reflect on the journey traveled together and claim rewards for your shared progress.'
+            'Every step has been meaningful. Use scrolls and send or raid airships to earn rewards.'
         ],
         'tasks': [{
-            'title': 'Journey Milestones',
+            'title': 'Journey Tasks',
             'description': None,
             'lines': [
-                '• Log in and complete daily cooperative milestones ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **100m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,350 Gems'
+                '• **Use Silver Scroll 5 times**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> 1,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Use Silver Scroll 20 times**\n└ **3x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> 5,000 EXP, **3x** <:cab:1552248868576698368> 10K Food, **3x** <:wood:1552248876176637993> 10K Wood, **3x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Use Golden Scroll 5 times**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> 1,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Use Golden Scroll 20 times**\n└ **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> 1,000 EXP, **3x** <:cab:1552248868576698368> 10K Food, **3x** <:wood:1552248876176637993> 10K Wood, **3x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Send airship 4 times**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **2x** <:XP:1552249667977478174> 1,000 EXP, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Successfully raid other airships 4 times**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
             ]
         }],
-        'rewards': [{
-            'title': 'Milestone Exchange',
-            'description': None,
-            'lines': [
-                '• Complete all chapter steps ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,000min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~7,500 Gems'
-            ]
-        }]
+        'rewards': []
     },
-'login': {
+    'login': {
         'id': 'login',
         'name': 'Login Reward',
         'description': 'Log in every day to claim your daily rewards!',
@@ -1001,11 +1585,15 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': 'Daily Login',
             'description': None,
             'lines': [
-                '• Log in for **1 Day** ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
-                '• Log in for **2 Days** ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~185 Gems',
-                '• Log in for **3 Days** ➔ **150x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~385 Gems',
-                '• Log in for **4 Days** ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~670 Gems',
-                '• Log in for **5 Days** ➔ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,500 Gems'
+                '• **Log in for 1 Day**\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
+                '',
+                '• **Log in for 2 Days**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~185 Gems',
+                '',
+                '• **Log in for 3 Days**\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~385 Gems',
+                '',
+                '• **Log in for 4 Days**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~670 Gems',
+                '',
+                '• **Log in for 5 Days**\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,500 Gems'
             ]
         }],
         'rewards': []
@@ -1013,34 +1601,56 @@ EVENT_CONTENT: dict[str, dict] = {
     'melt-the-candle': {
         'id': 'melt-the-candle',
         'name': 'Melt the Candle',
-        'description': 'Burn through tasks and activities to melt the candle and reap rewards!',
-        'duration': 3,
+        'description': 'Burn through speedups to melt the candle and reap rewards!',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
+        'guide': [
+            '🔥 This event is expensive, only participate in this event if you are gonna use speedups anyway or you are P2P!',
+            '└ Max task at 12000 minutes = 200 hours = ~8 days',
+        ],
         'informations': [],
         'details_lines': [
-            'Complete special event activities to melt the wax and unlock milestones.'
+            'Use speedups to melt the candle and unlock milestone rewards.'
         ],
         'tasks': [{
             'title': 'Task Milestones',
             'description': None,
             'lines': [
-                '• Complete daily action steps ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '• Reach mid-tier milestone ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Fully melt the candle ➔ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,400 Gems'
+                '• **Use 200 Speedup**\n└ **3x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup',
+                '',
+                '• **Use 1,000 Speedup**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **1x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup',
+                '',
+                '• **Use 3,000 Speedup**\n└ **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **2x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **2x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup',
+                '',
+                '• **Use 6,000 Speedup**\n└ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **3x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **3x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **3x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **3x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup',
+                '',
+                '• **Use 12,000 Speedup**\n└ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **5x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup'
             ]
         }],
-        'rewards': []
+        'rewards': [{
+            'title': 'Ranking Rewards',
+            'description': None,
+            'lines': [
+                '• **1** ➔ **30x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,000x** <:gem:1552242012663586866> Gem, **20x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:cab:1552248868576698368> 150K Food, **10x** <:wood:1552248876176637993> 150K Wood',
+                '• **2** ➔ **20x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **500x** <:gem:1552242012663586866> Gem, **15x** <:Accelerator:1552248439260315729> 1h Speedup, **8x** <:cab:1552248868576698368> 150K Food, **8x** <:wood:1552248876176637993> 150K Wood',
+                '• **3** ➔ **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300x** <:gem:1552242012663586866> Gem, **10x** <:Accelerator:1552248439260315729> 1h Speedup, **6x** <:cab:1552248868576698368> 150K Food, **6x** <:wood:1552248876176637993> 150K Wood',
+                '• **4-10** ➔ **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **200x** <:gem:1552242012663586866> Gem, **5x** <:Accelerator:1552248439260315729> 1h Speedup, **4x** <:cab:1552248868576698368> 150K Food, **4x** <:wood:1552248876176637993> 150K Wood',
+                '• **11-20** ➔ **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **100x** <:gem:1552242012663586866> Gem, **3x** <:Accelerator:1552248439260315729> 1h Speedup, **3x** <:cab:1552248868576698368> 150K Food, **3x** <:wood:1552248876176637993> 150K Wood',
+                '• **21-50** ➔ **2x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **50x** <:gem:1552242012663586866> Gem, **2x** <:Accelerator:1552248439260315729> 1h Speedup, **2x** <:cab:1552248868576698368> 150K Food, **2x** <:wood:1552248876176637993> 150K Wood',
+                '• **51-100** ➔ **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **20x** <:gem:1552242012663586866> Gem, **1x** <:Accelerator:1552248439260315729> 1h Speedup, **1x** <:cab:1552248868576698368> 150K Food, **1x** <:wood:1552248876176637993> 150K Wood'
+            ]
+        }]
     },
     'readiness': {
         'id': 'readiness',
         'name': 'Readiness',
-        'description': 'Prepare your forces and stay on high alert for upcoming challenges!',
-        'duration': 3,
+        'description': 'Use scrolls and gather resources from the field to earn rewards!',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
@@ -1049,15 +1659,25 @@ EVENT_CONTENT: dict[str, dict] = {
         'tips': [],
         'informations': [],
         'details_lines': [
-            'Train benders, upgrade defenses, and stockpile resources to prove your readiness.'
+            'Use Silver and Golden Scrolls and gather resources to prove your readiness.'
         ],
         'tasks': [{
-            'title': 'Preparation Tasks',
+            'title': 'Readiness Tasks',
             'description': None,
             'lines': [
-                '• Recruit **1,000** Benders ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **50,000x** <:cab:1552248868576698368> Food\n└ <:gem:1552242012663586866> ~180 Gems',
-                '• Recruit **5,000** Benders ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **150,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~420 Gems',
-                '• Recruit **15,000** Benders ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **300,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,400 Gems'
+                '• **Use 5 Silver Scrolls**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> 1,000 EXP, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Use 15 Silver Scrolls**\n└ **3x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Use 5 Golden Scrolls**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> 1,000 EXP, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Use 15 Golden Scrolls**\n└ **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> 1,000 EXP, **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 1h Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Gather 200,000 Resources from the Field**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:potion:1552249662960836678> AP Potion 100, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup',
+                '',
+                '• **Gather 500,000 Resources from the Field**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **2x** <:potion:1552249662960836678> AP Potion 100, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup',
+                '',
+                '• **Gather 1,000,000 Resources from the Field**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **5x** <:potion:1552249662960836678> AP Potion 100, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup, **1x** <:DEFBoost:1552903152842440754> 8h Def Boost'
             ]
         }],
         'rewards': []
@@ -1065,58 +1685,97 @@ EVENT_CONTENT: dict[str, dict] = {
     'roar-of-battle': {
         'id': 'roar-of-battle',
         'name': 'Roar of Battle',
-        'description': 'Let out the roar of battle and conquer powerful opponents!',
-        'duration': 3,
+        'description': 'Defeat Shattered Skulls to earn points!',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
+        'guide': [
+            '🐯 Whales don\'t tend to participate in this event, with a little dedication you can get on the leaderboard.',
+            '🐯 **META STRATEGY:** Use multiple troops to fight Lv. 30 Shattered Skulls, you get points for every troop involved in the fight (as long as they win).',
+            '🐯 Save up AP potions if you want to compete in the event.',
+            '└ If you need more AP potions they\'re available in the VIP shop and Trading Post, and can be obtained/raided from green airships.'
+        ],
         'informations': [],
         'details_lines': [
-            'Engage in fierce combat against enemy forces and rival targets to dominate the battlefield.'
+            '1. Defeat Shattered Skulls to earn points, **800** points for max event rewards.',
+            '2. Keep earning points to compete for leaderboard rewards.',
+            '3. Shattered Skulls provide different scores based on their level:',
+            '└ Levels 1-6: 10 points',
+            '└ Levels 7-9: 20 points',
+            '└ Levels 10-12: 30 points',
+            '└ Levels 13-15: 40 points',
+            '└ Levels 16-17: 50 points',
+            '└ Levels 18-19: 60 points',
+            '└ Levels 20-22: 70 points',
+            '└ Levels 23-24: 80 points',
+            '└ Levels 25-26: 90 points',
+            '└ Levels 27-28: 100 points',
+            '└ Level 29: 110 points',
+            '└ Level 30: 120 points',
+            '└ Levels 31-35: 130 points',
+            '└ Levels 36-40: 140 points'
         ],
         'tasks': [{
             'title': 'Combat Milestones',
             'description': None,
             'lines': [
-                '• Defeat **5** Major Targets/Enemies ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Defeat **15** Major Targets/Enemies ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
+                '• **Secure 200 points**\n└ **30x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **2x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Secure 400 points**\n└ **60x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **4x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Secure 600 points**\n└ **90x** <:gem:1552242012663586866> Gem, **2x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **2x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **3x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup',
+                '',
+                '• **Secure 800 points**\n└ **120x** <:gem:1552242012663586866> Gem, **4x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **4x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **5x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup'
             ]
         }],
         'rewards': [{
-            'title': 'Ranking Rewards',
+            'title': 'Leaderboard Rewards',
             'description': None,
             'lines': [
-                '• **1** ➔ **1,000x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,200min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~13,200 Gems',
-                '• **2-3** ➔ **700x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **900min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~9,200 Gems',
-                '• **4-10** ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~6,500 Gems'
+                '• **1** ➔ **500x** <:gem:1552242012663586866> Gem, **10x** <:GoldenParchment:1552241998931427349> Golden Scroll, **10x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:cab:1552248868576698368> 50K Food, **10x** <:wood:1552248876176637993> 50K Wood',
+                '• **2** ➔ **400x** <:gem:1552242012663586866> Gem, **8x** <:GoldenParchment:1552241998931427349> Golden Scroll, **8x** <:Accelerator:1552248439260315729> 1h Speedup, **8x** <:cab:1552248868576698368> 50K Food, **8x** <:wood:1552248876176637993> 50K Wood',
+                '• **3** ➔ **300x** <:gem:1552242012663586866> Gem, **6x** <:GoldenParchment:1552241998931427349> Golden Scroll, **6x** <:Accelerator:1552248439260315729> 1h Speedup, **6x** <:cab:1552248868576698368> 50K Food, **6x** <:wood:1552248876176637993> 50K Wood',
+                '• **4-10** ➔ **200x** <:gem:1552242012663586866> Gem, **4x** <:GoldenParchment:1552241998931427349> Golden Scroll, **4x** <:Accelerator:1552248439260315729> 1h Speedup, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                '• **11-20** ➔ **100x** <:gem:1552242012663586866> Gem, **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **3x** <:Accelerator:1552248439260315729> 1h Speedup, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                '• **21-50** ➔ **50x** <:gem:1552242012663586866> Gem, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:Accelerator:1552248439260315729> 1h Speedup, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                '• **51-100** ➔ **20x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:Accelerator:1552248439260315729> 1h Speedup, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood'
             ]
         }]
     },
     'search-and-upgrade': {
         'id': 'search-and-upgrade',
         'name': 'Search and Upgrade',
-        'description': 'Search for valuable resources and upgrade your infrastructure!',
-        'duration': 3,
+        'description': "To achieve faster growth, it's important to observe your surroundings carefully!",
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
+        'disclaimer': None,
         'tips': [],
         'informations': [],
         'details_lines': [
-            'Conduct searches across the map and enhance your city buildings to gain powerful bonuses.'
+            'Increase your power through construction and complete Expedition missions to earn rewards.'
         ],
         'tasks': [{
-            'title': 'Upgrade Milestones',
+            'title': 'Search & Upgrade Tasks',
             'description': None,
             'lines': [
-                '• Upgrade **1** Building ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '• Upgrade **3** Buildings ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Upgrade **5** Buildings ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
+                '• **Increase Power by 20,000 with Construction**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone',
+                '',
+                '• **Increase Power by 40,000 with Construction**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood, **2x** <:stone:1552248885311832064> 50K Stone',
+                '',
+                '• **Increase Power by 60,000 with Construction**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood, **3x** <:stone:1552248885311832064> 50K Stone',
+                '',
+                '• **Complete Expedition missions 5 times**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Complete Expedition missions 10 times**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **10x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **10x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **10x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Complete Expedition missions 20 times**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **15x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **15x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **15x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **1x** <:SquadExpansion:1552956856241225729> 4h Squad Expansion'
             ]
         }],
         'rewards': []
@@ -1124,25 +1783,33 @@ EVENT_CONTENT: dict[str, dict] = {
     'stay-focused': {
         'id': 'stay-focused',
         'name': 'Stay Focused',
-        'description': 'Keep your eyes on the objective and maintain unwavering focus!',
-        'duration': 3,
+        'description': 'Maintain your focus!',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
+        'disclaimer': None,
         'tips': [],
         'informations': [],
         'details_lines': [
-            'Complete ongoing research and targeted operations to stay on track toward total mastery.'
+            'Gather resources from the field and complete Expedition missions to earn rewards.'
         ],
         'tasks': [{
             'title': 'Focus Tasks',
             'description': None,
             'lines': [
-                '• Complete **1** Research Project ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '• Complete **3** Research Projects ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Complete **5** Research Projects ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
+                '• **Gather 200,000 Resources from the Field**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **5x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **5x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Gather 500,000 Resources from the Field**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **10x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **10x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **10x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Gather 1,000,000 Resources from the Field**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **15x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **15x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **15x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **1x** <:RandomTeleportation:1552957727125405766> Random City Relocation',
+                '',
+                '• **Complete Expedition missions 5 times**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Complete Expedition missions 10 times**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **3x** <:cab:1552248868576698368> 10K Food, **3x** <:wood:1552248876176637993> 10K Wood, **3x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Complete Expedition missions 20 times**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone, **1x** <:ATKBoost:1552903188351418429> 8h ATK Boost'
             ]
         }],
         'rewards': []
@@ -1150,109 +1817,139 @@ EVENT_CONTENT: dict[str, dict] = {
     'supply-quest': {
         'id': 'supply-quest',
         'name': 'Supply Quest',
-        'description': 'Fulfill supply requests to keep your empire thriving and fully stocked!',
-        'duration': 3,
+        'description': 'Gather resources and defeat Shattered Skulls to obtain Supply Chests!',
+        'duration': 2,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
+        'disclaimer': None,
         'tips': [],
+        'guide': [
+            '📦 Use gathering boosts.',
+            '📦 You can attack Shattered Skulls with multiple troops for more points and save your time. Note this will take a massive amount of AP.',
+            '└ Need more? AP potions are available in the VIP shop and Trading Post, and can be obtained or raided from green airships.'
+        ],
         'informations': [],
         'details_lines': [
-            'Deliver resources and complete trade quests to acquire rare exchange items.'
+            '1. Gather resources and defeat Shattered Skulls to obtain <:RewardChest:1552248338642894898> **Supply Chests**.',
+            '2. Earn points to compete for a position on the leaderboard.',
+            '└ **10** points per Shattered Skull.',
+            '└ **1** point per **50K** resources.'
         ],
-        'tasks': [{
-            'title': 'Supply Milestones',
+        'tasks': [],
+        'rewards': [{
+            'title': 'Leaderboard Rewards',
             'description': None,
             'lines': [
-                '• Complete **3** Trade/Supply Quests ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup, **50,000x** <:cab:1552248868576698368> Food\n└ <:gem:1552242012663586866> ~180 Gems',
-                '• Complete **6** Trade/Supply Quests ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup, **150,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~420 Gems',
-                '• Complete **10** Trade/Supply Quests ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup, **300,000x** <:stone:1552248885311832064> Stone\n└ <:gem:1552242012663586866> ~1,400 Gems'
+                '• **1** ➔ **500x** <:gem:1552242012663586866> Gem, **10x** <:GoldenParchment:1552241998931427349> Golden Scroll, **10x** <:Accelerator:1552248439260315729> 1h Speedup, **10x** <:cab:1552248868576698368> 50K Food, **10x** <:wood:1552248876176637993> 50K Wood',
+                '• **2** ➔ **400x** <:gem:1552242012663586866> Gem, **8x** <:GoldenParchment:1552241998931427349> Golden Scroll, **8x** <:Accelerator:1552248439260315729> 1h Speedup, **8x** <:cab:1552248868576698368> 50K Food, **8x** <:wood:1552248876176637993> 50K Wood',
+                '• **3** ➔ **300x** <:gem:1552242012663586866> Gem, **6x** <:GoldenParchment:1552241998931427349> Golden Scroll, **6x** <:Accelerator:1552248439260315729> 1h Speedup, **6x** <:cab:1552248868576698368> 50K Food, **6x** <:wood:1552248876176637993> 50K Wood',
+                '• **4-10** ➔ **200x** <:gem:1552242012663586866> Gem, **4x** <:GoldenParchment:1552241998931427349> Golden Scroll, **4x** <:Accelerator:1552248439260315729> 1h Speedup, **4x** <:cab:1552248868576698368> 50K Food, **4x** <:wood:1552248876176637993> 50K Wood',
+                '• **11-20** ➔ **100x** <:gem:1552242012663586866> Gem, **3x** <:GoldenParchment:1552241998931427349> Golden Scroll, **3x** <:Accelerator:1552248439260315729> 1h Speedup, **3x** <:cab:1552248868576698368> 50K Food, **3x** <:wood:1552248876176637993> 50K Wood',
+                '• **21-50** ➔ **50x** <:gem:1552242012663586866> Gem, **2x** <:GoldenParchment:1552241998931427349> Golden Scroll, **2x** <:Accelerator:1552248439260315729> 1h Speedup, **2x** <:cab:1552248868576698368> 50K Food, **2x** <:wood:1552248876176637993> 50K Wood',
+                '• **51-100** ➔ **20x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:Accelerator:1552248439260315729> 1h Speedup, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood'
             ]
-        }],
-        'rewards': []
+        }]
     },
     'timeless': {
         'id': 'timeless',
         'name': 'Timeless',
-        'description': 'Endure through the ages and conquer timeless challenges!',
-        'duration': 3,
-        'repeat': 14,
+        'description': 'Cherished values transcend the ages.',
+        'duration': 1,
+        'repeat': 28,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
+        'disclaimer': None,
         'tips': [],
         'informations': [],
         'details_lines': [
-            'Demonstrate endurance and superior strategy to leave your mark across history.'
+            'Use speedup items to earn rewards.'
         ],
         'tasks': [{
-            'title': 'Timeless Trials',
+            'title': 'Timeless Tasks',
             'description': None,
             'lines': [
-                '• Clear trial levels or defeat elite forces ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Clear advanced trial milestones ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
-            ]
-        }],
-        'rewards': [{
-            'title': 'Timeless Rankings',
-            'description': None,
-            'lines': [
-                '• **1** ➔ **1,000x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,200min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~13,200 Gems',
-                '• **2-3** ➔ **700x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **900min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~9,200 Gems',
-                '• **4-10** ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~6,500 Gems'
-            ]
-        }]
-    },
-    'unbreakable-will': {
-        'id': 'unbreakable-will',
-        'name': 'Unbreakable Will',
-        'description': 'Show your unbreakable resolve in the face of daunting adversity!',
-        'duration': 3,
-        'repeat': 14,
-        'start_date': None,
-        'seed_start_date': None,
-        'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
-        'tips': [],
-        'informations': [],
-        'details_lines': [
-            'Push your limits, defend your territory, and conquer heavy resistance to prove your iron will.'
-        ],
-        'tasks': [{
-            'title': 'Resolve Tasks',
-            'description': None,
-            'lines': [
-                '• Overcome heavy combat resistance or defensive goals ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Achieve ultimate willpower milestone ➔ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,400 Gems'
+                '• **Use Speedup items worth 200 minutes**\n└ **100x** <:gem:1552242012663586866> Gem, **5x** <:Accelerator:1552248439260315729> 5m Speedup, **1x** <:cab:1552248868576698368> 150K Food, **1x** <:wood:1552248876176637993> 150K Wood, **1x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Use Speedup items worth 1,000 minutes**\n└ **150x** <:gem:1552242012663586866> Gem, **10x** <:Accelerator:1552248439260315729> 5m Speedup, **2x** <:cab:1552248868576698368> 150K Food, **2x** <:wood:1552248876176637993> 150K Wood, **2x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Use Speedup items worth 3,000 minutes**\n└ **200x** <:gem:1552242012663586866> Gem, **2x** <:Accelerator:1552248439260315729> 1h Speedup, **3x** <:cab:1552248868576698368> 150K Food, **3x** <:wood:1552248876176637993> 150K Wood, **3x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Use Speedup items worth 6,000 minutes**\n└ **250x** <:gem:1552242012663586866> Gem, **3x** <:Accelerator:1552248439260315729> 1h Speedup, **4x** <:cab:1552248868576698368> 150K Food, **4x** <:wood:1552248876176637993> 150K Wood, **4x** <:stone:1552248885311832064> 150K Stone',
+                '',
+                '• **Use Speedup items worth 12,000 minutes**\n└ **400x** <:gem:1552242012663586866> Gem, **5x** <:Accelerator:1552248439260315729> 1h Speedup, **5x** <:cab:1552248868576698368> 150K Food, **5x** <:wood:1552248876176637993> 150K Wood, **5x** <:stone:1552248885311832064> 150K Stone'
             ]
         }],
         'rewards': []
     },
-'united_mind': {
-        'id': 'united_mind',
-        'name': 'United Mind',
-        'description': 'Unite your minds and push forward together!',
+    'unbreakable-will': {
+        'id': 'unbreakable-will',
+        'name': 'Unbreakable Will',
+        'description': 'What matters is an unyielding determination!',
         'duration': 3,
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
         'image': None,
-        'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
+        'disclaimer': None,
         'tips': [],
         'informations': [],
         'details_lines': [
-            'Coordinate with your allies and complete collaborative tasks to strengthen your bond and achieve shared milestones.'
+            'Use AP, gather resources in the city, and recruit benders to earn rewards.'
+        ],
+        'tasks': [{
+            'title': 'Will Tasks',
+            'description': None,
+            'lines': [
+                '• **Use 300 AP**\n└ **1x** <:ConstructionAccelerator:1552242714815373353> 1h Construction Speedup, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Use 1,000 AP**\n└ **5x** <:ResearchAccelerator:1552242731085201408> 1h Research Speedup, **3x** <:cab:1552248868576698368> 10K Food, **3x** <:wood:1552248876176637993> 10K Wood, **3x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Gather 20,000 Resources in the City**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **1x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **1x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Gather 100,000 Resources in the City**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **3x** <:ConstructionAccelerator:1552242714815373353> 5m Construction Speedup, **3x** <:RecruitmentAccelerator:1552242719181639692> 5m Recruitment Speedup, **3x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup',
+                '',
+                '• **Recruit 1,000 Benders**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Recruit 2,000 Benders**\n└ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **3x** <:cab:1552248868576698368> 10K Food, **3x** <:wood:1552248876176637993> 10K Wood, **3x** <:stone:1552248885311832064> 10K Stone',
+                '',
+                '• **Recruit 6,000 Benders**\n└ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone'
+            ]
+        }],
+        'rewards': []
+    },
+    'united_mind': {
+        'id': 'united_mind',
+        'name': 'United Mind',
+        'description': 'Join forces with the alliance to crush the enemies!',
+        'duration': 2,
+        'repeat': 14,
+        'start_date': None,
+        'seed_start_date': None,
+        'image': None,
+        'disclaimer': None,
+        'tips': [],
+        'informations': [],
+        'details_lines': [
+            'Help alliance members and donate to alliance research to earn rewards.'
         ],
         'tasks': [{
             'title': 'United Tasks',
             'description': None,
             'lines': [
-                '• Complete collaborative alliance actions ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '• Reach joint advancement goals ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Achieve ultimate synchronization milestone ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
+                '• **Help alliance members 10 times**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **1x** <:cab:1552248868576698368> 10K Food, **1x** <:wood:1552248876176637993> 10K Wood, **1x** <:stone:1552248885311832064> 10K Stone, **1x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity',
+                '',
+                '• **Help alliance members 20 times**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **3x** <:cab:1552248868576698368> 10K Food, **3x** <:wood:1552248876176637993> 10K Wood, **3x** <:stone:1552248885311832064> 10K Stone, **2x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity',
+                '',
+                '• **Help alliance members 40 times**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:cab:1552248868576698368> 50K Food, **1x** <:wood:1552248876176637993> 50K Wood, **1x** <:stone:1552248885311832064> 50K Stone, **3x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity',
+                '',
+                '• **Donate to alliance research 10 times**\n└ **1x** <:XP:1552249667977478174> 5,000 EXP, **5x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **5x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup, **1x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity',
+                '',
+                '• **Donate to alliance research 30 times**\n└ **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **10x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **10x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup, **2x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity',
+                '',
+                '• **Donate to alliance research 60 times**\n└ **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **15x** <:ResearchAccelerator:1552242731085201408> 5m Research Speedup, **15x** <:HealingAccelerator:1552248439260315729> 5m Healing Speedup, **3x** <:SealOfSolidarity:1552955321084018770> Seal of Solidarity'
             ]
         }],
         'rewards': []
@@ -1267,6 +1964,31 @@ EVENT_CONTENT: dict[str, dict] = {
         'seed_start_date': None,
         'image': 'temple.png',
         'disclaimer': 'The Guardian of Harmony cannot be used during the Temple War.',
+        # Guides that only apply to specific servers, keyed by server number.
+        'server_guides': {
+            1081: [
+                '🤝 **Server 1081 alliances agreed to these Temple War rules:**',
+                '',
+                '**🛡️ Protected targets**',
+                '• Do not attack cities, bases, alliance structures (anything with walls), gatherers or expeditions.',
+                '',
+                '**⚔️ Combat zones** (match your march power to the designated combat area)',
+                '• Zone 1: up to 1M power (X:455 Y:477)',
+                '• Zone 2: up to 2M power (X:455 Y:551)',
+                '• Zone 3: up to 3M power (X:546 Y:563)',
+                '• Open Battlefield: no power limit (X:552 Y:537)',
+                '',
+                '**🌾 Field combat only**',
+                '• Attack or scout troops stationed in the field within the zones. Scout first and match heroes, benders and power. Anything goes in the Open Battlefield.',
+                '• Troops defeated in the field are wounded, not retired.',
+                '',
+                '**🫂 Reinforcements & duels**',
+                '• You may reinforce alliance members any time in the Open Battlefield.',
+                '• Respect 1v1 duels arranged in world chat.',
+                '',
+                '🥳 **Most important rule: have fun!**'
+            ]
+        },
         'tips': [],
         'informations': [
             'Alliance coordination and strong rally formations are critical for success in the Temple War.',
@@ -1318,7 +2040,7 @@ EVENT_CONTENT: dict[str, dict] = {
                 '• Reach **10,000+** Territory Points ➔ **40x** <:PurifiedEssence:1552248318329884732> Purified Essence, **40,000x** <:VerdantSplinter:1552248305029742604> Verdant Splinter'
             ]
         }, {
-            'title': 'Ranking Rewards',
+            'title': 'Leaderboard Rewards',
             'description': 'Awarded to alliance leaders who score at least 1,000,000 War Points during the event, ranked by individual War Points.',
             'lines': [
                 '• **Rank 1** ➔ **5,000x** <:gem:1552242012663586866> Gem, **200x** <:HealingAccelerator:1552248439260315729> 1h Healing Speedup, **20x** 1.5M <:cab:1552248868576698368><:wood:1552248876176637993><:stone:1552248885311832064> Food/Wood/Stone',
@@ -1456,7 +2178,7 @@ EVENT_CONTENT: dict[str, dict] = {
             ]
         }]
     },
-'first-anniversary': {
+    'first-anniversary': {
         'id': 'first-anniversary',
         'name': 'First Anniversary',
         'description': 'Celebrate the first anniversary with special events and massive rewards!',
@@ -1480,9 +2202,11 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': 'Anniversary Tasks',
             'description': None,
             'lines': [
-                '• Log in for **1 Day** ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,350 Gems',
-                '• Log in for **3 Days** ➔ **200x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~4,050 Gems',
-                '• Log in for **7 Days** ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~7,500 Gems'
+                '• **Log in for 1 Day**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,350 Gems',
+                '',
+                '• **Log in for 3 Days**\n└ **200x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~4,050 Gems',
+                '',
+                '• **Log in for 7 Days**\n└ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~7,500 Gems'
             ]
         }],
         'rewards': [{
@@ -1512,9 +2236,11 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': 'Combat Objectives',
             'description': None,
             'lines': [
-                '• Defeat **5** Enemy Targets ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '• Defeat **15** Enemy Targets ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '• Defeat **30** Enemy Targets ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
+                '• **Defeat 5 Enemy Targets**\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
+                '',
+                '• **Defeat 15 Enemy Targets**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
+                '',
+                '• **Defeat 30 Enemy Targets**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
             ]
         }],
         'rewards': []
@@ -1542,9 +2268,11 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': 'Exploration Tasks',
             'description': None,
             'lines': [
-                '• Expand territory or complete new world steps (Tier **1**) ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~200 Gems',
-                '• Expand territory or complete new world steps (Tier **2**) ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~500 Gems',
-                '• Expand territory or complete new world steps (Tier **3**) ➔ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,500 Gems'
+                '• **Expand territory or complete new world steps (Tier 1)**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~200 Gems',
+                '',
+                '• **Expand territory or complete new world steps (Tier 2)**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~500 Gems',
+                '',
+                '• **Expand territory or complete new world steps (Tier 3)**\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,500 Gems'
             ]
         }],
         'rewards': []
@@ -1563,12 +2291,17 @@ EVENT_CONTENT: dict[str, dict] = {
         },
         'image': 'tgl.png',
         'disclaimer': '\\* This is not a generic Legendary Spirit Shard. The Legendary Spirit Shard obtained depends on the current hero rotation (See information box above).\n\\*\\* Hero Power is excluded',
-        'tips': [
-            'Prepare your researches (Stage I), recruitments (Stage II) and constructions (Stage IV) in advance so you can immediately start earning points once the event begins.',
-            'During the first three days, the [Wheel of Fate](wheel-of-fate) event is available and can provide up to 15M points, which are otherwise difficult to obtain. For highly competitive players, this is a must-buy.',
-            'The event is usually very competitive. Budget and free-to-play players should aim for at least Rank 50, which rewards 5 Spirit Shards. Reaching this milestone in two events is enough to unlock the hero.',
-            'Even after the event ends, the hero can still be obtained later through *Daily Deals* in the shop. Missing the event will not permanently lock you out of acquiring the hero.',
-            "Cross-server TGL's activity varies quite a lot as each of the 4 server on your server-pool gets the new hero cycle on different times. If obtaining the hero immediately is not a priority, consider keeping track of which TGL is the least active one."
+        'tips': [],
+        'guide': [
+            '🏆 **Strategy is key**, especially for free-to-play and low spenders!',
+            '└ Pick which TGL heroes you really want, then go all in on one TGL in that hero\'s cycle.',
+            '└ Start your research, recruitment and construction ahead of time.',
+            '└ Save big upgrades for TGL.',
+            '🏆 **Save up your items for this event:** resource items, speedups (excluding healing), scrolls, Spirit Shards/Badges, and gems for the Wheel of Fate.',
+            '🏆 If you are going to spin the Wheel of Fate, do it on the day you make the most points.',
+            '└ This way you maximise your daily rewards.',
+            '🏆 If you are not going hard for a TGL, try and meet the daily goals.',
+            '└ You might still get enough points for some shards!',
         ],
         'informations': [
             'The hero rotates after **every third event**.\nThe rotation for The Greatest Leader (Cross Server) is **Yangchen ➔ Roku ➔ Kuruk ➔ Zaheer ➔ Kuvira ➔ Jinora ➔ Desna & Eska ➔ Opal ➔ Bolin ➔ Ty Lee ➔ Mad King - King Bumi ➔ Kelsang**.'
@@ -1638,60 +2371,85 @@ EVENT_CONTENT: dict[str, dict] = {
                 'title': 'Stage 1: Gathering / Research / Bender Recruitment',
                 'description': '🏆 **Gather Resources:** 3pts per 100 <:cab:1552248868576698368> Food / <:wood:1552248876176637993> Wood / <:stone:1552248885311832064> Stone, 3pts per 50 <:coin:1552248845210091522> Gold\n🏆 **Research/Recruit Benders:** 25pts per 1 power increase\n🏆 **Spin WoF:** 150,000pts per ticket',
                 'lines': [
-                    '• Gather **100,000** Resources from the Field ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~250 Gems',
-                    '• Gather **300,000** Resources from the Field ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **100,000x** <:cab:1552248868576698368> Food, **100,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~750 Gems',
-                    '• Gather **500,000** Resources from the Field ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~1,050 Gems',
-                    '• Increase your Power by **30,000** with Research and Bender Recruitment ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
-                    '• Increase your Power by **60,000** with Research and Bender Recruitment ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~700 Gems',
-                    '• Increase your Power by **90,000** with Research and Bender Recruitment ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,520 Gems'
+                    '• **Gather 100,000 Resources from the Field**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~250 Gems',
+                    '',
+                    '• **Gather 300,000 Resources from the Field**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **100,000x** <:cab:1552248868576698368> Food, **100,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~750 Gems',
+                    '',
+                    '• **Gather 500,000 Resources from the Field**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~1,050 Gems',
+                    '',
+                    '• **Increase your Power by 30,000 with Research and Bender Recruitment**\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
+                    '',
+                    '• **Increase your Power by 60,000 with Research and Bender Recruitment**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~700 Gems',
+                    '',
+                    '• **Increase your Power by 90,000 with Research and Bender Recruitment**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,520 Gems'
                 ]
             },
             {
                 'title': 'Stage 2: Recruitment',
                 'description': '🏆 **Recruit Benders (pts per bender):** T1 25, T2 50, T3 75, T4 100, T5 150, T6 350, T7 700\n🏆 **Spin WoF:** 150,000pts per ticket',
                 'lines': [
-                    '• Recruit **1,000** Tier 2 or Higher Benders ➔ **30x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
-                    '• Recruit **3,000** Tier 2 or Higher Benders ➔ **60x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~250 Gems',
-                    '• Recruit **6,000** Tier 2 or Higher Benders ➔ **90x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~515 Gems',
-                    '• Recruit **12,000** Tier 2 or Higher Benders ➔ **120x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~930 Gems',
-                    '• Recruit **18,000** Tier 2 or Higher Benders ➔ **150x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,530 Gems',
-                    '• Recruit **25,000** Tier 2 or Higher Benders ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,000 Gems'
+                    '• **Recruit 1,000 Tier 2 or Higher Benders**\n└ **30x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
+                    '',
+                    '• **Recruit 3,000 Tier 2 or Higher Benders**\n└ **60x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~250 Gems',
+                    '',
+                    '• **Recruit 6,000 Tier 2 or Higher Benders**\n└ **90x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~515 Gems',
+                    '',
+                    '• **Recruit 12,000 Tier 2 or Higher Benders**\n└ **120x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~930 Gems',
+                    '',
+                    '• **Recruit 18,000 Tier 2 or Higher Benders**\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,530 Gems',
+                    '',
+                    '• **Recruit 25,000 Tier 2 or Higher Benders**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,000 Gems'
                 ]
             },
             {
                 'title': 'Stage 3: Hero Growth',
                 'description': '🏆 **Use Scrolls:** <:SilverParchment:1552249257334145044> Silver 750pts, <:GoldenParchment:1552241998931427349> Golden 1,500pts\n🏆 **Upgrade Heroes (Shard/Badge):** <:RareSpiritBadge:1552240841471295589> Rare 250pts, <:EpicSpiritBadge:1552240858500440104> Epic 1,250pts, <:LegendarySpiritBadge:1552240437727731826> Legendary 50,000pts\n🏆 **Spin WoF:** 150,000pts per ticket',
                 'lines': [
-                    '• Use **10** Silver Scrolls ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **5x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~615 Gems',
-                    '• Use **10** Golden Scrolls ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,895 Gems',
-                    '• Level Up **1** Hero Skill ➔ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~415 Gems',
-                    '• Level Up **3** Hero Skills ➔ **3x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems',
-                    '• Rank Up **1** Hero ➔ **3x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~315 Gems',
-                    '• Rank Up **3** Heros ➔ **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems'
+                    '• **Use 10 Silver Scrolls**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **5x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~615 Gems',
+                    '',
+                    '• **Use 10 Golden Scrolls**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,895 Gems',
+                    '',
+                    '• **Level Up 1 Hero Skill**\n└ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~415 Gems',
+                    '',
+                    '• **Level Up 3 Hero Skills**\n└ **3x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems',
+                    '',
+                    '• **Rank Up 1 Hero**\n└ **3x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~315 Gems',
+                    '',
+                    '• **Rank Up 3 Heros**\n└ **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems'
                 ]
             },
             {
                 'title': "Stage 4: Defeat Shattered Skulls / Destroy Fortresses / Construction / Bender Recruitment",
                 'description': '🏆 **Defeat Shattered Skulls:** Lv1-5 1,500pts, Lv6-10 1,800pts, Lv11-15 2,100pts, Lv16-20 2,400pts, Lv21-25 2,700pts, Lv26-30 3,000pts, Lv31-35 3,300pts, Lv36-40 3,600pts\n🏆 **Defeat Fortresses:** Lv1 10,000pts, Lv2 12,000pts, Lv3 14,000pts, Lv4 16,000pts, Lv5 18,000pts, Lv6 20,000pts, Lv7 22,000pts, Lv8 24,000pts\n🏆 **Upgrade Buildings/Recruit Benders:** 25pts per 1 power increase',
                 'lines': [
-                    '• Defeat **10** Shattered Skulls ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **1x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems',
-                    '• Defeat **20** Shattered Skulls ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~805 Gems',
-                    "• Destroy **2** Shattered Skulls' Fortresses ➔ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **2x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems",
-                    "• Destroy **4** Shattered Skulls' Fortresses ➔ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~825 Gems",
-                    '• Increase Power by **30,000** with Construction and Bender Recruitment ➔ **50x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~960 Gems',
-                    '• Increase Power by **60,000** with Construction and Bender Recruitment ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,420 Gems'
+                    '• **Defeat 10 Shattered Skulls**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **1x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems',
+                    '',
+                    '• **Defeat 20 Shattered Skulls**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~805 Gems',
+                    '',
+                    "• **Destroy 2 Shattered Skulls' Fortresses**\n└ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **2x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems",
+                    '',
+                    "• **Destroy 4 Shattered Skulls' Fortresses**\n└ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~825 Gems",
+                    '',
+                    '• **Increase Power by 30,000 with Construction and Bender Recruitment**\n└ **50x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~960 Gems',
+                    '',
+                    '• **Increase Power by 60,000 with Construction and Bender Recruitment**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,420 Gems'
                 ]
             },
             {
                 'title': 'Stage 5: Increase Total Combat Power',
                 'description': '🏆 Upgrade buildings, do research, level up your companion, and recruit benders for overall power increase: 20pts per 1 power increase (Hero Power Excluded)',
                 'lines': [
-                    '• Increase Power by **40,000**\\*\\* ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~215 Gems',
-                    '• Increase Power by **80,000**\\*\\* ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~300 Gems',
-                    '• Increase Power by **120,000**\\*\\* ➔ **150x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~975 Gems',
-                    '• Increase Power by **180,000**\\*\\* ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,070 Gems',
-                    '• Increase Power by **240,000**\\*\\* ➔ **250x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,810 Gems',
-                    '• Increase Power by **300,000**\\*\\* ➔ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,100 Gems'
+                    '• **Increase Power by 40,000\\*\\***\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~215 Gems',
+                    '',
+                    '• **Increase Power by 80,000\\*\\***\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~300 Gems',
+                    '',
+                    '• **Increase Power by 120,000\\*\\***\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~975 Gems',
+                    '',
+                    '• **Increase Power by 180,000\\*\\***\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,070 Gems',
+                    '',
+                    '• **Increase Power by 240,000\\*\\***\n└ **250x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,810 Gems',
+                    '',
+                    '• **Increase Power by 300,000\\*\\***\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,100 Gems'
                 ]
             }
         ],
@@ -1732,7 +2490,7 @@ EVENT_CONTENT: dict[str, dict] = {
             }
         ]
     },
-'tgl-single': {
+    'tgl-single': {
         'id': 'tgl-single',
         'name': 'The Greatest Leader',
         'description': 'All the leaders in the world will strive with all their might for rankings.',
@@ -1746,13 +2504,17 @@ EVENT_CONTENT: dict[str, dict] = {
         },
         'image': 'tgl.png',
         'disclaimer': '\\* This is not a generic Legendary Spirit Shard. The Legendary Spirit Shard obtained depends on the current hero rotation (See information box above).\n\\*\\* Hero Power is excluded',
-        'tips': [
-            'Prepare your researches (Stage I), recruitments (Stage II) and constructions (Stage IV) in advance so you can immediately start earning points once the event begins.',
-            'During the first three days, the [Wheel of Fate](wheel-of-fate) event is available and can provide up to 15M points, which are otherwise difficult to obtain. For highly competitive players, this is a must-buy.',
-            'The event is usually very competitive. Budget and free-to-play players should aim for at least Rank 50, which rewards 5 Spirit Shards. Reaching this milestone in two events is enough to unlock the hero.',
-            'Even after the event ends, the hero can still be obtained later through *Daily Deals* in the shop. Missing the event will not permanently lock you out of acquiring the hero.',
-            'The first TGL after the start of a new cycle is typically the most competitive, as many players compete to max shards for newly released heroes. If obtaining the hero immediately is not a priority, consider skipping the first TGL and competing in the second or third instead.',
-            '**For newer servers only**: save all Hero Spirit Shards and Scrolls for Stage III.'
+        'tips': [],
+        'guide': [
+            '🏆 **Strategy is key**, especially for free-to-play and low spenders!',
+            '└ Pick which TGL heroes you really want, then go all in on one TGL in that hero\'s cycle.',
+            '└ Start your research, recruitment and construction ahead of time.',
+            '└ Save big upgrades for TGL.',
+            '🏆 **Save up your items for this event:** resource items, speedups (excluding healing), scrolls, Spirit Shards/Badges, and gems for the Wheel of Fate.',
+            '🏆 If you are going to spin the Wheel of Fate, do it on the day you make the most points.',
+            '└ This way you maximise your daily rewards.',
+            '🏆 If you are not going hard for a TGL, try and meet the daily goals.',
+            '└ You might still get enough points for some shards!',
         ],
         'informations': [
             'For the first 6 times, The Greatest Leader (TGL) only takes place on **your server**, after that the event will become [cross-server](tgl-crossserver).',
@@ -1823,60 +2585,85 @@ EVENT_CONTENT: dict[str, dict] = {
                 'title': 'Stage 1: Gathering / Research / Bender Recruitment',
                 'description': '🏆 **Gather Resources:** 3pts per 100 <:cab:1552248868576698368> Food / <:wood:1552248876176637993> Wood / <:stone:1552248885311832064> Stone, 3pts per 50 <:coin:1552248845210091522> Gold\n🏆 **Research/Recruit Benders:** 25pts per 1 power increase\n🏆 **Spin WoF:** 150,000pts per ticket',
                 'lines': [
-                    '• Gather **100,000** Resources from the Field ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~250 Gems',
-                    '• Gather **300,000** Resources from the Field ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **100,000x** <:cab:1552248868576698368> Food, **100,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~750 Gems',
-                    '• Gather **500,000** Resources from the Field ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~1,050 Gems',
-                    '• Increase your Power by **30,000** with Research and Bender Recruitment ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
-                    '• Increase your Power by **60,000** with Research and Bender Recruitment ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~700 Gems',
-                    '• Increase your Power by **90,000** with Research and Bender Recruitment ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,520 Gems'
+                    '• **Gather 100,000 Resources from the Field**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50,000x** <:cab:1552248868576698368> Food, **50,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~250 Gems',
+                    '',
+                    '• **Gather 300,000 Resources from the Field**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **100,000x** <:cab:1552248868576698368> Food, **100,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~750 Gems',
+                    '',
+                    '• **Gather 500,000 Resources from the Field**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **150,000x** <:cab:1552248868576698368> Food, **150,000x** <:wood:1552248876176637993> Wood\n└ <:gem:1552242012663586866> ~1,050 Gems',
+                    '',
+                    '• **Increase your Power by 30,000 with Research and Bender Recruitment**\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **5min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
+                    '',
+                    '• **Increase your Power by 60,000 with Research and Bender Recruitment**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~700 Gems',
+                    '',
+                    '• **Increase your Power by 90,000 with Research and Bender Recruitment**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,520 Gems'
                 ]
             },
             {
                 'title': 'Stage 2: Recruitment',
                 'description': '🏆 **Recruit Benders (pts per bender):** T1 25, T2 50, T3 75, T4 100, T5 150, T6 350, T7 700\n🏆 **Spin WoF:** 150,000pts per ticket',
                 'lines': [
-                    '• Recruit **1,000** Tier 2 or Higher Benders ➔ **30x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
-                    '• Recruit **3,000** Tier 2 or Higher Benders ➔ **60x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~250 Gems',
-                    '• Recruit **6,000** Tier 2 or Higher Benders ➔ **90x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~515 Gems',
-                    '• Recruit **12,000** Tier 2 or Higher Benders ➔ **120x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~930 Gems',
-                    '• Recruit **18,000** Tier 2 or Higher Benders ➔ **150x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,530 Gems',
-                    '• Recruit **25,000** Tier 2 or Higher Benders ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,000 Gems'
+                    '• **Recruit 1,000 Tier 2 or Higher Benders**\n└ **30x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~195 Gems',
+                    '',
+                    '• **Recruit 3,000 Tier 2 or Higher Benders**\n└ **60x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~250 Gems',
+                    '',
+                    '• **Recruit 6,000 Tier 2 or Higher Benders**\n└ **90x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~515 Gems',
+                    '',
+                    '• **Recruit 12,000 Tier 2 or Higher Benders**\n└ **120x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~930 Gems',
+                    '',
+                    '• **Recruit 18,000 Tier 2 or Higher Benders**\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,530 Gems',
+                    '',
+                    '• **Recruit 25,000 Tier 2 or Higher Benders**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,000 Gems'
                 ]
             },
             {
                 'title': 'Stage 3: Hero Growth',
                 'description': '🏆 **Use Scrolls:** <:SilverParchment:1552249257334145044> Silver 750pts, <:GoldenParchment:1552241998931427349> Golden 1,500pts\n🏆 **Upgrade Heroes (Shard/Badge):** <:RareSpiritBadge:1552240841471295589> Rare 250pts, <:EpicSpiritBadge:1552240858500440104> Epic 1,250pts, <:LegendarySpiritBadge:1552240437727731826> Legendary 50,000pts\n🏆 **Spin WoF:** 150,000pts per ticket',
                 'lines': [
-                    '• Use **10** Silver Scrolls ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **5x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~615 Gems',
-                    '• Use **10** Golden Scrolls ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,895 Gems',
-                    '• Level Up **1** Hero Skill ➔ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~415 Gems',
-                    '• Level Up **3** Hero Skills ➔ **3x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems',
-                    '• Rank Up **1** Hero ➔ **3x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~315 Gems',
-                    '• Rank Up **3** Heros ➔ **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems'
+                    '• **Use 10 Silver Scrolls**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **5x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~615 Gems',
+                    '',
+                    '• **Use 10 Golden Scrolls**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **5x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,895 Gems',
+                    '',
+                    '• **Level Up 1 Hero Skill**\n└ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~415 Gems',
+                    '',
+                    '• **Level Up 3 Hero Skills**\n└ **3x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems',
+                    '',
+                    '• **Rank Up 1 Hero**\n└ **3x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~315 Gems',
+                    '',
+                    '• **Rank Up 3 Heros**\n└ **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,395 Gems'
                 ]
             },
             {
                 'title': "Stage 4: Defeat Shattered Skulls / Destroy Fortresses / Construction / Bender Recruitment",
                 'description': '🏆 **Defeat Shattered Skulls:** Lv1-5 1,500pts, Lv6-10 1,800pts, Lv11-15 2,100pts, Lv16-20 2,400pts, Lv21-25 2,700pts, Lv26-30 3,000pts, Lv31-35 3,300pts, Lv36-40 3,600pts\n🏆 **Defeat Fortresses:** Lv1 10,000pts, Lv2 12,000pts, Lv3 14,000pts, Lv4 16,000pts, Lv5 18,000pts, Lv6 20,000pts, Lv7 22,000pts, Lv8 24,000pts\n🏆 **Upgrade Buildings/Recruit Benders:** 25pts per 1 power increase',
                 'lines': [
-                    '• Defeat **10** Shattered Skulls ➔ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **1x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems',
-                    '• Defeat **20** Shattered Skulls ➔ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~805 Gems',
-                    "• Destroy **2** Shattered Skulls' Fortresses ➔ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **2x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems",
-                    "• Destroy **4** Shattered Skulls' Fortresses ➔ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~825 Gems",
-                    '• Increase Power by **30,000** with Construction and Bender Recruitment ➔ **50x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~960 Gems',
-                    '• Increase Power by **60,000** with Construction and Bender Recruitment ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,420 Gems'
+                    '• **Defeat 10 Shattered Skulls**\n└ **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **1x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems',
+                    '',
+                    '• **Defeat 20 Shattered Skulls**\n└ **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **3x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~805 Gems',
+                    '',
+                    "• **Destroy 2 Shattered Skulls' Fortresses**\n└ **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **2x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~165 Gems",
+                    '',
+                    "• **Destroy 4 Shattered Skulls' Fortresses**\n└ **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **1x** <:XP:1552249667977478174> Book of Experience (5,000 Exp), **5x** 🤝 Seal of Solidarity\n└ <:gem:1552242012663586866> ~825 Gems",
+                    '',
+                    '• **Increase Power by 30,000 with Construction and Bender Recruitment**\n└ **50x** <:gem:1552242012663586866> Gem, **3x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~960 Gems',
+                    '',
+                    '• **Increase Power by 60,000 with Construction and Bender Recruitment**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,420 Gems'
                 ]
             },
             {
                 'title': 'Stage 5: Increase Total Combat Power',
                 'description': '🏆 Upgrade buildings, do research, level up your companion, and recruit benders for overall power increase: 20pts per 1 power increase (Hero Power Excluded)',
                 'lines': [
-                    '• Increase Power by **40,000**\\*\\* ➔ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~215 Gems',
-                    '• Increase Power by **80,000**\\*\\* ➔ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~300 Gems',
-                    '• Increase Power by **120,000**\\*\\* ➔ **150x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~975 Gems',
-                    '• Increase Power by **180,000**\\*\\* ➔ **200x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,070 Gems',
-                    '• Increase Power by **240,000**\\*\\* ➔ **250x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,810 Gems',
-                    '• Increase Power by **300,000**\\*\\* ➔ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,100 Gems'
+                    '• **Increase Power by 40,000\\*\\***\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:RareSpiritBadge:1552240841471295589> Rare Spirit Badge, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **25min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~215 Gems',
+                    '',
+                    '• **Increase Power by 80,000\\*\\***\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **50min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~300 Gems',
+                    '',
+                    '• **Increase Power by 120,000\\*\\***\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **75min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~975 Gems',
+                    '',
+                    '• **Increase Power by 180,000\\*\\***\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:EpicSpiritBadge:1552240858500440104> Epic Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **120min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,070 Gems',
+                    '',
+                    '• **Increase Power by 240,000\\*\\***\n└ **250x** <:gem:1552242012663586866> Gem, **1x** <:LegendarySpiritBadge:1552240437727731826> Legendary Spirit Badge, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **360min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,810 Gems',
+                    '',
+                    '• **Increase Power by 300,000\\*\\***\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **300min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~2,100 Gems'
                 ]
             }
         ],
@@ -1975,3 +2762,59 @@ EVENT_CONTENT: dict[str, dict] = {
         ]
     }
 }
+
+# Per-stage tips for The Greatest Leader, shown in the daily stage reminder (stage number -> lines).
+TGL_STAGE_TIPS: dict[int, list[str]] = {
+    1: [
+        '🏆 Start gathering before the event begins and collect as soon as it starts.',
+        '🏆 Use gathering boosts.',
+        '🏆 Send your gatherers to the resource they are optimised for.',
+        '🏆 Start research ahead of time so it finishes right when the event starts.',
+        '└ Best research: level 4/5 on 5-level research, level 8/9/10 on 10-level research, and bender tier upgrades.',
+        '🏆 Always train your highest available bender tier to maximise points!',
+        '└ Upgrading benders to a higher tier can be done in larger batches, which is more time and cost effective.',
+        '└ However, if you can only finish one batch, a new one gives more points!',
+        '🏆 Start training benders before the stage begins so you can collect them as soon as it starts.',
+    ],
+    2: [
+        '🏆 Always train your highest available bender tier to maximise points!',
+        '└ Never train T1. They don\'t count towards the goals.',
+        '└ Upgrading benders to a higher tier can be done in larger batches, which is more time and cost effective.',
+        '🏆 Start training benders before the stage begins so you can collect them as soon as it starts.',
+    ],
+    3: [
+        '🏆 Minimise your use of scrolls and hero upgrade items outside of TGL.',
+        '└ Only use the scrolls needed to meet other event goals.',
+        '└ Try to save legendary hero unlocks for this event. Those Spirit Shards count too!',
+        '🏆 For your own sanity, use all your scrolls (and Wheel of Fate spins) first, then move on to upgrading heroes 😉',
+        '└ Check your inventory for supply boxes. They can contain scrolls!',
+    ],
+    4: [
+        '🏆 Target the highest available level Shattered Skulls and Fortresses for maximum points.',
+        '└ Hitting one Shattered Skull with multiple troops counts as one hit per troop.',
+        '└ Only target the 20 Shattered Skulls needed for the goal rewards, and put the rest of your AP into Fortress rallies.',
+        '└ Coordinate rally times with your alliance members to take down enemy Fortresses effectively.',
+        '🏆 Start 2 builds ahead of time so they finish right when the event starts.',
+        '└ Pay 100 gems to open the second construction queue if you don\'t have the construction bundle.',
+        '└ Best upgrades: Town Hall, walls, healing centres and refineries.',
+        '🏆 Always train your highest available bender tier to maximise points!',
+        '└ Upgrading benders to a higher tier can be done in larger batches, which is more time and cost effective.',
+        '└ However, if you can only finish one batch, a new one gives more points!',
+        '🏆 Start training benders before the stage begins so you can collect them as soon as it starts.',
+    ],
+    5: [
+        '🏆 **This last stage gives the fewest points overall, so try to maximise your earlier stages instead.**',
+        '🏆 Start 2 builds ahead of time so they finish right when this day starts.',
+        '└ Pay 100 gems to open the second construction queue if you don\'t have the construction bundle.',
+        '└ Best upgrades: Town Hall, walls, healing centres and refineries.',
+        '🏆 Start research ahead of time so it finishes right when this day starts.',
+        '└ Best research: level 4/5 on 5-level research, level 8/9/10 on 10-level research, and bender tier upgrades.',
+        '🏆 Always train your highest available bender tier to maximise points!',
+        '└ Upgrading benders to a higher tier can be done in larger batches, which is more time and cost effective.',
+        '└ However, if you can only finish one batch, a new one gives more points!',
+        '🏆 Start training benders before the stage begins so you can collect them as soon as it starts.',
+        '🏆 Always save your companion upgrades for a power-up event!',
+    ],
+}
+for _event_id in ('tgl-single', 'tgl-crossserver'):
+    EVENT_CONTENT[_event_id]['stage_tips'] = TGL_STAGE_TIPS

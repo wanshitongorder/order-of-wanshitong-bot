@@ -15,7 +15,8 @@ from stats_view import StatsView
 from player_stats_view import PlayerStatsView
 from event_view import EventView, build_event_embed
 from event_info_view import EventInfoView, event_autocomplete
-from event_reminders import start_reminder_loop
+from event_reminder_actions import ReminderActionsView
+from event_reminders import start_reminder_loop, send_test_reminders
 from event_reminder_settings_view import EventReminderSettingsView, NO_SERVER_MESSAGE
 
 TOKEN = os.getenv('DISCORD_TOKEN')
@@ -37,12 +38,11 @@ class AllianceBot(commands.Bot):
     async def setup_hook(self) -> None:
         await database.init_db()
         if DEV_GUILD_ID:
-            guild = discord.Object(id=int(DEV_GUILD_ID))
-            self.tree.copy_global_to(guild=guild)
-            synced = await self.tree.sync(guild=guild)
+            logger.info("Dev mode: skipping automatic command sync; run !syncdev to sync.")
         else:
             synced = await self.tree.sync()
-        logger.info(f"Synced {len(synced)} slash command(s).")
+            logger.info(f"Synced {len(synced)} slash command(s).")
+        self.add_view(ReminderActionsView())
         start_reminder_loop(self)
 
 
@@ -52,6 +52,18 @@ bot = AllianceBot(command_prefix='!', intents=intents)
 @bot.event
 async def on_ready():
     logger.info(f'Logged in as {bot.user.name} (ID: {bot.user.id})')
+
+if DEV_GUILD_ID:
+    @bot.command(name="syncdev")
+    @commands.is_owner()
+    async def syncdev(ctx: commands.Context):
+        """Owner-only: sync slash commands to the dev guild (instant)."""
+        guild = discord.Object(id=int(DEV_GUILD_ID))
+        bot.tree.copy_global_to(guild=guild)
+        synced = await bot.tree.sync(guild=guild)
+        logger.info(f"Synced {len(synced)} slash command(s) to dev guild.")
+        await ctx.reply(f"✅ Synced {len(synced)} command(s) to the dev guild.")
+
 
 @bot.event
 async def on_message(message: discord.Message):
@@ -463,7 +475,16 @@ async def eventreminders(interaction: discord.Interaction):
     await interaction.response.send_message(embed=await view.build_embed(), view=view, ephemeral=True)
     view.message = await interaction.original_response()
 
-@bot.tree.command(name="setserver", description="Set the in-game server/state number this alliance plays on.")
+if DEV_GUILD_ID:
+    @bot.tree.command(name="forceeventreminders", description="[Dev] Post a test event reminder now, without recording it as sent.")
+    @app_commands.describe(offset_hours="Simulate this many hours from now (negative for past) to hit start/ending/ended windows")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def forceeventreminders(interaction: discord.Interaction, offset_hours: int = 0):
+        await interaction.response.defer(ephemeral=True)
+        await interaction.followup.send(await send_test_reminders(bot, interaction.guild_id, offset_hours), ephemeral=True)
+
+@bot.tree.command(name="setserver",description="Set the in-game server/state number this alliance plays on.")
 @app_commands.describe(number="The server/state number (1001-1104)")
 @app_commands.default_permissions(administrator=True)
 @app_commands.checks.has_permissions(administrator=True)
