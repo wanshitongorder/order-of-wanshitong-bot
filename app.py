@@ -48,6 +48,16 @@ class AllianceBot(commands.Bot):
 
 bot = AllianceBot(command_prefix='!', intents=intents)
 
+if DEV_GUILD_ID:
+    # Dev build only serves the dev guild, even if its commands were ever synced globally.
+    async def _dev_guild_only(interaction: discord.Interaction) -> bool:
+        if interaction.guild_id == int(DEV_GUILD_ID):
+            return True
+        await interaction.response.send_message("This is the development bot and is not available in this server.", ephemeral=True)
+        return False
+
+    bot.tree.interaction_check = _dev_guild_only
+
 
 @bot.event
 async def on_ready():
