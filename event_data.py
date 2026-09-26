@@ -91,8 +91,8 @@ EVENTS: list[EventDef] = [
     {"id": "readiness", "name": "Readiness", "description": "Failure is only the opportunity to begin again.", "type": "MINOR", "duration": 2, "repeat": 14, "start_date": "2026-04-09"},
     {"id": "supply-quest", "name": "Supply Quest", "description": "Collect as many Supply Chests as possible.", "type": "MINOR", "duration": 2, "repeat": 14, "start_date": "2026-03-30"},
     {"id": "search-and-upgrade", "name": "Search & Upgrade", "description": "To achieve faster growth, observe your surroundings carefully!", "type": "MINOR", "duration": 2, "repeat": 14, "start_date": "2026-04-11"},
-    {"id": "timeless", "name": "Timeless", "description": "Cherished values transcend the ages.", "type": "MINOR", "duration": 1, "repeat": 14, "start_date": "2026-04-15"},
-    {"id": "beyond-limits", "name": "Beyond Limits", "description": "Keep trying and strive to surpass your limits!", "type": "MINOR", "duration": 1, "repeat": 14, "start_date": "2026-04-01"},
+    {"id": "timeless", "name": "Timeless", "description": "Cherished values transcend the ages.", "type": "MINOR", "duration": 1, "repeat": 28, "start_date": "2026-04-15"},
+    {"id": "beyond-limits", "name": "Beyond Limits", "description": "Keep trying and strive to surpass your limits!", "type": "MINOR", "duration": 1, "repeat": 28, "start_date": "2026-04-01"},
     {"id": "united_mind", "name": "United Mind", "description": "Join forces with the alliance to crush the enemies!", "type": "MINOR", "duration": 2, "repeat": 14, "start_date": "2026-04-06"},
     {"id": "journey-of-us", "name": "Journey of Us", "description": "Let's not forget our journey. Every step has been meaningful.", "type": "MINOR", "duration": 2, "repeat": 14, "start_date": "2026-03-30"},
     {"id": "gem-rush", "name": "Gem Rush", "description": "Everyone's friend, Gems!", "type": "MINOR", "duration": 2, "repeat": 28, "start_date": None},
@@ -105,6 +105,7 @@ EVENTS: list[EventDef] = [
      "seed_start_date": {"SEED_A": "2026-03-30", "SEED_B": "2026-04-08", "SEED_B2": "2026-04-22", "SEED_C": "2026-04-15", "SEED_C2": "2026-04-01"}},
     {"id": "way-to-harmony", "name": "Way to Harmony", "description": "Acquire Coins of Harmony by clearing challenging missions!", "type": "BIWEEKLY", "duration": 5, "repeat": 28,
      "seed_start_date": {"SEED_A": "2026-04-13", "SEED_B": "2026-04-22", "SEED_B2": "2026-04-08", "SEED_C": "2026-04-01", "SEED_C2": "2026-04-15"}},
+    {"id": "dear-fellow-lotus", "name": "Dear Fellow Lotus", "description": "Obtain Lotus Tiles with various missions.", "type": "UNIQUE", "duration": 7, "repeat": "Unregularly", "start_date": "2026-09-17"},
     {"id": "unavaatu-single", "name": "UnaVaatu", "description": "Fight the Worldboss!", "type": "WORLDBOSS_SINGLE", "duration": 2, "repeat": 7, "start_date": "2026-05-04"},
     {"id": "unavaatu-mutli", "name": "Furious UnaVaatu", "description": "Defeat Furious UnaVaatu!", "type": "WORLDBOSS_MULTI", "duration": 2, "repeat": 7, "start_date": "2026-05-04"},
 

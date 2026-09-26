@@ -87,7 +87,7 @@ def _add_multi_field(embed: discord.Embed, name: str, lines: list[str], max_char
 class EventInfoState:
     def __init__(self, event_id: str):
         self.event_id = event_id
-        self.section = "overview"  # "overview" | "tasks" | "rewards"
+        self.section = "overview"  # "overview" | "tasks" | "rewards" | "guide"
         self.table_index = 0
         self.chunk_index = 0
 
@@ -147,15 +147,26 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
 
     has_tasks = bool(content["tasks"])
     has_rewards = bool(content["rewards"])
-    has_guide = bool(content.get("guide") or content.get("stage_tips"))
+    from event_reminder_actions import has_guide as event_has_guide  # lazy: circular import
+
+    has_guide = event_has_guide(state.event_id, await database.get_server_number(guild_id))
     layout = {"has_tasks": has_tasks, "has_rewards": has_rewards, "has_guide": has_guide, "tables": []}
 
     if state.section == "tasks" and not has_tasks:
         state.set_section("overview")
     if state.section == "rewards" and not has_rewards:
         state.set_section("overview")
+    if state.section == "guide" and not has_guide:
+        state.set_section("overview")
 
-    if state.section == "overview":
+    if state.section == "guide":
+        # Imported lazily: event_reminder_actions imports EventInfoView from this module.
+        from event_reminder_actions import build_guide_embeds
+
+        blocks = [f"**{e.title}**\n{e.description}" for e in await build_guide_embeds(guild_id, state.event_id)]
+        embed.description = "\n\n".join(blocks)[:DESCRIPTION_LIMIT] or "ℹ️ No guide is available for this event right now."
+
+    elif state.section == "overview":
         duration = content.get("duration")
         repeat = content.get("repeat")
         if duration is not None and repeat is not None:
@@ -250,12 +261,14 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
 
 
 class SectionSelect(discord.ui.Select):
-    def __init__(self, state: EventInfoState, has_tasks: bool, has_rewards: bool):
+    def __init__(self, state: EventInfoState, has_tasks: bool, has_rewards: bool, has_guide: bool):
         options = [discord.SelectOption(label="📖 Overview", value="overview", default=(state.section == "overview"))]
         if has_tasks:
             options.append(discord.SelectOption(label="📋 Tasks", value="tasks", default=(state.section == "tasks")))
         if has_rewards:
             options.append(discord.SelectOption(label="🏆 Rewards", value="rewards", default=(state.section == "rewards")))
+        if has_guide:
+            options.append(discord.SelectOption(label="🧭 Guide", value="guide", default=(state.section == "guide")))
         super().__init__(placeholder="Section...", options=options, min_values=1, max_values=1, row=0)
 
     async def callback(self, interaction: discord.Interaction):
@@ -298,27 +311,6 @@ class NextChunkButton(discord.ui.Button):
         await view.refresh(interaction)
 
 
-class GuideButton(discord.ui.Button):
-    def __init__(self):
-        super().__init__(label="Event Guide", emoji="🧭", style=discord.ButtonStyle.secondary, row=2)
-
-    async def callback(self, interaction: discord.Interaction):
-        # Imported lazily: event_reminder_actions imports EventInfoView from this module.
-        from event_reminder_actions import build_guide_embeds
-
-        view: EventInfoView = self.view
-        try:
-            embeds = await build_guide_embeds(view.guild_id, view.state.event_id)
-        except Exception:
-            logger.exception("Failed to build event guide (event_id=%s)", view.state.event_id)
-            await interaction.response.send_message("❌ Something went wrong. This has been logged.", ephemeral=True)
-            return
-        if not embeds:
-            await interaction.response.send_message("ℹ️ No guide is available for this event right now.", ephemeral=True)
-            return
-        await interaction.response.send_message(embeds=embeds, ephemeral=True)
-
-
 class EventInfoView(discord.ui.View):
     def __init__(self, guild_id: int, event_id: str):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
@@ -331,14 +323,12 @@ class EventInfoView(discord.ui.View):
 
         self.clear_items()
         if layout:
-            self.add_item(SectionSelect(self.state, layout["has_tasks"], layout["has_rewards"]))
-            if self.state.section != "overview" and len(layout["tables"]) > 1:
+            self.add_item(SectionSelect(self.state, layout["has_tasks"], layout["has_rewards"], layout["has_guide"]))
+            if len(layout["tables"]) > 1:
                 self.add_item(TableSelect(self.state, layout["tables"]))
             if layout.get("chunk_count", 1) > 1:
                 self.add_item(PrevChunkButton(disabled=(self.state.chunk_index == 0)))
                 self.add_item(NextChunkButton(disabled=(self.state.chunk_index == layout["chunk_count"] - 1)))
-            if layout.get("has_guide"):
-                self.add_item(GuideButton())
 
         return embed, icon_file
 

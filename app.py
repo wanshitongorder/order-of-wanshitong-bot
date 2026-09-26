@@ -38,12 +38,10 @@ class AllianceBot(commands.Bot):
     async def setup_hook(self) -> None:
         await database.init_db()
         if DEV_GUILD_ID:
-            guild = discord.Object(id=int(DEV_GUILD_ID))
-            self.tree.copy_global_to(guild=guild)
-            synced = await self.tree.sync(guild=guild)
+            logger.info("Dev mode: skipping automatic command sync; run !syncdev to sync.")
         else:
             synced = await self.tree.sync()
-        logger.info(f"Synced {len(synced)} slash command(s).")
+            logger.info(f"Synced {len(synced)} slash command(s).")
         self.add_view(ReminderActionsView())
         start_reminder_loop(self)
 
@@ -54,6 +52,18 @@ bot = AllianceBot(command_prefix='!', intents=intents)
 @bot.event
 async def on_ready():
     logger.info(f'Logged in as {bot.user.name} (ID: {bot.user.id})')
+
+if DEV_GUILD_ID:
+    @bot.command(name="syncdev")
+    @commands.is_owner()
+    async def syncdev(ctx: commands.Context):
+        """Owner-only: sync slash commands to the dev guild (instant)."""
+        guild = discord.Object(id=int(DEV_GUILD_ID))
+        bot.tree.copy_global_to(guild=guild)
+        synced = await bot.tree.sync(guild=guild)
+        logger.info(f"Synced {len(synced)} slash command(s) to dev guild.")
+        await ctx.reply(f"✅ Synced {len(synced)} command(s) to the dev guild.")
+
 
 @bot.event
 async def on_message(message: discord.Message):

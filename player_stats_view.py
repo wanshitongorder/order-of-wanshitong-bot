@@ -17,6 +17,13 @@ logger = logging.getLogger("arc-alliance-bot")
 
 MAX_BATTLE_ROWS = 10  # keeps the battle-record field well under Discord's 1024-char field value limit
 
+def _fmt_utc(value: str | None) -> str:
+    """'2026-09-18T14:00' -> '2026-09-18 14:00 UTC' (unparseable values pass through)."""
+    if not value:
+        return "—"
+    return value.replace("T", " ")[:16] + " UTC"
+
+
 STATUS_LABELS = {
     "Yes": ("🟢 Active", "Active and still playing"),
     "No": ("🟡 Inactive", "In the alliance but has been quiet"),
@@ -176,7 +183,7 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
 
     if invasions:
         lines = [
-            f"`{r['date_utc']}` **{r['boss']}** ({r['difficulty']}) — {_fmt_number(r['damage'])} dmg"
+            f"`{_fmt_utc(r['date_utc'])}` **{r['boss']}** ({r['difficulty']}) — {_fmt_number(r['damage'])} dmg"
             + (f" `#{r['rank']}`" if r["rank"] else "")
             for r in invasions[:MAX_BATTLE_ROWS]
         ]

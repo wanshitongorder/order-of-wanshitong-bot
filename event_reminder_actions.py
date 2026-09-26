@@ -41,9 +41,9 @@ async def _active_events(guild_id: int) -> list[dict]:
     return [e for e in REMINDABLE_EVENTS if get_event_status(e, server, ctx=ctx).is_active]
 
 
-def _has_guide(event_id: str) -> bool:
+def has_guide(event_id: str, server_number: int | None = None) -> bool:
     content = EVENT_CONTENT.get(event_id, {})
-    return bool(content.get("guide") or content.get("stage_tips"))
+    return bool(content.get("guide") or content.get("stage_tips") or content.get("server_guides", {}).get(server_number))
 
 
 async def build_guide_embeds(guild_id: int, event_id: str) -> list[discord.Embed]:
@@ -54,6 +54,10 @@ async def build_guide_embeds(guild_id: int, event_id: str) -> list[discord.Embed
     if guide:
         lines = guide if isinstance(guide, list) else [guide]
         embeds.append(discord.Embed(title=f"{content['name']} — General Guide", description="\n".join(lines)[:4096], color=GUIDE_COLOR))
+
+    server_guide = content.get("server_guides", {}).get(await database.get_server_number(guild_id))
+    if server_guide:
+        embeds.append(discord.Embed(title=f"{content['name']} — Server Rules", description="\n".join(server_guide)[:4096], color=GUIDE_COLOR))
 
     server = await _server_for(guild_id) if content.get("stage_tips") else None
     event = next((e for e in REMINDABLE_EVENTS if e["id"] == event_id), None)
@@ -116,7 +120,8 @@ class EventPickerView(discord.ui.View):
 async def _handle_click(interaction: discord.Interaction, kind: str) -> None:
     events = await _active_events(interaction.guild_id)
     if kind == "guide":
-        events = [e for e in events if _has_guide(e["id"])]
+        server_number = await database.get_server_number(interaction.guild_id)
+        events = [e for e in events if has_guide(e["id"], server_number)]
         empty = "No guides are available for the events running right now."
     else:
         events = [e for e in events if e["id"] in EVENT_CONTENT]
