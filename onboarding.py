@@ -1,0 +1,194 @@
+"""
+/help and the setup message posted when the bot joins a server.
+
+The command list is read from the command tree so it can't go stale; only the grouping below is hand-written.
+Commands not placed in a group land under "Other".
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import discord
+from discord import app_commands
+
+# Ordered: (emoji, label, root command names). ADMIN_GROUPS are only shown to administrators.
+PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
+    ("📊", "Stats & players", ("stats", "playerstats")),
+    ("📅", "Events", ("events", "eventinfo")),
+    ("🛠️", "General", ("ping", "help")),
+]
+ADMIN_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
+    ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings")),
+    ("👥", "Players", ("linkplayer", "unlinkplayer", "playerlinks")),
+]
+HIDDEN_PREFIX = "[Dev]"  # dev-only commands are left out of /help
+
+SETUP_STEPS = (
+    "1. `/setserver` — set your alliance's in-game server number (needed for events).\n"
+    "2. `/setupsyncpanel` — pick a private officer channel where sync files are uploaded.\n"
+    "3. Upload an alliance export (`.owstcanonical`) there, or use `/sync`.\n"
+    "4. `/setupeventpanel` — pick a channel and role for event reminders, then choose events with `/eventreminders`.\n"
+    "5. `/linkplayer` — link in-game players to Discord members (optional)."
+)
+
+
+def _needs_admin(command: app_commands.Command | app_commands.Group) -> bool:
+    perms = command.default_permissions
+    return bool(perms and perms.administrator)
+
+
+def _leaf_lines(command: app_commands.Command | app_commands.Group) -> list[str]:
+    """One line per usable command; a group expands to its subcommands."""
+    leaves = command.walk_commands() if isinstance(command, app_commands.Group) else [command]
+    return [f"`/{leaf.qualified_name}` — {leaf.description}" for leaf in leaves if not leaf.description.startswith(HIDDEN_PREFIX)]
+
+
+@dataclass(frozen=True)
+class HelpSection:
+    key: str
+    emoji: str
+    label: str
+    embed: discord.Embed
+
+
+def build_help_sections(tree: app_commands.CommandTree, is_admin: bool) -> list[HelpSection]:
+    """Overview first, then one section per command group (admin groups only for admins), then setup steps."""
+    roots = {c.name: c for c in tree.get_commands()}
+    groups = PUBLIC_GROUPS + (ADMIN_GROUPS if is_admin else [])
+    placed = {name for _, _, names in PUBLIC_GROUPS + ADMIN_GROUPS for name in names}
+
+    sections: list[HelpSection] = []
+    for emoji, label, names in groups:
+        lines = [line for name in names if name in roots for line in _leaf_lines(roots[name])]
+        if lines:
+            sections.append(HelpSection(label.lower(), emoji, label, _section_embed(f"{emoji} {label}", lines)))
+
+    # Commands nobody grouped yet (e.g. newly added ones); admin-only ones stay hidden from non-admins.
+    other = [
+        line for name, cmd in roots.items()
+        if name not in placed and (is_admin or not _needs_admin(cmd))
+        for line in _leaf_lines(cmd)
+    ]
+    if other:
+        sections.append(HelpSection("other", "📦", "Other", _section_embed("📦 Other", other)))
+
+    if is_admin:
+        sections.append(HelpSection("setup-steps", "🚀", "First-time setup", _section_embed("🚀 First-time setup", [SETUP_STEPS])))
+
+    overview = discord.Embed(
+        title="Order of Wan Shi Tong — Help",
+        description=(
+            "Alliance stats, event schedules and reminders for *Avatar: Realms Collide*.\n\n"
+            "Pick a section from the menu below:\n"
+            + "\n".join(f"{s.emoji} **{s.label}**" for s in sections)
+        ),
+        color=discord.Color.gold(),
+    )
+    return [HelpSection("overview", "🏠", "Overview", overview)] + sections
+
+
+def _section_embed(title: str, lines: list[str]) -> discord.Embed:
+    return discord.Embed(title=title, description="\n".join(lines)[:4000], color=discord.Color.gold())
+
+
+def build_welcome_embed() -> discord.Embed:
+    embed = discord.Embed(
+        title="Thanks for adding Order of Wan Shi Tong! 📜",
+        description=(
+            "I track alliance power and resources, show event schedules and post event reminders.\n\n"
+            "**An administrator can get set up with these steps:**\n" + SETUP_STEPS +
+            "\n\nEveryone can use `/help` to see what I can do."
+        ),
+        color=discord.Color.gold(),
+    )
+    embed.set_footer(text="Unofficial fan-made bot, not affiliated with Nickelodeon or Avatar Studios.")
+    return embed
+
+
+def welcome_channel(guild: discord.Guild) -> discord.abc.Messageable | None:
+    """The system channel if the bot can post there, otherwise the first channel it can post an embed in."""
+    me = guild.me
+    candidates = [guild.system_channel] if guild.system_channel else []
+    candidates += guild.text_channels
+    for channel in candidates:
+        perms = channel.permissions_for(me)
+        if perms.view_channel and perms.send_messages and perms.embed_links:
+            return channel
+    return None
+
+
+# Extra explanation shown by `/help command:<name>`, on top of what's generated from the command itself.
+# Keyed by qualified command name; commands without an entry still get their description and options.
+DETAILS: dict[str, str] = {
+    "stats": "Opens interactive leaderboards. Use the menu and buttons to switch between overview, power, resources, growth and invasion damage, and to pick a week or date.",
+    "playerstats": "Shows one player's profile and a week-by-week history. Leave `player` empty to use the player an admin linked to your Discord account. If you have several linked players, pick one from the list.",
+    "events": "Shows what's running now and what starts in the next 7 days for your alliance's server, plus the Cross-World Pool. During a server's first 67 days it also shows Chronicle of Harmony progress. Needs an admin to run `/setserver` first.",
+    "eventinfo": "Full details for one event: tasks, rewards and tips, with a live badge showing whether it's running for your server.",
+    "ping": "Checks that the bot is online and shows its latency.",
+    "help": "Without `command` you get the sectioned menu. Give a command name to see exactly what it does and what its options mean.",
+    "setserver": "Sets the in-game server/state number (1001–1104). Event schedules and reminders depend on it because it isn't part of sync exports.",
+    "setupsyncpanel": "Picks the private officer channel the bot watches for `.owstcanonical` files. Anything uploaded there is imported automatically.",
+    "sync": "Manually import an alliance export. Re-uploading an identical file does nothing.",
+    "setupeventpanel": "Registers where event reminders are posted and which role is pinged. Requires `/setserver` first, and the bot needs permission to send messages, embed links and mention that role there.",
+    "eventreminders": "Choose which events are included in reminders. Everything is on by default; newly added events are on automatically.",
+    "rolesettings": "Use the buttons to pick a role for `/stats` and a role for `/playerstats`; only members with that role (and administrators) can then use the command. Leave the role empty in the popup to open a command back up to everyone. Both start open to everyone. A third button changes the role event reminders ping (needs `/setupeventpanel` first).",
+    "linkplayer": "Links an in-game player to a Discord member so `/playerstats` can default to them and profiles show who they are. A member can have several players (alts); a player has one owner, and re-linking replaces the old owner.",
+    "unlinkplayer": "Removes a player's Discord link.",
+    "playerlinks": "Lists current members and who they're linked to. Use `show` to see only linked or only unlinked players, which makes it easy to find who still needs linking.",
+}
+
+
+def _visible_leaves(tree: app_commands.CommandTree, is_admin: bool) -> dict[str, app_commands.Command]:
+    """Usable commands by qualified name (groups expanded), minus dev commands and admin ones for non-admins."""
+    leaves: dict[str, app_commands.Command] = {}
+    for root in tree.get_commands():
+        if _needs_admin(root) and not is_admin:
+            continue
+        for leaf in (root.walk_commands() if isinstance(root, app_commands.Group) else [root]):
+            if not leaf.description.startswith(HIDDEN_PREFIX):
+                leaves[leaf.qualified_name] = leaf
+    return leaves
+
+
+def command_names(tree: app_commands.CommandTree, is_admin: bool) -> list[str]:
+    return sorted(_visible_leaves(tree, is_admin))
+
+
+def _usage(command: app_commands.Command) -> str:
+    parts = [f"/{command.qualified_name}"]
+    parts += [f"<{p.name}>" if p.required else f"[{p.name}]" for p in command.parameters]
+    return " ".join(parts)
+
+
+def build_command_help(tree: app_commands.CommandTree, name: str, is_admin: bool) -> discord.Embed | None:
+    """Detailed help for one command, or None if it doesn't exist / isn't available to this user."""
+    name = name.strip().lstrip("/").lower()
+    leaves = _visible_leaves(tree, is_admin)
+    command = leaves.get(name)
+    if command is None:
+        # A bare group name lists its subcommands.
+        subs = [c for qn, c in leaves.items() if qn.startswith(name + " ")]
+        if not subs:
+            return None
+        return _section_embed(f"Command: /{name}", [f"`/{c.qualified_name}` — {c.description}" for c in subs])
+
+    embed = discord.Embed(title=f"Command: /{command.qualified_name}", description=command.description, color=discord.Color.gold())
+    embed.add_field(name="Usage", value=f"`{_usage(command)}`", inline=False)
+
+    root = tree.get_command(command.qualified_name.split()[0])
+    who = "Administrators" if root is not None and _needs_admin(root) else "Everyone"
+    embed.add_field(name="Who can use it", value=who, inline=True)
+
+    if command.parameters:
+        lines = []
+        for p in command.parameters:
+            line = f"`{p.name}` ({'required' if p.required else 'optional'}) — {p.description}"
+            if p.choices:
+                line += "\n└ Options: " + ", ".join(c.name for c in p.choices)
+            lines.append(line)
+        embed.add_field(name="Options", value="\n".join(lines)[:1024], inline=False)
+
+    detail = DETAILS.get(command.qualified_name)
+    if detail:
+        embed.add_field(name="Details", value=detail[:1024], inline=False)
+    return embed

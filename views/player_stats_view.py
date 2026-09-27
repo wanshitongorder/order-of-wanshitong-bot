@@ -11,7 +11,7 @@ import discord
 from datetime import datetime, timezone
 
 import database
-from stats_view import VIEW_TIMEOUT_SECONDS, _fmt_delta, _fmt_number, _fmt_pct
+from views.stats_view import VIEW_TIMEOUT_SECONDS, _fmt_delta, _fmt_number, _fmt_pct
 
 logger = logging.getLogger("arc-alliance-bot")
 
@@ -33,7 +33,7 @@ STATUS_LABELS = {
 def _fmt_collected(date_str: str | None) -> str:
     """
     Format a week's collected/end date as a Discord timestamp (renders in
-    each viewer's own local timezone, `:f` = short date/time style — swap
+    each viewer's own local timezone, `:f` = short date/time style. Swap
     for `:R` for relative "3 days ago" style instead). Falls back to the
     raw string if it can't be parsed, since exports have used a couple of
     different date formats over time (bare date, space-separated
@@ -50,10 +50,18 @@ def _fmt_collected(date_str: str | None) -> str:
         except ValueError:
             continue
     if dt is None:
-        return text  # unrecognized format — show as-is rather than hide it
+        return text  # unrecognized format
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return f"<t:{int(dt.timestamp())}:f>"
+
+def _fmt_inactive_since(value: str) -> str:
+    """Discord timestamp (date plus relative) when parseable, otherwise the raw export string."""
+    stamp = _fmt_collected(value)
+    if not stamp.startswith("<t:"):
+        return stamp
+    return f"{stamp.replace(':f>', ':D>')}\n{stamp.replace(':f>', ':R>')}"
+
 
 class PlayerStatsState:
     """Mutable state for one /playerstats message."""
@@ -121,14 +129,23 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
 
     embed.add_field(name="Status", value=f"{status_label}\n*{status_desc}*", inline=True)
 
+    linked_user_id = await database.get_player_link_user(state.guild_id, state.player_id)
     if player["discord"] == "Yes":
         # discord == "Yes" means the player is on the alliance's Discord
         # server, not that any account-linking has happened
         discord_val = f"✅ Yes\n{player['discord_name']}" if player["discord_name"] else "✅ Yes"
     else:
         discord_val = "❌ No"
+    if linked_user_id:
+        # from an admin's /linkplayer, not from the export; mentions in embeds render but never ping
+        discord_val += f"\n<@{linked_user_id}>"
+    elif player["discord"] == "Yes":
+        discord_val += "\n🔗 *Not linked*"
     embed.add_field(name="Discord", value=discord_val, inline=True)
-    embed.add_field(name="\u200b", value="\u200b", inline=True)  # spacer to keep the 3-column grid aligned
+    if player.get("inactive_since"):
+        embed.add_field(name="Inactive Since", value=_fmt_inactive_since(player["inactive_since"]), inline=True)
+    else:
+        embed.add_field(name="\u200b", value="\u200b", inline=True)  # spacer to keep the 3-column grid aligned
 
     if idx is None:
         embed.add_field(

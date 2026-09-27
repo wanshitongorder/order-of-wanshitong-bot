@@ -1,7 +1,7 @@
 """
 Interactive /eventinfo panel: full details (tasks, rewards, tips) for a
-single event, sourced from event_content.py, with a live active/upcoming
-status badge computed from event_schedule.py when the guild has a server
+single event, sourced from events/content.py, with a live active/upcoming
+status badge computed from events/schedule.py when the guild has a server
 configured.
 """
 from __future__ import annotations
@@ -12,11 +12,11 @@ from pathlib import Path
 import discord
 
 import database
-from event_content import EVENT_CONTENT
-from event_data import EVENTS, SERVERS
-from event_format import format_duration, format_repeat
-from event_schedule import Server, create_context, get_event_status
-from stats_view import VIEW_TIMEOUT_SECONDS
+from events.content import EVENT_CONTENT
+from events.data import EVENTS, SERVERS
+from events.format import format_duration, format_repeat
+from events.schedule import Server, create_context, get_event_status
+from views.stats_view import VIEW_TIMEOUT_SECONDS
 
 logger = logging.getLogger("arc-alliance-bot")
 
@@ -24,7 +24,7 @@ MAX_FIELD_CHARS = 950
 MAX_TABLE_TOTAL_CHARS = 5200
 MAX_TABLE_FIELDS = 20
 
-ICON_DIR = Path(__file__).resolve().parent / "assets" / "images" / "events" / "icons"
+ICON_DIR = Path(__file__).resolve().parent.parent / "assets" / "images" / "events" / "icons"
 
 EVENTS_BY_ID = {e["id"]: e for e in EVENTS}
 
@@ -147,7 +147,7 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
 
     has_tasks = bool(content["tasks"])
     has_rewards = bool(content["rewards"])
-    from event_reminder_actions import has_guide as event_has_guide  # lazy: circular import
+    from views.reminder_actions import has_guide as event_has_guide  # lazy: circular import
 
     has_guide = event_has_guide(state.event_id, await database.get_server_number(guild_id))
     layout = {"has_tasks": has_tasks, "has_rewards": has_rewards, "has_guide": has_guide, "tables": []}
@@ -161,7 +161,7 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
 
     if state.section == "guide":
         # Imported lazily: event_reminder_actions imports EventInfoView from this module.
-        from event_reminder_actions import build_guide_embeds
+        from views.reminder_actions import build_guide_embeds
 
         blocks = [f"**{e.title}**\n{e.description}" for e in await build_guide_embeds(guild_id, state.event_id)]
         embed.description = "\n\n".join(blocks)[:DESCRIPTION_LIMIT] or "ℹ️ No guide is available for this event right now."

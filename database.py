@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS guild_settings (
     sync_channel_id INTEGER,
     server_number INTEGER,
     event_channel_id INTEGER,
-    event_role_id INTEGER
+    event_role_id INTEGER,
+    stats_role_id INTEGER,
+    playerstats_role_id INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS event_reminders_sent (
@@ -39,6 +41,30 @@ CREATE TABLE IF NOT EXISTS event_reminder_disabled (
     event_id TEXT NOT NULL,
     PRIMARY KEY (guild_id, event_id)
 );
+
+-- Admin-created links between in-game players and Discord accounts. One owner per player; a Discord user can own several (alts).
+CREATE TABLE IF NOT EXISTS player_links (
+    guild_id TEXT NOT NULL,
+    player_id INTEGER NOT NULL,
+    discord_user_id TEXT NOT NULL,
+    linked_by TEXT NOT NULL,
+    linked_at INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, player_id)
+);
+CREATE INDEX IF NOT EXISTS idx_player_links_user ON player_links (guild_id, discord_user_id);
+
+-- Officer follow-up notes on players (e.g. "still active or retiring?"). Kept apart from `players` so /sync never overwrites them.
+-- Append-only history: a player's current follow-up is their newest row.
+CREATE TABLE IF NOT EXISTS player_followups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    player_id INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    note TEXT,
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_player_followups_player ON player_followups (guild_id, player_id, id);
 
 CREATE TABLE IF NOT EXISTS sync_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -76,6 +102,7 @@ CREATE TABLE IF NOT EXISTS players (
     weekly_activity TEXT,
     activity_reason TEXT,
     reliable TEXT,
+    inactive_since TEXT,
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (guild_id, player_id)
 );
@@ -139,6 +166,10 @@ CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
 
+# Commands whose use an admin can restrict to a role (/rolesettings), mapped to their guild_settings column.
+VIEW_ROLE_COLUMNS = {"stats": "stats_role_id", "playerstats": "playerstats_role_id"}
+
+
 class DuplicateSyncError(Exception):
     """Raised when this exact file (by hash) was already synced for this guild."""
 
@@ -159,6 +190,16 @@ async def init_db() -> None:
             await db.execute("ALTER TABLE guild_settings ADD COLUMN event_channel_id INTEGER")
         if "event_role_id" not in columns:
             await db.execute("ALTER TABLE guild_settings ADD COLUMN event_role_id INTEGER")
+        # Migration: /rolesettings viewer roles for /stats and /playerstats.
+        for column in VIEW_ROLE_COLUMNS.values():
+            if column not in columns:
+                await db.execute(f"ALTER TABLE guild_settings ADD COLUMN {column} INTEGER")
+
+        # Migration: players.inactive_since was added for follow-up tracking.
+        async with db.execute("PRAGMA table_info(players)") as cur:
+            player_columns = {row[1] async for row in cur}
+        if "inactive_since" not in player_columns:
+            await db.execute("ALTER TABLE players ADD COLUMN inactive_since TEXT")
 
         await db.commit()
 
@@ -201,20 +242,20 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
             """
             INSERT INTO players
                 (guild_id, player_id, player_name, active, alliance_role, join_date, leave_date,
-                 discord, discord_name, weekly_activity, activity_reason, reliable, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 discord, discord_name, weekly_activity, activity_reason, reliable, inactive_since, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(guild_id, player_id) DO UPDATE SET
                 player_name = excluded.player_name, active = excluded.active,
                 alliance_role = excluded.alliance_role, join_date = excluded.join_date,
                 leave_date = excluded.leave_date, discord = excluded.discord,
                 discord_name = excluded.discord_name, weekly_activity = excluded.weekly_activity,
                 activity_reason = excluded.activity_reason, reliable = excluded.reliable,
-                updated_at = excluded.updated_at
+                inactive_since = excluded.inactive_since, updated_at = excluded.updated_at
             """,
             [
                 (guild_id_str, p.player_id, p.player_name, p.active, p.alliance_role, p.join_date,
                  p.leave_date, p.discord, p.discord_name, p.weekly_activity, p.activity_reason,
-                 p.reliable, now)
+                 p.reliable, p.inactive_since, now)
                 for p in parsed.players
             ],
         )
@@ -689,6 +730,31 @@ async def get_server_number(guild_id: int) -> Optional[int]:
             row = await cur.fetchone()
             return row[0] if row else None
 
+
+async def get_view_roles(guild_id: int) -> dict[str, Optional[int]]:
+    """Viewer role id per restrictable command (see VIEW_ROLE_COLUMNS); None means everyone may use it."""
+    columns = ", ".join(VIEW_ROLE_COLUMNS.values())
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(f"SELECT {columns} FROM guild_settings WHERE guild_id = ?", (str(guild_id),)) as cur:
+            row = await cur.fetchone()
+    return {command: (row[i] if row else None) for i, command in enumerate(VIEW_ROLE_COLUMNS)}
+
+
+async def set_view_role(guild_id: int, command: str, role_id: Optional[int]) -> None:
+    """Restrict `command` to a role, or pass None to open it to everyone again."""
+    column = VIEW_ROLE_COLUMNS[command]  # KeyError on unknown commands; also keeps the f-string below to fixed names
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            f"""
+            INSERT INTO guild_settings (guild_id, {column})
+            VALUES (?, ?)
+            ON CONFLICT(guild_id) DO UPDATE SET {column} = excluded.{column}
+            """,
+            (str(guild_id), role_id),
+        )
+        await db.commit()
+
+
 async def set_event_channel(guild_id: int, channel_id: int, role_id: int) -> None:
     """Save the event reminder channel and the role to ping for a guild."""
     async with aiosqlite.connect(DB_PATH) as db:
@@ -702,6 +768,13 @@ async def set_event_channel(guild_id: int, channel_id: int, role_id: int) -> Non
             """,
             (str(guild_id), channel_id, role_id),
         )
+        await db.commit()
+
+
+async def set_event_role(guild_id: int, role_id: int) -> None:
+    """Change only the role event reminders ping, keeping the channel."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("UPDATE guild_settings SET event_role_id = ? WHERE guild_id = ?", (role_id, str(guild_id)))
         await db.commit()
 
 
@@ -832,7 +905,7 @@ async def get_player(guild_id: int, player_id: int) -> Optional[dict]:
         async with db.execute(
             """
             SELECT player_id, player_name, active, alliance_role, join_date, leave_date,
-                   discord, discord_name, weekly_activity, activity_reason, reliable
+                   discord, discord_name, weekly_activity, activity_reason, reliable, inactive_since
             FROM players
             WHERE guild_id = ? AND player_id = ?
             """,
@@ -894,3 +967,158 @@ async def get_player_invasions_for_week(
             (str(guild_id), player_id, iso_year, iso_week),
         ) as cur:
             return [dict(r) for r in await cur.fetchall()]
+
+
+async def link_player(guild_id: int, player_id: int, discord_user_id: int, linked_by: int) -> Optional[int]:
+    """Link a player to a Discord user, replacing any existing link. Returns the previous owner's user id, if any."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT discord_user_id FROM player_links WHERE guild_id = ? AND player_id = ?",
+            (str(guild_id), player_id),
+        ) as cur:
+            row = await cur.fetchone()
+        await db.execute(
+            """
+            INSERT INTO player_links (guild_id, player_id, discord_user_id, linked_by, linked_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (guild_id, player_id) DO UPDATE SET
+                discord_user_id = excluded.discord_user_id,
+                linked_by = excluded.linked_by,
+                linked_at = excluded.linked_at
+            """,
+            (str(guild_id), player_id, str(discord_user_id), str(linked_by), int(time.time())),
+        )
+        await db.commit()
+        return int(row[0]) if row else None
+
+
+async def unlink_player(guild_id: int, player_id: int) -> Optional[int]:
+    """Remove a player's link. Returns the user id that owned it, or None if it wasn't linked."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT discord_user_id FROM player_links WHERE guild_id = ? AND player_id = ?",
+            (str(guild_id), player_id),
+        ) as cur:
+            row = await cur.fetchone()
+        if row is None:
+            return None
+        await db.execute("DELETE FROM player_links WHERE guild_id = ? AND player_id = ?", (str(guild_id), player_id))
+        await db.commit()
+        return int(row[0])
+
+
+async def get_players_for_user(guild_id: int, discord_user_id: int) -> list[dict]:
+    """Players linked to a Discord user, active ones first."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT p.player_id, p.player_name, p.active
+            FROM player_links l
+            JOIN players p ON p.guild_id = l.guild_id AND p.player_id = l.player_id
+            WHERE l.guild_id = ? AND l.discord_user_id = ?
+            ORDER BY CASE WHEN p.active = 'Historical' THEN 1 ELSE 0 END, p.player_name COLLATE NOCASE ASC
+            """,
+            (str(guild_id), str(discord_user_id)),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_player_links(guild_id: int, discord_user_id: Optional[int] = None, view: str = "linked") -> list[dict]:
+    """
+    Players with their linked Discord user (`discord_user_id` is None when unlinked), ordered by name.
+
+    `view`: "linked" = only linked players, "unlinked" = current members with no link,
+    "all" = linked players plus every current (non-departed) member. `discord_user_id` restricts to one user's links.
+    """
+    query = """
+        SELECT l.discord_user_id, p.player_id, p.player_name, p.active
+        FROM players p
+        LEFT JOIN player_links l ON l.guild_id = p.guild_id AND l.player_id = p.player_id
+        WHERE p.guild_id = ?
+    """
+    params: list = [str(guild_id)]
+    if discord_user_id is not None:
+        query += " AND l.discord_user_id = ?"
+        params.append(str(discord_user_id))
+    elif view == "linked":
+        query += " AND l.discord_user_id IS NOT NULL"
+    elif view == "unlinked":
+        query += " AND l.discord_user_id IS NULL AND p.active != 'Historical'"
+    else:
+        query += " AND (l.discord_user_id IS NOT NULL OR p.active != 'Historical')"
+    query += " ORDER BY p.player_name COLLATE NOCASE ASC"
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(query, params) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def add_followup(guild_id: int, player_id: int, status: str, note: Optional[str], created_by: int) -> None:
+    """Append a follow-up entry; it becomes the player's current follow-up."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO player_followups (guild_id, player_id, status, note, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (str(guild_id), player_id, status, note, str(created_by), int(time.time())),
+        )
+        await db.commit()
+
+
+async def get_followup_history(guild_id: int, player_id: int, limit: int = 10) -> list[dict]:
+    """A player's follow-up entries, newest first."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT status, note, created_by, created_at
+            FROM player_followups
+            WHERE guild_id = ? AND player_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (str(guild_id), player_id, limit),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def list_followups(guild_id: int, status: Optional[str] = None, include_resolved: bool = False) -> list[dict]:
+    """
+    Each player's current (newest) follow-up, joined with the synced profile and linked Discord user.
+    Resolved follow-ups are hidden unless `include_resolved` or an explicit `status` filter asks for them.
+    """
+    query = """
+        SELECT f.player_id, f.status, f.note, f.created_by, f.created_at,
+               p.player_name, p.active, p.weekly_activity, p.inactive_since,
+               l.discord_user_id
+        FROM player_followups f
+        JOIN players p ON p.guild_id = f.guild_id AND p.player_id = f.player_id
+        LEFT JOIN player_links l ON l.guild_id = f.guild_id AND l.player_id = f.player_id
+        WHERE f.guild_id = ?
+          AND f.id = (SELECT MAX(id) FROM player_followups
+                      WHERE guild_id = f.guild_id AND player_id = f.player_id)
+    """
+    params: list = [str(guild_id)]
+    if status is not None:
+        query += " AND f.status = ?"
+        params.append(status)
+    elif not include_resolved:
+        query += " AND f.status != 'resolved'"
+    query += " ORDER BY f.created_at DESC"
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(query, params) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_player_link_user(guild_id: int, player_id: int) -> Optional[int]:
+    """The Discord user id a player is linked to, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT discord_user_id FROM player_links WHERE guild_id = ? AND player_id = ?",
+            (str(guild_id), player_id),
+        ) as cur:
+            row = await cur.fetchone()
+            return int(row[0]) if row else None

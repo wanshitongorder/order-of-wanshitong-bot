@@ -12,12 +12,12 @@ import logging
 import discord
 
 import database
-from event_content import EVENT_CONTENT
-from event_data import SERVERS
-from event_info_view import EventInfoView
-from event_reminders import REMINDABLE_EVENTS, current_stage, stage_title
-from event_schedule import Server, create_context, get_event_status
-from stats_view import VIEW_TIMEOUT_SECONDS
+from events.content import EVENT_CONTENT
+from events.data import SERVERS
+from views.event_info_view import EventInfoView
+from events.reminders import REMINDABLE_EVENTS, current_stage, stage_title
+from events.schedule import Server, create_context, get_event_status
+from views.stats_view import VIEW_TIMEOUT_SECONDS
 
 logger = logging.getLogger("wan-shi-tong-bot.event_reminder_actions")
 
@@ -135,10 +135,7 @@ async def _handle_click(interaction: discord.Interaction, kind: str) -> None:
         await interaction.response.send_message(view=EventPickerView(events, kind), ephemeral=True)
 
 
-class ReminderActionsView(discord.ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
+class ReminderButtons(discord.ui.ActionRow):
     @discord.ui.button(label="Event Info", emoji="📖", style=discord.ButtonStyle.primary, custom_id=INFO_CUSTOM_ID)
     async def info(self, interaction: discord.Interaction, button: discord.ui.Button):
         await _handle_click(interaction, "info")
@@ -146,3 +143,28 @@ class ReminderActionsView(discord.ui.View):
     @discord.ui.button(label="Event Guide", emoji="🧭", style=discord.ButtonStyle.secondary, custom_id=GUIDE_CUSTOM_ID)
     async def guide(self, interaction: discord.Interaction, button: discord.ui.Button):
         await _handle_click(interaction, "guide")
+
+
+class ReminderActionsView(discord.ui.LayoutView):
+    """Reminder message layout (Components V2): optional ping/label line, then a card with the body and buttons.
+
+    Called with no arguments it is the bare view registered via bot.add_view, which only routes button clicks.
+    """
+
+    def __init__(self, body: str = "", *, title: str = "Event Reminders", prefix: str | None = None, icon: str | None = None):
+        super().__init__(timeout=None)
+        if prefix:
+            self.add_item(discord.ui.TextDisplay(prefix))
+        container = discord.ui.Container(accent_colour=discord.Color.gold())
+        texts = [discord.ui.TextDisplay(f"## {title}")]
+        if body:
+            texts.append(discord.ui.TextDisplay(body))
+        if icon:
+            # Body sits inside the section so it fills the space beside the thumbnail instead of below it.
+            container.add_item(discord.ui.Section(*texts, accessory=discord.ui.Thumbnail(icon)))
+        else:
+            for text in texts:
+                container.add_item(text)
+        container.add_item(discord.ui.Separator())
+        container.add_item(ReminderButtons())
+        self.add_item(container)

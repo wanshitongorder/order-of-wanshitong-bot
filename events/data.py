@@ -124,7 +124,7 @@ EVENTS: list[EventDef] = [
 
     # -- PvP --
     {"id": "vault-of-murong", "name": "Vault of Murong / Vault", "description": "Capture the Vault of Murong and claim amazing rewards with your alliance!", "type": "VOM", "duration": 1, "repeat": "Unregularly", "start_date": None},
-    {"id": "murongs-grand-melee", "name": "Murong's Grand Melee / MGM", "description": "Lead your alliance's strongest into cross-server combat for the Grand Melee!", "type": "MGM", "duration": 1, "repeat": 14, "start_date": "2026-04-12"},
+    {"id": "murongs-grand-melee", "name": "Murong's Grand Melee / MGM", "description": "Lead your alliance's strongest into cross-server combat for the Grand Melee!", "type": "MGM", "duration": 1, "repeat": 14, "start_date": "2026-04-11"},
     {"id": "temple-war", "name": "Temple War / TW", "description": "The fate of this land is stirring once more. Capture the Temple of Corruption and claim its rewards.", "type": "TEMPLE_WAR", "duration": 1, "repeat": 14, "start_date": "2026-03-31"},
 
     # -- Always available --

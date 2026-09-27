@@ -3,3 +3,4 @@ __pycache__/
 *.db
 .env.*
 project_details.md
+*.owstcanonical

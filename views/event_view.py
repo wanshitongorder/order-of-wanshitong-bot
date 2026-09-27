@@ -1,7 +1,7 @@
 """
 Interactive /events view: shows which ARC events are currently running (and
 what's coming up next) for guild's configured server, using the scheduling 
-engine in event_schedule.py.
+engine in events/schedule.py.
 """
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ import logging
 import discord
 
 import database
-from event_data import EVENTS, SERVERS, EventDef
-from event_info_view import EventInfoView
-from event_schedule import (
+from events.data import EVENTS, SERVERS, EventDef
+from views.event_info_view import EventInfoView
+from events.schedule import (
     Server,
     create_context,
     get_chronicle_info,
@@ -20,7 +20,7 @@ from event_schedule import (
     get_server_pool,
     sort_events,
 )
-from stats_view import VIEW_TIMEOUT_SECONDS
+from views.stats_view import VIEW_TIMEOUT_SECONDS
 
 logger = logging.getLogger("arc-alliance-bot")
 

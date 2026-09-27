@@ -9,15 +9,18 @@ from discord import app_commands
 from discord.ext import commands
 
 import database
+from onboarding import build_command_help, build_help_sections, build_welcome_embed, command_names, welcome_channel
+from views.help_view import HelpView
 from database import DuplicateSyncError
 from parser import parse_owstcanonical, OwstcanonicalParseError
-from stats_view import StatsView
-from player_stats_view import PlayerStatsView
-from event_view import EventView, build_event_embed
-from event_info_view import EventInfoView, event_autocomplete
-from event_reminder_actions import ReminderActionsView
-from event_reminders import start_reminder_loop, send_test_reminders
-from event_reminder_settings_view import EventReminderSettingsView, NO_SERVER_MESSAGE
+from views.stats_view import StatsView
+from views.player_stats_view import PlayerStatsView
+from views.event_view import EventView, build_event_embed
+from views.event_info_view import EventInfoView, event_autocomplete
+from views.reminder_actions import ReminderActionsView
+from events.reminders import start_reminder_loop, send_test_reminders
+from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
+from views.settings_view import SettingsView, can_view, deny
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
@@ -37,6 +40,9 @@ MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap uploads at 15MB to avoid Discord
 class AllianceBot(commands.Bot):
     async def setup_hook(self) -> None:
         await database.init_db()
+        # All data is guild-scoped, so no command should run in DMs (guild_id would be None).
+        for command in self.tree.get_commands():
+            command.guild_only = True
         if DEV_GUILD_ID:
             logger.info("Dev mode: skipping automatic command sync; run !syncdev to sync.")
         else:
@@ -48,10 +54,35 @@ class AllianceBot(commands.Bot):
 
 bot = AllianceBot(command_prefix='!', intents=intents)
 
+if DEV_GUILD_ID:
+    # Dev build only serves the dev guild, even if its commands were ever synced globally.
+    async def _dev_guild_only(interaction: discord.Interaction) -> bool:
+        if interaction.guild_id == int(DEV_GUILD_ID):
+            return True
+        await interaction.response.send_message("This is the development bot and is not available in this server.", ephemeral=True)
+        return False
+
+    bot.tree.interaction_check = _dev_guild_only
+
 
 @bot.event
 async def on_ready():
     logger.info(f'Logged in as {bot.user.name} (ID: {bot.user.id})')
+
+@bot.event
+async def on_guild_join(guild: discord.Guild):
+    """Post setup instructions when the bot is added to a server."""
+    if DEV_GUILD_ID and guild.id != int(DEV_GUILD_ID):
+        return  # the dev bot only serves the dev guild
+    channel = welcome_channel(guild)
+    if channel is None:
+        logger.info("Joined guild %s but found no channel to post the welcome message in.", guild.id)
+        return
+    try:
+        await channel.send(embed=build_welcome_embed())
+    except discord.HTTPException:
+        logger.exception("Failed to post welcome message in guild %s", guild.id)
+
 
 if DEV_GUILD_ID:
     @bot.command(name="syncdev")
@@ -71,7 +102,7 @@ async def on_message(message: discord.Message):
     await bot.process_commands(message)
 
     # Ignore bot messages or messages without attachments
-    if message.author.bot or not message.attachments:
+    if message.author.bot or not message.attachments or message.guild is None:
         return
 
     # Check if this is the registered sync channel
@@ -82,6 +113,11 @@ async def on_message(message: discord.Message):
     # Look for the .owstcanonical file
     target_file = next((att for att in message.attachments if att.filename.lower().endswith(".owstcanonical")), None)
     if not target_file:
+        return
+
+    # Same rule as /sync: only administrators may overwrite alliance data.
+    if not message.author.guild_permissions.administrator:
+        await message.reply("❌ Only administrators can sync alliance exports.")
         return
 
     # Guard against excessively large files[cite: 1]
@@ -119,6 +155,38 @@ async def on_message(message: discord.Message):
         await status_msg.edit(content="❌ An unexpected error occurred while saving the data.")
 
 
+def _is_admin(interaction: discord.Interaction) -> bool:
+    perms = getattr(interaction.user, "guild_permissions", None)
+    return bool(perms and perms.administrator)
+
+
+async def help_command_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    needle = current.strip().lstrip("/").lower()
+    names = [n for n in command_names(bot.tree, _is_admin(interaction)) if needle in n]
+    return [app_commands.Choice(name=f"/{n}", value=n) for n in names[:25]]
+
+
+@bot.tree.command(name="help", description="Show what the bot can do and how to set it up.")
+@app_commands.describe(command="Show detailed help for one command")
+@app_commands.autocomplete(command=help_command_autocomplete)
+async def help_command(interaction: discord.Interaction, command: str | None = None):
+    """Public command; administrators additionally see the admin commands and first-time setup steps."""
+    is_admin = _is_admin(interaction)
+    if command:
+        embed = build_command_help(bot.tree, command, is_admin)
+        if embed is None:
+            await interaction.response.send_message(
+                f"❌ I don't know a command called `{command}`. Run `/help` to see what's available.", ephemeral=True
+            )
+            return
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+
+    view = HelpView(build_help_sections(bot.tree, is_admin))
+    await interaction.response.send_message(embed=view.overview, view=view, ephemeral=True)
+    view.message = await interaction.original_response()
+
+
 @bot.tree.command(name="ping", description="Responds with Pong and the bot latency!")
 async def ping(interaction: discord.Interaction):
     """Slash command that replies with Pong! and latency."""
@@ -134,6 +202,9 @@ async def stats(interaction: discord.Interaction):
     time. Anyone in the channel can use the controls, not just the person
     who ran the command.
     """
+    if not await can_view(interaction, "stats"):
+        await deny(interaction, "stats")
+        return
     await interaction.response.defer(thinking=True)
 
     view = StatsView(guild_id=interaction.guild_id)
@@ -154,7 +225,7 @@ async def player_autocomplete(interaction: discord.Interaction, current: str) ->
     numeric player_id (unambiguous even if two players share a display
     name); Choice names are what's shown in the dropdown.
     """
-    if interaction.guild_id is None:
+    if interaction.guild_id is None or not await can_view(interaction, "playerstats"):
         return []
     matches = await database.search_players(interaction.guild_id, current, limit=25)
     choices = []
@@ -190,16 +261,33 @@ async def _resolve_player_arg(guild_id: int, raw: str):
 
 
 @bot.tree.command(name="playerstats", description="View one player's power, resource, and invasion history.")
-@app_commands.describe(player="Start typing a player's name to search")
+@app_commands.describe(player="Start typing a player's name to search (leave empty for your linked player)")
 @app_commands.autocomplete(player=player_autocomplete)
-async def playerstats(interaction: discord.Interaction, player: str):
+async def playerstats(interaction: discord.Interaction, player: str | None = None):
     """
     Public, read-only command, same visibility model as /stats. `player` is
-    normally a player_id string supplied by the autocomplete list above.
+    normally a player_id string supplied by the autocomplete list above; when
+    omitted, defaults to the player an admin linked to the caller via /linkplayer.
     """
-    await interaction.response.defer(thinking=True) 
+    if not await can_view(interaction, "playerstats"):
+        await deny(interaction, "playerstats")
+        return
+    await interaction.response.defer(thinking=True)
 
-    resolved = await _resolve_player_arg(interaction.guild_id, player)
+    if player is None:
+        linked = await database.get_players_for_user(interaction.guild_id, interaction.user.id)
+        if not linked:
+            await interaction.followup.send(
+                "❌ You don't have a linked player. Pick a name from the list, or ask an admin to link you with `/linkplayer`."
+            )
+            return
+        if len(linked) > 1:
+            names = ", ".join(f"**{m['player_name']}**" for m in linked[:10])
+            await interaction.followup.send(f"❌ You have several linked players ({names}). Pick one from the autocomplete list.")
+            return
+        resolved = await database.get_player(interaction.guild_id, linked[0]["player_id"])
+    else:
+        resolved = await _resolve_player_arg(interaction.guild_id, player)
     if resolved is None:
         await interaction.followup.send(
             f"❌ Couldn't find a player matching `{player}`. Try typing part of their name and picking a suggestion."
@@ -222,6 +310,104 @@ async def playerstats(interaction: discord.Interaction, player: str):
 
     await interaction.followup.send(embed=embed, view=view)
     view.message = await interaction.original_response()
+
+
+@bot.tree.command(name="linkplayer", description="Link an in-game player to a Discord member.")
+@app_commands.describe(player="Start typing a player's name to search", member="The Discord member who plays this character")
+@app_commands.autocomplete(player=player_autocomplete)
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def linkplayer(interaction: discord.Interaction, player: str, member: discord.Member):
+    """Admin-only. A member can be linked to several players (alts); a player has one owner."""
+    resolved = await _resolve_player_arg(interaction.guild_id, player)
+    if resolved is None or isinstance(resolved, list):
+        await interaction.response.send_message("❌ Pick a player from the autocomplete list.", ephemeral=True)
+        return
+    previous = await database.link_player(interaction.guild_id, resolved["player_id"], member.id, interaction.user.id)
+    note = f" (was linked to <@{previous}>)" if previous and previous != member.id else ""
+    await interaction.response.send_message(
+        f"✅ Linked **{resolved['player_name']}** to {member.mention}{note}.",
+        ephemeral=True,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+
+
+@bot.tree.command(name="unlinkplayer", description="Remove the Discord link from an in-game player.")
+@app_commands.describe(player="Start typing a player's name to search")
+@app_commands.autocomplete(player=player_autocomplete)
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def unlinkplayer(interaction: discord.Interaction, player: str):
+    """Admin-only."""
+    resolved = await _resolve_player_arg(interaction.guild_id, player)
+    if resolved is None or isinstance(resolved, list):
+        await interaction.response.send_message("❌ Pick a player from the autocomplete list.", ephemeral=True)
+        return
+    previous = await database.unlink_player(interaction.guild_id, resolved["player_id"])
+    if previous is None:
+        await interaction.response.send_message(f"ℹ️ **{resolved['player_name']}** isn't linked to anyone.", ephemeral=True)
+        return
+    await interaction.response.send_message(
+        f"✅ Unlinked **{resolved['player_name']}** from <@{previous}>.",
+        ephemeral=True,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+
+
+PLAYERLINK_VIEWS = [
+    app_commands.Choice(name="All current members", value="all"),
+    app_commands.Choice(name="Linked only", value="linked"),
+    app_commands.Choice(name="Not linked yet", value="unlinked"),
+]
+
+
+@bot.tree.command(name="playerlinks", description="List in-game players and which Discord members they're linked to.")
+@app_commands.describe(show="Which players to list (default: all current members)", member="Only show this member's links")
+@app_commands.choices(show=PLAYERLINK_VIEWS)
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def playerlinks(
+    interaction: discord.Interaction,
+    show: app_commands.Choice[str] | None = None,
+    member: discord.Member | None = None,
+):
+    """Admin-only. Unlinked members are included by default so admins can see who still needs /linkplayer."""
+    mode = show.value if show else "all"
+    rows = await database.get_player_links(interaction.guild_id, member.id if member else None, mode)
+    if not rows:
+        await interaction.response.send_message("ℹ️ Nothing to show for that filter.", ephemeral=True)
+        return
+
+    linked_count = sum(1 for r in rows if r["discord_user_id"])
+    lines = [
+        f"• **{r['player_name']}**{' (departed)' if r['active'] == 'Historical' else ''} — "
+        + (f"<@{r['discord_user_id']}>" if r["discord_user_id"] else "🔗 *not linked*")
+        for r in rows
+    ]
+
+    # Split across several embeds (each under the description limit) instead of cutting the list off.
+    chunks, current, size = [], [], 0
+    for line in lines:
+        if current and size + len(line) + 1 > 3800:
+            chunks.append(current)
+            current, size = [], 0
+        current.append(line)
+        size += len(line) + 1
+    chunks.append(current)
+
+    embeds = [
+        discord.Embed(
+            title=f"Player links — {linked_count}/{len(rows)} linked" if i == 0 else None,
+            description="\n".join(chunk),
+            color=discord.Color.blurple(),
+        )
+        for i, chunk in enumerate(chunks)
+    ]
+    mentions = discord.AllowedMentions.none()
+    # One embed per message: Discord caps the combined size of a message's embeds at 6000 characters.
+    await interaction.response.send_message(embed=embeds[0], ephemeral=True, allowed_mentions=mentions)
+    for extra in embeds[1:]:
+        await interaction.followup.send(embed=extra, ephemeral=True, allowed_mentions=mentions)
 
 
 @bot.tree.command(name="events", description="View which alliance events are currently running (and what's next).")
@@ -404,6 +590,14 @@ async def setupeventpanel(
     """Creates an info panel and registers the channel and role for event reminders."""
     target_channel = channel or interaction.channel
 
+    # Fail before touching anything: reminders can't work without a server, so don't half-set-up the panel.
+    view = await EventReminderSettingsView.create(interaction.guild_id)
+    if view is None:
+        await interaction.response.send_message(
+            f"❌ {NO_SERVER_MESSAGE} Then run `/setupeventpanel` again.", ephemeral=True
+        )
+        return
+
     # Check up front so admins learn exactly what's missing now, not when the first reminder silently fails.
     perms = target_channel.permissions_for(interaction.guild.me)
     missing = [
@@ -451,13 +645,6 @@ async def setupeventpanel(
     success = f"✅ Event panel successfully set up in {target_channel.mention}."
 
     # Continue straight into choosing which events get reminders (same picker as /eventreminders).
-    view = await EventReminderSettingsView.create(interaction.guild_id)
-    if view is None:
-        await interaction.response.send_message(
-            f"{success}\n\n⚠️ {NO_SERVER_MESSAGE} Then run `/eventreminders` to choose which events get reminders.",
-            ephemeral=True,
-        )
-        return
     await interaction.response.send_message(
         success, embed=await view.build_embed(), view=view, ephemeral=True
     )
@@ -495,6 +682,16 @@ async def setserver(interaction: discord.Interaction, number: app_commands.Range
         f"✅ Server number set to **{number}**.",
         ephemeral=True,
     )
+
+
+@bot.tree.command(name="rolesettings", description="Choose which roles can use /stats and /playerstats, and which role event reminders ping.")
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+async def rolesettings(interaction: discord.Interaction):
+    """Admin-only: restrict /stats and /playerstats to a role (default: everyone)."""
+    view = SettingsView(interaction.guild)
+    await interaction.response.send_message(embed=await view.build_embed(), view=view, ephemeral=True)
+    view.message = await interaction.original_response()
 
 
 @sync.error
