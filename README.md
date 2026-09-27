@@ -16,7 +16,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
   * Week-over-Week Growth Tracking
   * Invasion Damage Analytics (All-Time, Weekly, or Specific Dates)
 * **Player Profiles (`/playerstats`):** Search for any member by name (with autocomplete) to see their power, resource, and invasion history.
-* **Event Schedule (`/events`):** See which events are running on your alliance's in-game server right now, what starts in the next 7 days, and your Chronicle of Harmony / Cross-World Pool progress. Includes a button to jump straight into the details of an active event.
+* **Event Schedule (`/events`):** See which events are running on your alliance's in-game server right now, what starts in the next 7 days, and the Cross-World Pool (plus Chronicle of Harmony progress during a server's first 67 days). Includes a button to jump straight into the details of an active event.
 * **Event Guide (`/eventinfo`):** Look up any event by name (with autocomplete) for its full tasks, rewards, and tips.
 * **Event Reminders (`/setupeventpanel`, `/eventreminders`):** Get one combined, role-pinged post in a channel of your choice whenever new events start (usually at the daily reset), for only the events your alliance cares about.
 * **Security & Permission Controls:** Administrator-gated commands (`/sync`, `/setupsyncpanel`, `/setupeventpanel`, `/eventreminders`, `/setserver`) with ephemeral (hidden) responses to prevent unauthorized usage and ensure channel safety.
@@ -29,15 +29,20 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | Command | Description | Role Permission |
 | :--- | :--- | :--- |
 | `/ping` | Check the bot's gateway latency. | **Public** |
-| `/stats` | View interactive leaderboards and alliance metrics. | **Public** |
-| `/playerstats <player>` | View one player's power, resource, and invasion history. | **Public** |
+| `/help [command]` | Show the available commands in a menu (admins also see the admin commands and first-time setup steps), or give a command name for detailed help on it. | **Public** |
+| `/stats` | View interactive leaderboards and alliance metrics. | **Public** (or a role chosen in `/rolesettings`) |
+| `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or a role chosen in `/rolesettings`) |
 | `/events` | View the events running now and coming up in the next 7 days for your alliance's server. Requires `/setserver`. | **Public** |
 | `/eventinfo <event>` | Look up full details (tasks, rewards, tips) for a specific event. | **Public** |
 | `/sync [file]` | Manually upload a `.owstcanonical` export file to store a new snapshot. | **Administrator** |
+| `/linkplayer <player> <member>` | Link an in-game player to a Discord member (a member can have several, e.g. alts). | **Administrator** |
+| `/unlinkplayer <player>` | Remove a player's Discord link. | **Administrator** |
+| `/playerlinks [show] [member]` | List current members and who they're linked to (all, linked only, or not linked yet), so you can see who still needs `/linkplayer`. | **Administrator** |
 | `/setserver <number>` | Set the in-game server/state number (1001–1104) your alliance plays on. Needed for `/events` and event reminders, since it isn't in sync exports. | **Administrator** |
 | `/setupsyncpanel [channel]` | Registers a channel as an automated sync listener with an embedded info panel. | **Administrator** |
 | `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |
+| `/rolesettings` | Restrict `/stats` and `/playerstats` to a role each (default: everyone; administrators always keep access) and change the role event reminders ping. | **Administrator** |
 
 ---
 

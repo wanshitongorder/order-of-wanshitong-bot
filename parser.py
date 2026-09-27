@@ -46,6 +46,7 @@ class PlayerRecord:
     weekly_activity: Optional[str] = None
     activity_reason: Optional[str] = None
     reliable: Optional[str] = None
+    inactive_since: Optional[str] = None
 
 
 @dataclass
@@ -197,9 +198,12 @@ def _read_archive_db(db_bytes: bytes, manifest: dict) -> ParsedArchive:
                 raise OwstcanonicalParseError("archive.db has no alliance record.")
             alliance = AllianceInfo(source_alliance_id=row["alliance_id"], name=row["name"], tag=row["tag"])
 
-            cur.execute("""
+            # inactive_since was added to the desktop app later; older exports don't have it.
+            player_columns = {c["name"] for c in cur.execute("PRAGMA table_info(players)")}
+            inactive_since_sql = "inactive_since" if "inactive_since" in player_columns else "NULL AS inactive_since"
+            cur.execute(f"""
                 SELECT player_id, player_name, active, alliance_role, join_date, leave_date,
-                       discord, discord_name, weekly_activity, activity_reason, reliable
+                       discord, discord_name, weekly_activity, activity_reason, reliable, {inactive_since_sql}
                 FROM players
             """)
             players = [
@@ -215,6 +219,7 @@ def _read_archive_db(db_bytes: bytes, manifest: dict) -> ParsedArchive:
                     weekly_activity=r["weekly_activity"],
                     activity_reason=r["activity_reason"],
                     reliable=r["reliable"],
+                    inactive_since=r["inactive_since"],
                 )
                 for r in cur.fetchall()
             ]
