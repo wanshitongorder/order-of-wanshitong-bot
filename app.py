@@ -21,6 +21,7 @@ from views.reminder_actions import ReminderActionsView
 from events.reminders import start_reminder_loop, send_test_reminders
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.settings_view import SettingsView, can_view, deny
+from web.webapi import start_web_api
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
@@ -50,6 +51,7 @@ class AllianceBot(commands.Bot):
             logger.info(f"Synced {len(synced)} slash command(s).")
         self.add_view(ReminderActionsView())
         start_reminder_loop(self)
+        start_web_api(self)
 
 
 bot = AllianceBot(command_prefix='!', intents=intents)

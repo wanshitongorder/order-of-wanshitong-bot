@@ -15,40 +15,82 @@ from events.reminders import available_reminder_events
 from events.schedule import Server
 from views.stats_view import VIEW_TIMEOUT_SECONDS
 
-MAX_SELECT_OPTIONS = 25  # Discord select menus cap out at 25 options.
+EVENTS_PER_PAGE = 20  # 4 rows of 5 toggle buttons, leaving a 5th row for pagination/bulk controls
+BUTTON_LABEL_LIMIT = 22  # keeps 5 per row from wrapping onto their own line on mobile
 
 
 def _pages(events: list[EventDef]) -> list[list[EventDef]]:
-    """Split the events into evenly sized groups that each fit one select menu."""
-    page_count = math.ceil(len(events) / MAX_SELECT_OPTIONS)
+    """Split the events into evenly sized pages that each fit one screen of toggle buttons."""
+    page_count = math.ceil(len(events) / EVENTS_PER_PAGE)
     size = math.ceil(len(events) / page_count)
     return [events[i:i + size] for i in range(0, len(events), size)]
 
 
-class ReminderSelect(discord.ui.Select):
-    def __init__(self, events: list[EventDef], enabled: set[str], index: int, total: int):
-        self.event_ids = [e["id"] for e in events]
-        options = [
-            discord.SelectOption(label=e["name"][:100], value=e["id"], default=e["id"] in enabled)
-            for e in events
-        ]
+def _short_label(name: str) -> str:
+    """
+    Event names can run long ("Murong's Grand Melee / MGM", "The Greatest Leader / TGL (Single
+    Server)"). The part after a "/" is the in-game abbreviation players actually go by, and for
+    the TGL variants it's also what tells them apart, so prefer it over the full name.
+    """
+    if "/" in name:
+        name = name.split("/", 1)[1].strip()
+    if len(name) > BUTTON_LABEL_LIMIT:
+        name = name[:BUTTON_LABEL_LIMIT - 1].rstrip() + "…"
+    return name
+
+
+class EventToggleButton(discord.ui.Button):
+    def __init__(self, event: EventDef, enabled: bool, row: int):
+        self.event_id = event["id"]
         super().__init__(
-            placeholder=f"Events {events[0]['name'][0]}–{events[-1]['name'][0]} ({index}/{total})",
-            options=options,
-            min_values=0,
-            max_values=len(options),
-            row=index - 1,
+            label=_short_label(event["name"]),
+            emoji="✅" if enabled else "⬜",
+            style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
+            row=row,
         )
 
     async def callback(self, interaction: discord.Interaction):
         view: EventReminderSettingsView = self.view
-        selected = set(self.values)
-        await database.set_reminder_events(
-            view.guild_id,
-            enabled_ids=[i for i in self.event_ids if i in selected],
-            disabled_ids=[i for i in self.event_ids if i not in selected],
-        )
-        view.disabled = (view.disabled - set(self.event_ids)) | (set(self.event_ids) - selected)
+        now_enabled = self.event_id in view.disabled  # currently off -> this click turns it on
+        if now_enabled:
+            view.disabled.discard(self.event_id)
+            await database.set_reminder_events(view.guild_id, enabled_ids=[self.event_id], disabled_ids=[])
+        else:
+            view.disabled.add(self.event_id)
+            await database.set_reminder_events(view.guild_id, enabled_ids=[], disabled_ids=[self.event_id])
+        view.rebuild()
+        await interaction.response.edit_message(embed=await view.build_embed(), view=view)
+
+
+class PageButton(discord.ui.Button):
+    def __init__(self, label: str, delta: int, row: int, disabled: bool = False):
+        super().__init__(label=label, style=discord.ButtonStyle.secondary, row=row, disabled=disabled)
+        self.delta = delta
+
+    async def callback(self, interaction: discord.Interaction):
+        view: EventReminderSettingsView = self.view
+        view.page = (view.page + self.delta) % len(view.pages)
+        view.rebuild()
+        await interaction.response.edit_message(embed=await view.build_embed(), view=view)
+
+
+class BulkToggleButton(discord.ui.Button):
+    """Turns every event on this page on or off in one click."""
+
+    def __init__(self, label: str, turn_on: bool, row: int):
+        style = discord.ButtonStyle.success if turn_on else discord.ButtonStyle.danger
+        super().__init__(label=label, style=style, row=row)
+        self.turn_on = turn_on
+
+    async def callback(self, interaction: discord.Interaction):
+        view: EventReminderSettingsView = self.view
+        page_ids = [e["id"] for e in view.pages[view.page]]
+        if self.turn_on:
+            view.disabled -= set(page_ids)
+            await database.set_reminder_events(view.guild_id, enabled_ids=page_ids, disabled_ids=[])
+        else:
+            view.disabled |= set(page_ids)
+            await database.set_reminder_events(view.guild_id, enabled_ids=[], disabled_ids=page_ids)
         view.rebuild()
         await interaction.response.edit_message(embed=await view.build_embed(), view=view)
 
@@ -59,6 +101,8 @@ class EventReminderSettingsView(discord.ui.View):
         self.guild_id = guild_id
         self.events = events
         self.disabled = set(disabled)
+        self.pages = _pages(events)
+        self.page = 0
         self.message: discord.Message | None = None
         self.rebuild()
 
@@ -78,19 +122,28 @@ class EventReminderSettingsView(discord.ui.View):
         return cls(guild_id, events, await database.get_disabled_reminder_events(guild_id))
 
     def rebuild(self) -> None:
-        """Re-create the selects so each one's pre-selected options match the saved state."""
+        """Re-create the buttons for the current page so their on/off state matches the saved data."""
         self.clear_items()
-        enabled = {e["id"] for e in self.events} - self.disabled
-        pages = _pages(self.events)
-        for i, events in enumerate(pages, start=1):
-            self.add_item(ReminderSelect(events, enabled, i, len(pages)))
+        for i, event in enumerate(self.pages[self.page]):
+            self.add_item(EventToggleButton(event, enabled=event["id"] not in self.disabled, row=i // 5))
+
+        controls_row = 4
+        if len(self.pages) > 1:
+            self.add_item(PageButton("◀", delta=-1, row=controls_row))
+            self.add_item(discord.ui.Button(
+                label=f"Page {self.page + 1}/{len(self.pages)}", style=discord.ButtonStyle.secondary,
+                row=controls_row, disabled=True,
+            ))
+            self.add_item(PageButton("▶", delta=1, row=controls_row))
+        self.add_item(BulkToggleButton("Enable all on page", turn_on=True, row=controls_row))
+        self.add_item(BulkToggleButton("Disable all on page", turn_on=False, row=controls_row))
 
     async def build_embed(self) -> discord.Embed:
         total = len(self.events)
         on = total - len(self.disabled & {e["id"] for e in self.events})
         description = (
             "Pick which events get a reminder when they **start**. "
-            "Checked events are on; uncheck one to turn it off. Changes save immediately.\n\n"
+            "Click an event to toggle it on or off; changes save immediately.\n\n"
             f"**{on} of {total}** events enabled."
         )
         if await database.get_event_channel(self.guild_id) is None:

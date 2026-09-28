@@ -674,6 +674,38 @@ async def get_alliance_overview(guild_id: int) -> Optional[dict]:
     }
 
 
+async def get_guild_id_by_alliance(identifier: str) -> Optional[int]:
+    """
+    Looks up a guild by its alliance's name or tag (case-insensitive), for the web API where
+    callers know the alliance, not the Discord guild id. Returns the first match if several
+    guilds somehow share a name/tag.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT guild_id FROM alliances WHERE lower(name) = lower(?) OR lower(tag) = lower(?) LIMIT 1",
+            (identifier, identifier),
+        ) as cur:
+            row = await cur.fetchone()
+            return int(row[0]) if row else None
+
+
+async def get_alliance_players_public(guild_id: int) -> list[dict]:
+    """Player name + linked Discord id/name for every tracked player, for the read-only web API."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT p.player_id, p.player_name, p.active, p.discord_name, l.discord_user_id
+            FROM players p
+            LEFT JOIN player_links l ON l.guild_id = p.guild_id AND l.player_id = p.player_id
+            WHERE p.guild_id = ?
+            ORDER BY p.player_name COLLATE NOCASE ASC
+            """,
+            (str(guild_id),),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
 async def get_last_sync_summary(guild_id: int) -> Optional[dict]:
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
