@@ -325,7 +325,10 @@ async def linkplayer(interaction: discord.Interaction, player: str, member: disc
     if resolved is None or isinstance(resolved, list):
         await interaction.response.send_message("❌ Pick a player from the autocomplete list.", ephemeral=True)
         return
-    previous = await database.link_player(interaction.guild_id, resolved["player_id"], member.id, interaction.user.id)
+    previous = await database.link_player(
+        interaction.guild_id, resolved["player_id"], member.id, interaction.user.id,
+        discord_username=member.name, discord_nickname=member.display_name,
+    )
     note = f" (was linked to <@{previous}>)" if previous and previous != member.id else ""
     await interaction.response.send_message(
         f"✅ Linked **{resolved['player_name']}** to {member.mention}{note}.",

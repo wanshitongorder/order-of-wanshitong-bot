@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS player_links (
     guild_id TEXT NOT NULL,
     player_id INTEGER NOT NULL,
     discord_user_id TEXT NOT NULL,
+    discord_username TEXT,
+    discord_nickname TEXT,
     linked_by TEXT NOT NULL,
     linked_at INTEGER NOT NULL,
     PRIMARY KEY (guild_id, player_id)
@@ -200,6 +202,15 @@ async def init_db() -> None:
             player_columns = {row[1] async for row in cur}
         if "inactive_since" not in player_columns:
             await db.execute("ALTER TABLE players ADD COLUMN inactive_since TEXT")
+
+        # Migration: player_links.discord_username/discord_nickname were added so /linkplayer
+        # keeps a snapshot of who a player is linked to, without needing a live Discord lookup.
+        async with db.execute("PRAGMA table_info(player_links)") as cur:
+            link_columns = {row[1] async for row in cur}
+        if "discord_username" not in link_columns:
+            await db.execute("ALTER TABLE player_links ADD COLUMN discord_username TEXT")
+        if "discord_nickname" not in link_columns:
+            await db.execute("ALTER TABLE player_links ADD COLUMN discord_nickname TEXT")
 
         await db.commit()
 
@@ -690,12 +701,17 @@ async def get_guild_id_by_alliance(identifier: str) -> Optional[int]:
 
 
 async def get_alliance_players_public(guild_id: int) -> list[dict]:
-    """Player name + linked Discord id/name for every tracked player, for the read-only web API."""
+    """
+    Player name + linked Discord identity for every tracked player, for the read-only web API.
+    `discord_username`/`discord_nickname` are the snapshot taken by `/linkplayer` at link time
+    (not a live Discord lookup), so they're only present for linked players.
+    """
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
             """
-            SELECT p.player_id, p.player_name, p.active, p.discord_name, l.discord_user_id
+            SELECT p.player_id, p.player_name, p.active, p.discord_name,
+                   l.discord_user_id, l.discord_username, l.discord_nickname
             FROM players p
             LEFT JOIN player_links l ON l.guild_id = p.guild_id AND l.player_id = p.player_id
             WHERE p.guild_id = ?
@@ -1001,8 +1017,20 @@ async def get_player_invasions_for_week(
             return [dict(r) for r in await cur.fetchall()]
 
 
-async def link_player(guild_id: int, player_id: int, discord_user_id: int, linked_by: int) -> Optional[int]:
-    """Link a player to a Discord user, replacing any existing link. Returns the previous owner's user id, if any."""
+async def link_player(
+    guild_id: int,
+    player_id: int,
+    discord_user_id: int,
+    linked_by: int,
+    discord_username: Optional[str] = None,
+    discord_nickname: Optional[str] = None,
+) -> Optional[int]:
+    """
+    Link a player to a Discord user, replacing any existing link. `discord_username`/
+    `discord_nickname` are a snapshot taken at link time (e.g. member.name/member.display_name)
+    so the link carries a readable identity without a live Discord lookup later. Returns the
+    previous owner's user id, if any.
+    """
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             "SELECT discord_user_id FROM player_links WHERE guild_id = ? AND player_id = ?",
@@ -1011,14 +1039,17 @@ async def link_player(guild_id: int, player_id: int, discord_user_id: int, linke
             row = await cur.fetchone()
         await db.execute(
             """
-            INSERT INTO player_links (guild_id, player_id, discord_user_id, linked_by, linked_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO player_links
+                (guild_id, player_id, discord_user_id, discord_username, discord_nickname, linked_by, linked_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (guild_id, player_id) DO UPDATE SET
                 discord_user_id = excluded.discord_user_id,
+                discord_username = excluded.discord_username,
+                discord_nickname = excluded.discord_nickname,
                 linked_by = excluded.linked_by,
                 linked_at = excluded.linked_at
             """,
-            (str(guild_id), player_id, str(discord_user_id), str(linked_by), int(time.time())),
+            (str(guild_id), player_id, str(discord_user_id), discord_username, discord_nickname, str(linked_by), int(time.time())),
         )
         await db.commit()
         return int(row[0]) if row else None

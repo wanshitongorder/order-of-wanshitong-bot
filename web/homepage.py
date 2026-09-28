@@ -186,7 +186,8 @@ _PRIVACY_BODY = """  <section class="legal">
       <li><strong>Server and Discord IDs.</strong> The Discord server (guild) ID the bot is added to, so
         every command and every stored record stays scoped to that one server.</li>
       <li><strong>Linked members.</strong> If an admin runs <code>/linkplayer</code>, we store the Discord
-        user ID of whoever they linked, which player it's linked to, who linked them, and when.</li>
+        user ID of whoever they linked, a snapshot of their Discord username and server nickname at that
+        moment, which player it's linked to, who linked them, and when.</li>
       <li><strong>Alliance export data.</strong> When an admin uploads a <code>.owstcanonical</code> export via
         <code>/sync</code> (or the auto-sync channel), we store what's in it: in-game player names and IDs,
         alliance role, activity status, power/resource/invasion history, and (if the export includes it)
