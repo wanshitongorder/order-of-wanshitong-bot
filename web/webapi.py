@@ -54,7 +54,13 @@ async def handle_alliance(request: web.Request) -> web.Response:
                 "player_name": p["player_name"],
                 "active": p["active"],
                 "discord_id": p["discord_user_id"],
-                "discord_name": p["discord_name"],
+                # Snapshot taken by /linkplayer when an admin links this player (not a live
+                # Discord lookup), so both are null until the player is linked.
+                "discord_username": p["discord_username"],
+                "discord_nickname": p["discord_nickname"],
+                # Separately, whatever the alliance's own export recorded for this player --
+                # may be stale or differ from the two fields above.
+                "discord_name_from_export": p["discord_name"],
             }
             for p in players
         ],
