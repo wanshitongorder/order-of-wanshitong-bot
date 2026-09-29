@@ -99,6 +99,101 @@ section { max-width: 1100px; margin: 0 auto; padding: 0 16px 48px; }
   word-break: break-word;
 }
 
+/* --- Showcase (command -> embed mockups) --- */
+.showcase-row {
+  display: grid; grid-template-columns: 1fr; gap: 24px;
+  align-items: center; margin-bottom: 36px;
+}
+.showcase-row:last-child { margin-bottom: 0; }
+
+.showcase-command {
+  display: inline-block; font-family: 'Cinzel', serif; font-size: 13px; font-weight: 600;
+  color: var(--gold-bright); background: var(--panel); border: 1px solid var(--panel-border);
+  border-radius: 6px; padding: 5px 10px; margin-bottom: 10px;
+}
+.showcase-blurb { color: var(--muted); font-size: 14px; line-height: 1.7; margin: 0; }
+
+.showcase-more {
+  text-align: center; font-family: 'Cinzel', serif; font-size: 14px; font-style: italic;
+  color: var(--muted); margin: 0;
+}
+
+.showcase-mock { display: flex; justify-content: center; }
+
+/* Fake Discord window -- deliberately uses Discord's own palette, not the site's, so
+   it reads as a Discord screenshot rather than a themed illustration. */
+.discord-mock {
+  width: 100%; max-width: 420px;
+  background: #313338; border-radius: 10px; padding: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.discord-mock__message { display: flex; gap: 12px; align-items: flex-start; }
+.discord-mock__reply { margin-top: 14px; }
+.discord-mock__avatar {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, #5865f2, #404eed);
+}
+.discord-mock__avatar--bot {
+  background: url('/static/img/icon.png') center / cover no-repeat, linear-gradient(135deg, var(--gold-bright), var(--gold));
+}
+.discord-mock__message-body { min-width: 0; }
+.discord-mock__username { font-size: 13px; font-weight: 600; color: #f2f3f5; margin-right: 6px; }
+.discord-mock__username--bot { color: var(--gold-bright); }
+.discord-mock__bot-tag {
+  font-size: 9px; font-weight: 700; color: #fff; background: #5865f2;
+  border-radius: 3px; padding: 1px 4px; vertical-align: middle;
+}
+.discord-mock__command-chip {
+  display: block; margin-top: 3px; font-size: 13px; color: #dbdee1;
+  background: rgba(88, 101, 242, 0.15); border: 1px solid rgba(88, 101, 242, 0.4);
+  border-radius: 4px; padding: 3px 8px; width: fit-content;
+}
+
+.discord-mock__embed {
+  margin-top: 8px; max-width: 340px;
+  background: #2b2d31; border-left: 4px solid #5865f2;
+  border-radius: 0 4px 4px 0; padding: 10px 12px;
+}
+.discord-mock__embed-title { font-size: 14px; font-weight: 600; color: #f2f3f5; margin-bottom: 8px; }
+.discord-mock__embed-fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; }
+.discord-mock__field--block { grid-column: 1 / -1; }
+.discord-mock__field-name { font-size: 12px; font-weight: 700; color: #f2f3f5; margin-bottom: 2px; }
+.discord-mock__field-value { font-size: 12px; color: #dbdee1; line-height: 1.5; }
+.discord-mock__embed-footer { margin-top: 10px; font-size: 11px; color: #949ba4; }
+
+/* Auto-posted reminder card (Components V2 container, not an embed) -- see
+   views/reminder_actions.py. Distinct shape: role mention, bordered card with a
+   thumbnail accessory, a separator, then action buttons. */
+.discord-mock__mention {
+  display: block; width: fit-content; margin-top: 3px; font-size: 13px; font-weight: 500;
+  color: #c9cdfb; background: rgba(88, 101, 242, 0.3); border-radius: 3px; padding: 0 2px;
+}
+
+.discord-mock__card {
+  margin-top: 8px; max-width: 340px;
+  background: #2b2d31; border-left: 4px solid #f1c40f;
+  border-radius: 0 4px 4px 0; padding: 12px 14px;
+}
+.discord-mock__card-body { display: flex; justify-content: space-between; gap: 12px; }
+.discord-mock__card-title { font-size: 15px; font-weight: 700; color: #f2f3f5; margin-bottom: 8px; }
+.discord-mock__card-section { margin-bottom: 8px; }
+.discord-mock__card-section:last-child { margin-bottom: 0; }
+.discord-mock__card-thumb { flex: none; }
+.discord-mock__card-thumb img { width: 44px; height: 44px; border-radius: 6px; display: block; }
+.discord-mock__separator { border-top: 1px solid rgba(255, 255, 255, 0.06); margin: 12px 0; }
+.discord-mock__buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.discord-mock__button { font-size: 12px; font-weight: 600; border-radius: 4px; padding: 5px 10px; }
+.discord-mock__button--primary { background: #5865f2; color: #fff; }
+.discord-mock__button--secondary { background: #4e5058; color: #f2f3f5; }
+
+@media (min-width: 900px) {
+  .showcase-row { grid-template-columns: 1fr 1fr; gap: 48px; text-align: left; }
+  .showcase-row--reverse .showcase-text { order: 2; }
+  .showcase-row--reverse .showcase-mock { order: 1; }
+}
+
 /* --- Legal pages (privacy / terms) --- */
 .legal { max-width: 720px; padding-top: 24px; }
 .legal .updated { font-size: 12px; color: var(--muted); margin-bottom: 32px; }

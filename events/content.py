@@ -16,7 +16,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 0,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "community.png",
         'disclaimer': None,
         'tips': [],
         'informations': [
@@ -88,7 +88,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 0,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "rob.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [
             'There is no need to rush this event. It is permanent.',
@@ -177,7 +177,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 0,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "website.png",
         'disclaimer': None,
         'tips': [],
         'informations': [
@@ -210,7 +210,7 @@ EVENT_CONTENT: dict[str, dict] = {
             'SEED_C': '2026-04-15',
             'SEED_C2': '2026-04-01'
         },
-        'image': None,
+        'image': "cookie.png",
         'disclaimer': None,
         'guide': [
             '🍪 Keep checking previous days to see which goals you still need to reach.',
@@ -388,7 +388,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 'Unregularly',
         'start_date': '2026-09-17',
         'seed_start_date': None,
-        'image': None,
+        'image': "lotus.png",
         'disclaimer': None,
         'tips': [],
         'guide': [
@@ -766,7 +766,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 0,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "unalaq.png",
         'disclaimer': None,
         'tips': [],
         'informations': [
@@ -1100,7 +1100,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 28,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "wth.png",
         'disclaimer': None,
         'tips': [],
         'guide': [
@@ -1215,7 +1215,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "bno.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'informations': [
@@ -1287,7 +1287,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "borte.png",
         'disclaimer': None,
         'tips': [],
         'guide': [
@@ -1316,7 +1316,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "strength.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'guide': [
@@ -1390,9 +1390,9 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': 'Dominator Ranking',
             'description': None,
             'lines': [
-                '• **1** ➔ **1,000x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,200min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~13,200 Gems',
-                '• **2-3** ➔ **700x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **900min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~9,200 Gems',
-                '• **4-10** ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~6,500 Gems'
+                '• **1** ➔ **1,000x** <:gem:1552242012663586866> Gem, **10x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **1,200min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866>',
+                '• **2-3** ➔ **700x** <:gem:1552242012663586866> Gem, **7x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **900min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866>',
+                '• **4-10** ➔ **500x** <:gem:1552242012663586866> Gem, **5x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **600min** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866>'
             ]
         }]
     },
@@ -1404,7 +1404,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 28,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "gem.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'guide': [
@@ -1445,7 +1445,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "gv.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'guide': [
@@ -1504,7 +1504,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "harvest.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'informations': [],
@@ -1538,7 +1538,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': 'journey.png',
         'disclaimer': None,
         'tips': [],
         'informations': [],
@@ -1585,15 +1585,15 @@ EVENT_CONTENT: dict[str, dict] = {
             'title': 'Daily Login',
             'description': None,
             'lines': [
-                '• **Log in for 1 Day**\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~96 Gems',
+                '• **Log in for 1 Day**\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:XP:1552249667977478174> Book of Experience (1,000 Exp), **30m** <:Accelerator:1552248439260315729> Speedup',
                 '',
-                '• **Log in for 2 Days**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~185 Gems',
+                '• **Log in for 2 Days**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SilverParchment:1552249257334145044> Silver Scroll, **60m** <:Accelerator:1552248439260315729> Speedup',
                 '',
-                '• **Log in for 3 Days**\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~385 Gems',
+                '• **Log in for 3 Days**\n└ **150x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup',
                 '',
-                '• **Log in for 4 Days**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~670 Gems',
+                '• **Log in for 4 Days**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:GoldenParchment:1552241998931427349> Golden Scroll, **180m** <:Accelerator:1552248439260315729> Speedup',
                 '',
-                '• **Log in for 5 Days**\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,500 Gems'
+                '• **Log in for 5 Days**\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **300m** <:Accelerator:1552248439260315729> Speedup'
             ]
         }],
         'rewards': []
@@ -1606,7 +1606,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "candle.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'guide': [
@@ -1654,7 +1654,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "readiness.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'informations': [],
@@ -1690,7 +1690,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "rob.png",
         'disclaimer': 'This is a step-by-step task line. You must complete the previous step to unlock the next one.',
         'tips': [],
         'guide': [
@@ -1754,7 +1754,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "search.png",
         'disclaimer': None,
         'tips': [],
         'informations': [],
@@ -1788,7 +1788,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "focus.png",
         'disclaimer': None,
         'tips': [],
         'informations': [],
@@ -1822,7 +1822,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "supply.png",
         'disclaimer': None,
         'tips': [],
         'guide': [
@@ -1860,7 +1860,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 28,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "timeless.png",
         'disclaimer': None,
         'tips': [],
         'informations': [],
@@ -1928,7 +1928,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "um.png",
         'disclaimer': None,
         'tips': [],
         'informations': [],
@@ -2060,7 +2060,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 'Unregularly',
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
+        'image': "murong.png",
         'disclaimer': 'Beta event. Schedule and rewards may change between servers.',
         'tips': [],
         'informations': [
@@ -2122,8 +2122,8 @@ EVENT_CONTENT: dict[str, dict] = {
         'repeat': 14,
         'start_date': None,
         'seed_start_date': None,
-        'image': None,
-        'disclaimer': 'Beta event. Schedule and rewards may change between servers.',
+        'image': "murong.png",
+        'disclaimer': 'Schedule and rewards may change between servers.',
         'tips': [],
         'informations': [
             'Available on late-game servers once they graduate from Chronicle of Harmony.',
@@ -2233,15 +2233,6 @@ EVENT_CONTENT: dict[str, dict] = {
             'Deploy your troops and engage enemy targets fiercely to complete combat objectives.'
         ],
         'tasks': [{
-            'title': 'Combat Objectives',
-            'description': None,
-            'lines': [
-                '• **Defeat 5 Enemy Targets**\n└ **50x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **30m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~135 Gems',
-                '',
-                '• **Defeat 15 Enemy Targets**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~350 Gems',
-                '',
-                '• **Defeat 30 Enemy Targets**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,300 Gems'
-            ]
         }],
         'rewards': []
     },
@@ -2265,15 +2256,6 @@ EVENT_CONTENT: dict[str, dict] = {
             'Venture into unmapped territory, expand your domain, and establish your legacy in a brand new world.'
         ],
         'tasks': [{
-            'title': 'Exploration Tasks',
-            'description': None,
-            'lines': [
-                '• **Expand territory or complete new world steps (Tier 1)**\n└ **100x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Rare Spirit Shard, **60m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~200 Gems',
-                '',
-                '• **Expand territory or complete new world steps (Tier 2)**\n└ **200x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Epic Spirit Shard, **120m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~500 Gems',
-                '',
-                '• **Expand territory or complete new world steps (Tier 3)**\n└ **300x** <:gem:1552242012663586866> Gem, **1x** <:SpiritFragment:1552242006871376002> Legendary Spirit Shard, **180m** <:Accelerator:1552248439260315729> Speedup\n└ <:gem:1552242012663586866> ~1,500 Gems'
-            ]
         }],
         'rewards': []
     },

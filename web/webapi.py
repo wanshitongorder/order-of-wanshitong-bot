@@ -98,8 +98,6 @@ def start_web_api(bot) -> None:
     app.router.add_get("/privacy", handle_privacy)
     app.router.add_get("/terms", handle_terms)
     app.router.add_get("/api/alliance", handle_alliance)
-    # Serves everything under web/static/ (css, img/) at /static/... in one go, instead of
-    # a hand-rolled route per file.
     app.router.add_static("/static/", path=STATIC_DIR)
 
     async def _run():
