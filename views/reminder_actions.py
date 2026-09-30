@@ -8,6 +8,7 @@ them pick one, then respond ephemerally.
 from __future__ import annotations
 
 import logging
+import random
 
 import discord
 
@@ -23,6 +24,24 @@ logger = logging.getLogger("wan-shi-tong-bot.event_reminder_actions")
 
 INFO_CUSTOM_ID = "eventreminder:info"
 GUIDE_CUSTOM_ID = "eventreminder:guide"
+
+# A little flavor for the bottom of each reminder card
+SHOW_QUOTES = [
+    ("Pride is not the opposite of shame, but its source.", "Uncle Iroh"),
+    ("It is important to draw wisdom from many different places. If you take it from only one place, it becomes rigid and stale.", "Uncle Iroh"),
+    ("Sometimes the best way to solve your own problems is to help someone else.", "Uncle Iroh"),
+    ("You must never give in to despair. Allow yourself to slip down that road, and you surrender to your lowest instincts.", "Uncle Iroh"),
+    ("It is a strong tree that bends in the wind and does not break.", "Uncle Iroh"),
+    ("Destiny is a funny thing. You never know how things are going to work out.", "Uncle Iroh"),
+    ("Life happens wherever you are, whether you make it or not.", "Uncle Iroh"),
+    ("In the darkest times, hope is something you give yourself.", "Uncle Iroh"),
+    ("Sharing a pot of tea with a fascinating stranger is one of life's true delights.", "Uncle Iroh"),
+    ("It's easy to do nothing, it's hard to forgive.", "Aang"),
+    ("I know sometimes it hurts more to hope and it hurts more to care. But you have to promise me that you won't stop caring.", "Katara"),
+    ("And for the record, I always think things through. But my plans haven't exactly worked, so this time I'm playing it by ear.", "Sokka"),
+    ("One of the good things about being blind is that I don't have to waste my time worrying about appearances. I don't care what I look like.", "Toph"),
+    ("No one can give you your honor. It's something you earn for yourself by choosing to do what's right.", "Zuko"),
+]
 GUIDE_COLOR = discord.Color.dark_teal()
 
 
@@ -167,4 +186,7 @@ class ReminderActionsView(discord.ui.LayoutView):
                 container.add_item(text)
         container.add_item(discord.ui.Separator())
         container.add_item(ReminderButtons())
+        # "-#" is Discord's subtext markdown, so this renders like a small footer caption.
+        quote, speaker = random.choice(SHOW_QUOTES)
+        container.add_item(discord.ui.TextDisplay(f"-# 💬 \"{quote}\" — {speaker}"))
         self.add_item(container)

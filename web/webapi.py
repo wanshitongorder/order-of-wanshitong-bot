@@ -23,6 +23,17 @@ _PORT = os.getenv("SERVER_PORT") or os.getenv("PORT") or "8080"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
+async def _static_cache_headers(request: web.Request, response: web.StreamResponse) -> None:
+    """Let browsers/CDNs cache /static/ assets. Images rarely change; css/js keep unhashed
+    names, so they get a short lifetime instead."""
+    if not request.path.startswith("/static/") or response.status != 200:
+        return
+    if request.path.startswith("/static/img/"):
+        response.headers["Cache-Control"] = "public, max-age=604800"
+    else:
+        response.headers["Cache-Control"] = "public, max-age=3600"
+
+
 def _authorized(request: web.Request) -> bool:
     if not API_KEY:
         return False
@@ -94,12 +105,11 @@ def start_web_api(bot) -> None:
         logger.warning("API_KEY not set in the environment. /api/alliance will reject every request.")
 
     app = web.Application()
+    app.on_response_prepare.append(_static_cache_headers)
     app.router.add_get("/", handle_home)
     app.router.add_get("/privacy", handle_privacy)
     app.router.add_get("/terms", handle_terms)
     app.router.add_get("/api/alliance", handle_alliance)
-    # Serves everything under web/static/ (css, img/) at /static/... in one go, instead of
-    # a hand-rolled route per file.
     app.router.add_static("/static/", path=STATIC_DIR)
 
     async def _run():

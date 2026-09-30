@@ -33,6 +33,7 @@ SERVERS: dict[int, str] = {
     1089: "2026-05-29", 1090: "2026-06-05", 1091: "2026-06-12", 1092: "2026-06-19",
     1093: "2026-06-26", 1094: "2026-07-03", 1095: "2026-07-10", 1096: "2026-07-17",
     1097: "2026-07-24", 1098: "2026-07-31", 1099: "2026-08-07", 1100: "2026-08-14",
+    1105: "2026-09-28", 1106: "2026-10-05", 1107: "2026-10-12", 1108: "2026-10-19",
 }
 
 SeedType = str  # "SEED_A" | "SEED_B" | "SEED_C" | "SEED_B2" | "SEED_C2"
@@ -132,4 +133,6 @@ EVENTS: list[EventDef] = [
     {"id": "website", "name": "Official Website", "description": "Visit our website.", "type": "ALL_TIME", "duration": "Always", "repeat": 0},
     {"id": "purrification", "name": "Purrification", "description": "Defeat the Shattered Skulls step by step to purify the land!", "type": "ALL_TIME", "duration": "Always", "repeat": 0},
     {"id": "path-to-development", "name": "Path to Development", "description": "Upgrade the Town Hall and make your city more Powerful!", "type": "ALL_TIME", "duration": "Always", "repeat": 0},
+    {"id": "link-account", "name": "Link Account", "description": "Link your account to keep your progress safe and claim a special gift!", "type": "ALL_TIME", "duration": "Always", "repeat": 0},
+    {"id": "login", "name": "7-Day Login Event", "description": "Log in and get Legendary Airbender hero 'Bumi'!", "type": "ALL_TIME", "duration": "Always", "repeat": 0},
 ]

@@ -1,29 +1,16 @@
 """
 Public pages for the web API's subdomain (web/webapi.py handles `/api/*`; this handles
-`/`, `/privacy`, and `/terms`). All static -- no per-guild data, no cookies, nothing
-stored in the visitor's browser.
+`/`, `/privacy`, and `/terms`).
 """
 from __future__ import annotations
 
 import os
 
-# Falls back to "#" if unset, so a missing env var doesn't crash rendering -- it just
-# makes the button a no-op link instead of a broken page.
+# Falls back to "#" if unset, so a missing env var doesn't crash rendering
 DISCORD_INVITE_URL = os.getenv("DISCORD_INVITE_URL", "#")
-
-BOT_FEATURES = [
-    ("📊", "Alliance Stats", "Interactive leaderboards for power, resources, and invasion damage (all-time, weekly, or by date)."),
-    ("🔔", "Event Reminders", "One combined, role-pinged post whenever new in-game events start, for only the events your alliance cares about."),
-    ("🧭", "Event Guide", "Look up any event by name for its full tasks, rewards, and timing."),
-    ("🪪", "Player Profiles", "Search any member by name to see their power, resource, and invasion history over time."),
-]
-
-TOOL_FEATURES = [
-    ("📈", "Stat Graphs", "Visualize alliance and player power/resource trends over time."),
-    ("⚔️", "MGM Tools", "Planning for Murong's Grand Melee."),
-    ("🗡️", "Invasion Entries", "Log invasion results directly, then sync them to the bot."),
-    ("👥", "Member Management", "Manage your roster: activity, ranks, and Discord status."),
-]
+# Where images are served from. Defaults to this server; set ASSET_BASE_URL to a CDN prefix
+# that mirrors web/static/img (no trailing slash) to offload them.
+ASSET_BASE_URL = os.getenv("ASSET_BASE_URL", "/static/img").rstrip("/")
 
 LAST_UPDATED = "September 28, 2026"
 
@@ -32,10 +19,13 @@ _NAV = """  <header class="nav">
       <img src="/static/img/icon.png" alt="">
       <span>ORDER OF WAN SHI TONG</span>
     </a>
-    <nav class="nav-links">
-      <a href="/#features" class="nav-link">FEATURES</a>
-      <span class="nav-link disabled">GUIDE <span class="nav-tag">SOON</span></span>
-      <a href="/#support" class="nav-link">SUPPORT</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav-links" id="nav-menu">
+      <a href="/#features" class="nav-link" style="--i:0">FEATURES</a>
+      <span class="nav-link disabled" style="--i:1">GUIDE <span class="nav-tag">SOON</span></span>
+      <a href="/#support" class="nav-link" style="--i:2">SUPPORT</a>
     </nav>
   </header>
 """
@@ -44,7 +34,7 @@ _FOOTER = """  <footer>
     <div class="legal-links">
       <a href="/privacy">Privacy Policy</a><span class="sep">·</span><a href="/terms">Terms of Service</a>
     </div>
-    Made by CDXX
+    Made by [CDXX] SmokingCabbages &middot; 1081
   </footer>
 """
 
@@ -60,8 +50,11 @@ _SHELL = """<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="/static/home.js" defer></script>
 </head>
 <body>
+__EMBERS__
 __NAV__
 __BODY__
 __FOOTER__
@@ -70,40 +63,349 @@ __FOOTER__
 """
 
 
+# Decorative rising particles: (left %, delay s, duration s, size px). Purely visual, so hidden
+# from assistive tech and disabled for reduced-motion in the stylesheet.
+_EMBER_SPECS = [
+    (6, 0, 16, 3), (14, 5, 20, 2), (23, 9, 18, 4), (31, 2, 22, 2), (40, 12, 17, 3),
+    (49, 7, 21, 2), (57, 1, 19, 4), (65, 10, 16, 3), (73, 4, 23, 2), (81, 13, 18, 3),
+    (88, 6, 20, 2), (94, 3, 17, 4),
+]
+_EMBERS = '  <div class="embers" aria-hidden="true">' + "".join(
+    f'<span class="ember" style="--x:{x}%;--delay:-{d}s;--dur:{dur}s;--size:{size}px"></span>'
+    for x, d, dur, size in _EMBER_SPECS
+) + "</div>"
+
+
 def _shell(title: str, description: str, body: str) -> str:
     return (
         _SHELL
+        .replace("__EMBERS__", _EMBERS)
         .replace("__TITLE__", title)
         .replace("__DESCRIPTION__", description)
         .replace("__NAV__", _NAV)
         .replace("__BODY__", body)
         .replace("__FOOTER__", _FOOTER)
+        .replace('"/static/img/', f'"{ASSET_BASE_URL}/')
     )
 
 
-_FEATURE_TILE = """      <div class="tile">
-        <div class="icon">__ICON__</div>
-        <div class="name">__NAME__</div>
-        <div class="desc">__DESC__</div>
+# The following are used to render the "See it in action" subsection of the homepage's
+# Features section: real desktop-app screenshots first, then Discord command/embed mockups.
+# Each row is a label, its blurb, an image path, alt text, and the image's pixel size (so the
+# browser can reserve space before it lazy-loads).
+DESKTOP_SHOWCASE_ROWS: list[tuple[str, str, str, str, int, int]] = [
+    (
+        "Growth Chronicle",
+        "Every collected week gets charted automatically. Alliance power, resources, "
+        "and invasion performance, tracked over time without spreadsheets.",
+        "/static/img/desktop_growth.webp",
+        "Growth Chronicle charts in the Order of Wan Shi Tong desktop app",
+        1000,
+        613,
+    ),
+    (
+        "MGM Planner",
+        "Plan Vault of Murong pushes on an interactive map board, build teams, and review "
+        "outcomes, all in the desktop app.",
+        "/static/img/desktop_mgm.webp",
+        "MGM Planner map board in the Order of Wan Shi Tong desktop app",
+        1000,
+        610,
+    ),
+    (
+        "Player Chronicle",
+        "Every member gets their own chronicle: growth trends, behaviour patterns, and "
+        "full week-by-week history, one click away.",
+        "/static/img/desktop_player.webp",
+        "Player Chronicle profile in the Order of Wan Shi Tong desktop app",
+        1000,
+        522,
+    ),
+    (
+        "Member Management",
+        "Keep your roster in one place: ranks, time zones, activity, reliability, and Discord "
+        "status for every member, editable in a click.",
+        "/static/img/desktop_member.webp",
+        "Member Management roster in the Order of Wan Shi Tong desktop app",
+        1000,
+        638,
+    ),
+    (
+        "Invasion Activity Tracker",
+        "Log invasion results directly, then see runs, participation, and total damage by "
+        "week, plus the best start time based on when your alliance members show up the most.",
+        "/static/img/desktop_invasion.webp",
+        "Invasion Activity Tracker in the Order of Wan Shi Tong desktop app",
+        1000,
+        901,
+    ),
+]
+
+_SHOWCASE_IMAGE_ROW = """    <div class="showcase-row reveal__REVERSE__">
+      <div class="showcase-text">
+        <div class="showcase-command">__LABEL__</div>
+        <p class="showcase-blurb">__BLURB__</p>
       </div>
+      <div class="showcase-mock">
+        <div class="showcase-image">
+          <img src="__IMAGE__" alt="__ALT__" width="__W__" height="__H__" loading="lazy" decoding="async">
+        </div>
+      </div>
+    </div>
 """
 
 
-def _feature_tiles(features: list[tuple[str, str, str]]) -> str:
+def _showcase_image_rows(rows: list[tuple[str, str, str, str, int, int]], offset: int = 0) -> str:
     return "".join(
-        _FEATURE_TILE.replace("__ICON__", icon).replace("__NAME__", name).replace("__DESC__", desc)
-        for icon, name, desc in features
+        _SHOWCASE_IMAGE_ROW
+        .replace("__REVERSE__", " showcase-row--reverse" if (i + offset) % 2 == 1 else "")
+        .replace("__LABEL__", label)
+        .replace("__BLURB__", blurb)
+        .replace("__IMAGE__", image)
+        .replace("__ALT__", alt)
+        .replace("__W__", str(width))
+        .replace("__H__", str(height))
+        for i, (label, blurb, image, alt, width, height) in enumerate(rows)
+    )
+
+
+# Each row is a command, its blurb, the color of the embed, the title of the embed,
+# a list of fields (name, value, inline), and a footer.
+SHOWCASE_ROWS: list[tuple[str, str, str, str, list[tuple[str, str, bool]], str]] = [
+    (
+        "Stats",
+        "See your whole alliance at a glance: current strength, who's active, and how last "
+        "week's growth looks, right in Discord.",
+        "#5865F2",
+        "SmokingCabbages [CDXX] &mdash; Server 1081",
+        [
+            ("Current Members", "412", True),
+            ("Active", "58", True),
+            ("Inactive", "2", True),
+            ("All-Time Tracked", "72", True),
+            ("Last synced", "2 hours ago", True),
+            ("Latest week (W37)", "Power +4.2% &middot; Resources +1.8M", False),
+        ],
+        "Use the dropdown below to view a leaderboard.",
+    ),
+    (
+        "Player Stats",
+        "Look up any member by name to see their status, power, and week-over-week growth, "
+        "all in one place.",
+        "#cda454",
+        "📜 Sokka",
+        [
+            ("Status", "🟢 Active", True),
+            ("Discord", "✅ Yes", True),
+            ("Total Power", "58.62M", True),
+            ("Weekly Growth", "+3.4%", True),
+        ],
+        "Week 37 &middot; 2026 &middot; Week 36 of 37 tracked &middot; vs. previous recorded week",
+    ),
+    (
+        "Events",
+        "See what's live right now and what's coming in the next 7 days, "
+        "more time window than what the game allows.",
+        "#5865F2",
+        "📅 SmokingCabbages &mdash; Events &mdash; Server 1081",
+        [
+            ("🟢 Active Now", "Murong's Grand Melee &mdash; ends in 23 hours", False),
+            ("🔜 Upcoming (next 7 days)", "Temple War (TW) &mdash; starts in 3 days", False),
+        ],
+        "Schedule data is community-sourced and may not be 100% accurate.",
+    ),
+]
+
+_SHOWCASE_FIELD = """                <div class="discord-mock__field discord-mock__field--__STYLE__">
+                  <div class="discord-mock__field-name">__NAME__</div>
+                  <div class="discord-mock__field-value">__VALUE__</div>
+                </div>
+"""
+
+_SHOWCASE_ROW = """    <div class="showcase-row reveal__REVERSE__">
+      <div class="showcase-text">
+        <div class="showcase-command">__COMMAND__</div>
+        <p class="showcase-blurb">__BLURB__</p>
+      </div>
+      <div class="showcase-mock">
+        <div class="discord-mock">
+          <div class="discord-mock__message">
+            <div class="discord-mock__avatar"></div>
+            <div class="discord-mock__message-body">
+              <span class="discord-mock__username">You</span>
+              <span class="discord-mock__command-chip">__COMMAND__</span>
+            </div>
+          </div>
+          <div class="discord-mock__message discord-mock__reply">
+            <div class="discord-mock__avatar discord-mock__avatar--bot"></div>
+            <div class="discord-mock__message-body">
+              <span class="discord-mock__username discord-mock__username--bot">Wan Shi Tong</span>
+              <span class="discord-mock__bot-tag">APP</span>
+              <div class="discord-mock__embed" style="border-left-color: __COLOR__;">
+                <div class="discord-mock__embed-title">__TITLE__</div>
+                <div class="discord-mock__embed-fields">
+__FIELDS__
+                </div>
+                <div class="discord-mock__embed-footer">__FOOTER__</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+"""
+
+
+def _showcase_fields(fields: list[tuple[str, str, bool]]) -> str:
+    return "".join(
+        _SHOWCASE_FIELD
+        .replace("__STYLE__", "inline" if inline else "block")
+        .replace("__NAME__", name)
+        .replace("__VALUE__", value)
+        for name, value, inline in fields
+    )
+
+
+def _showcase_rows(rows: list[tuple[str, str, str, str, list[tuple[str, str, bool]], str]], offset: int = 0) -> str:
+    return "".join(
+        _SHOWCASE_ROW
+        .replace("__REVERSE__", " showcase-row--reverse" if (i + offset) % 2 == 1 else "")
+        .replace("__COMMAND__", command)
+        .replace("__BLURB__", blurb)
+        .replace("__COLOR__", color)
+        .replace("__TITLE__", title)
+        .replace("__FIELDS__", _showcase_fields(fields))
+        .replace("__FOOTER__", footer)
+        for i, (command, blurb, color, title, fields, footer) in enumerate(rows)
+    )
+
+
+# The event guide row: same card shape as the reminder message (see views/reminder_actions.py),
+# but green, with no role ping or buttons, and shown ephemerally.
+GUIDE_SHOWCASE_BLURB = (
+    "Look up any event with /eventinfo, or tap Event Guide on a reminder, for its full tasks, "
+    "rewards, and tips."
+)
+
+_SHOWCASE_GUIDE_ROW = """    <div class="showcase-row reveal__REVERSE__">
+      <div class="showcase-text">
+        <div class="showcase-command">Event Guide</div>
+        <p class="showcase-blurb">__BLURB__</p>
+      </div>
+      <div class="showcase-mock">
+        <div class="discord-mock">
+          <div class="discord-mock__message">
+            <div class="discord-mock__avatar discord-mock__avatar--bot"></div>
+            <div class="discord-mock__message-body">
+              <span class="discord-mock__username discord-mock__username--bot">Wan Shi Tong</span>
+              <span class="discord-mock__bot-tag">APP</span>
+              <div class="discord-mock__card" style="border-left-color: #1f8b4c;">
+                <div class="discord-mock__card-body">
+                  <div class="discord-mock__card-text">
+                    <div class="discord-mock__card-title">Way to Harmony &mdash; General Guide</div>
+                    <div class="discord-mock__card-section">
+                      <div class="discord-mock__field-value">
+                        🌄 Each day's goals are only available for <strong>24 hours</strong>, so don't miss them!<br>
+                        🌄 Spend your Coins of Harmony in the shop at the top of the events panel.<br>
+                        &boxur; Prioritise Legendary Spirit Shards and Badges.<br>
+                        &boxur; Token event shops are the cheapest place to get hero talent reset items.<br>
+                        &boxur; Any leftover tokens are saved and can be used next time.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="discord-mock__card-thumb"><img src="/static/img/events.png" alt="" width="44" height="44" loading="lazy" decoding="async"></div>
+                </div>
+                <div class="discord-mock__separator"></div>
+                <div class="discord-mock__embed-footer">Event data is community-sourced and may not be 100% accurate.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+"""
+
+
+def _showcase_guide_row(index: int = 0) -> str:
+    return (
+        _SHOWCASE_GUIDE_ROW
+        .replace("__REVERSE__", " showcase-row--reverse" if index % 2 == 1 else "")
+        .replace("__BLURB__", GUIDE_SHOWCASE_BLURB)
+    )
+
+
+# The event reminders row is a special case, since it has 
+# a more complex mockup than the other rows.
+REMINDER_SHOWCASE_BLURB = (
+    "When new events start or current ones are about to end, everyone with the reminder role gets one "
+    "combined ping, with buttons to pull up full event info or a guide, so your alliance never misses "
+    "an event again."
+)
+
+# The bot's reminder message (role ping + Components V2 card); shared by the showcase row
+# and the hero collage.
+_REMINDER_MESSAGE = """          
+          <div class="discord-mock__message">
+            <div class="discord-mock__avatar discord-mock__avatar--bot"></div>
+            <div class="discord-mock__message-body">
+              <span class="discord-mock__username discord-mock__username--bot">Wan Shi Tong</span>
+              <span class="discord-mock__bot-tag">APP</span>
+              <div class="discord-mock__mention">@Event Reminders</div>
+              <div class="discord-mock__card">
+                <div class="discord-mock__card-body">
+                  <div class="discord-mock__card-text">
+                    <div class="discord-mock__card-title">Event Reminders</div>
+                    <div class="discord-mock__card-section">
+                      <div class="discord-mock__field-name">📅 New Events Started</div>
+                      <div class="discord-mock__field-value">Temple War / TW &mdash; ends in 21 hours</div>
+                    </div>
+                    <div class="discord-mock__card-section">
+                      <div class="discord-mock__field-name">⏳ Ending Soon</div>
+                      <div class="discord-mock__field-value">Furious UnaVaatu &mdash; ends in 21 hours<br>Journey of Us &mdash; ends in 21 hours<br>Supply Quest &mdash; ends in 21 hours</div>
+                    </div>
+                  </div>
+                  <div class="discord-mock__card-thumb"><img src="/static/img/events.png" alt="" width="44" height="44" loading="lazy" decoding="async"></div>
+                </div>
+                <div class="discord-mock__separator"></div>
+                <div class="discord-mock__buttons">
+                  <span class="discord-mock__button discord-mock__button--primary">📖 Event Info</span>
+                  <span class="discord-mock__button discord-mock__button--secondary">🧭 Event Guide</span>
+                </div>
+              </div>
+            </div>
+          </div>"""
+
+_SHOWCASE_REMINDER_ROW = """    <div class="showcase-row reveal__REVERSE__">
+      <div class="showcase-text">
+        <div class="showcase-command">Event Reminders</div>
+        <p class="showcase-blurb">__BLURB__</p>
+      </div>
+      <div class="showcase-mock">
+        <div class="discord-mock">
+__REMINDER_MESSAGE__
+        </div>
+      </div>
+    </div>
+"""
+
+
+def _showcase_reminder_row(index: int = 0) -> str:
+    return (
+        _SHOWCASE_REMINDER_ROW
+        .replace("__REVERSE__", " showcase-row--reverse" if index % 2 == 1 else "")
+        .replace("__BLURB__", REMINDER_SHOWCASE_BLURB)
+        .replace("__REMINDER_MESSAGE__", _REMINDER_MESSAGE)
     )
 
 
 _HOME_BODY = """  <div class="hero">
     <div>
-      <span class="hero-pill">FREE COMPANION BOT FOR DISCORD</span>
-      <h1>Track your alliance.<br>Never miss an event.</h1>
+      <span class="hero-pill">ARC COMPANION BOT FOR DISCORD</span>
+      <h1>Track your alliance.<br><span class="shimmer">Never miss an event.</span></h1>
       <p class="lede">
         Order of Wan Shi Tong is a fan-made desktop tool and Discord bot built for <em>Avatar: Realms
         Collide</em> alliances. The desktop tool tracks and graphs your alliance's stats, handles MGM
-        registration and planning, and logs invasions and member management. The Discord bot brings
+        planning, and logs invasions and member management. The Discord bot brings
         leaderboards, player profiles, and event reminders straight into your server.
       </p>
       <div class="hero-actions">
@@ -112,40 +414,59 @@ _HOME_BODY = """  <div class="hero">
       </div>
     </div>
     <div class="hero-art">
-      <div class="hero-art-panel">
-        <img src="/static/img/emblem.png" alt="Order of Wan Shi Tong emblem">
+      <div class="hero-collage">
+        <img class="hc-mark" src="/static/img/emblem.webp" alt="" aria-hidden="true" width="512" height="512" decoding="async">
+        <div class="hc-item hc-item--mgm" style="--d:0.25s;--fd:7s">
+          <div class="hc-tilt showcase-image" style="--rx:4deg;--ry:12deg;--rz:-5deg;--depth:6">
+            <img src="/static/img/desktop_mgm.webp" width="1000" height="610" decoding="async" alt="MGM Planner map board in the desktop app">
+          </div>
+        </div>
+        <div class="hc-item hc-item--player" style="--d:0.4s;--fd:8s">
+          <div class="hc-tilt showcase-image" style="--rx:3deg;--ry:-14deg;--rz:4deg;--depth:10">
+            <img src="/static/img/desktop_player.webp" width="1000" height="522" decoding="async" alt="Player Chronicle profile in the desktop app">
+          </div>
+        </div>
+        <div class="hc-item hc-item--growth" style="--d:0.55s;--fd:6.5s">
+          <div class="hc-tilt showcase-image" style="--rx:-2deg;--ry:-10deg;--rz:-2deg;--depth:14">
+            <img src="/static/img/desktop_growth.webp" width="1000" height="613" decoding="async" alt="Growth Chronicle charts in the desktop app">
+          </div>
+        </div>
+        <div class="hc-item hc-item--discord" style="--d:0.7s;--fd:7.5s">
+          <div class="hc-tilt discord-mock" style="--rx:2deg;--ry:6deg;--rz:-3deg;--depth:20">
+__REMINDER_MESSAGE__
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <section id="features">
-    <div class="section-eyebrow">FEATURES</div>
-    <div class="section-title">Everything your alliance needs</div>
+    <div class="section-eyebrow reveal">FEATURES</div>
+    <div class="section-title reveal">Everything your alliance needs</div>
 
     <div class="subsection">
-      <div class="subsection-title">DESKTOP TOOL</div>
-      <div class="grid">
-__TOOL_FEATURE_TILES__
-      </div>
+      <div class="subsection-title reveal">DESKTOP TOOL</div>
+__DESKTOP_ROWS__
     </div>
 
     <div class="subsection">
-      <div class="subsection-title">DISCORD BOT</div>
-      <div class="grid">
-__BOT_FEATURE_TILES__
-      </div>
+      <div class="subsection-title reveal">DISCORD BOT</div>
+__BOT_ROWS__
     </div>
+
+    <p class="showcase-more reveal">...and many more!</p>
   </section>
 
   <section id="support">
-    <div class="section-eyebrow">SUPPORT</div>
-    <div class="section-title">Getting set up</div>
-    <div class="cta">
+    <div class="section-eyebrow reveal">SUPPORT</div>
+    <div class="section-title reveal">Getting set up</div>
+    <div class="cta reveal">
       <div class="name">Want it in your alliance?</div>
       <div class="desc">
-        Click <strong>Add to Discord</strong> above to invite the bot to your server, then run <code>/sync</code>
+        Click <strong>Add to Discord</strong> to invite the bot to your server, then run <code>/sync</code>
         with an alliance export to get started.
       </div>
+      <a class="btn btn-primary cta-btn" href="__INVITE_URL__">Add to Discord</a>
     </div>
   </section>
 """
@@ -154,9 +475,15 @@ __BOT_FEATURE_TILES__
 def render_home() -> str:
     body = (
         _HOME_BODY
-        .replace("__BOT_FEATURE_TILES__", _feature_tiles(BOT_FEATURES))
-        .replace("__TOOL_FEATURE_TILES__", _feature_tiles(TOOL_FEATURES))
+        .replace("__DESKTOP_ROWS__", _showcase_image_rows(DESKTOP_SHOWCASE_ROWS))
+        .replace(
+            "__BOT_ROWS__",
+            _showcase_rows(SHOWCASE_ROWS, offset=len(DESKTOP_SHOWCASE_ROWS))
+            + _showcase_reminder_row(index=len(DESKTOP_SHOWCASE_ROWS) + len(SHOWCASE_ROWS))
+            + _showcase_guide_row(index=len(DESKTOP_SHOWCASE_ROWS) + len(SHOWCASE_ROWS) + 1),
+        )
         .replace("__INVITE_URL__", DISCORD_INVITE_URL)
+        .replace("__REMINDER_MESSAGE__", _REMINDER_MESSAGE)
     )
     return _shell(
         title="Order of Wan Shi Tong",
