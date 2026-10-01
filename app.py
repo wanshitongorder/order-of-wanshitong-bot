@@ -9,10 +9,12 @@ from discord import app_commands
 from discord.ext import commands
 
 import database
+from views.iroh_view import build_iroh_reply
+from views.bender_view import BenderQuizView
 from onboarding import build_command_help, build_help_sections, build_welcome_embed, command_names, welcome_channel
 from views.help_view import HelpView
 from database import DuplicateSyncError
-from parser import parse_owstcanonical, OwstcanonicalParseError
+from utils.parser import parse_owstcanonical, OwstcanonicalParseError
 from views.stats_view import StatsView
 from views.player_stats_view import PlayerStatsView
 from views.event_view import EventView, build_event_embed
@@ -194,6 +196,29 @@ async def ping(interaction: discord.Interaction):
     """Slash command that replies with Pong! and latency."""
     latency = round(bot.latency * 1000)
     await interaction.response.send_message(f'Pong! 🏓 (`{latency}ms`)')
+
+
+@bot.tree.command(name="iroh", description="Ask Uncle Iroh a question and receive his wisdom (and a little tea).")
+@app_commands.describe(question="What do you seek guidance on?")
+async def iroh(interaction: discord.Interaction, question: app_commands.Range[str, 1, 200]):
+    """Public, 8-ball style fun command."""
+    await interaction.response.defer()  # fetching the GIF can take longer than the 3 s response deadline
+    embed, file, content = await build_iroh_reply(question)
+    kwargs = {"embed": embed}
+    if file is not None:
+        kwargs["file"] = file
+    await interaction.followup.send(**kwargs)
+    if content:
+        # Message text always renders above embeds, so a GIF page link goes in its own message below.
+        await interaction.followup.send(content)
+
+
+@bot.tree.command(name="benderquiz", description="Take a short quiz to find out what kind of bender you are.")
+async def benderquiz(interaction: discord.Interaction):
+    """Public, quiz-style fun command; only the person who ran it can answer."""
+    view = BenderQuizView(interaction.user)
+    await interaction.response.send_message(embed=view.question_embed(), view=view)
+    view.message = await interaction.original_response()
 
 
 @bot.tree.command(name="stats", description="View alliance stats: power/resource leaderboards, invasion damage, and more.")

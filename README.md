@@ -29,6 +29,8 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | Command | Description | Role Permission |
 | :--- | :--- | :--- |
 | `/ping` | Check the bot's gateway latency. | **Public** |
+| `/iroh <question>` | Ask Uncle Iroh a question, 8-ball style; he answers with a GIF. | **Public** |
+| `/benderquiz` | Take a six-question quiz to find out whether you're a Waterbender, Earthbender, Firebender or Airbender. | **Public** |
 | `/help [command]` | Show the available commands in a menu (admins also see the admin commands and first-time setup steps), or give a command name for detailed help on it. | **Public** |
 | `/stats` | View interactive leaderboards and alliance metrics. | **Public** (or a role chosen in `/rolesettings`) |
 | `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or a role chosen in `/rolesettings`) |

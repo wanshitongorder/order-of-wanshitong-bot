@@ -12,7 +12,7 @@ from typing import Iterable, Optional
 
 import aiosqlite
 
-from parser import ParsedArchive
+from utils.parser import ParsedArchive
 
 DB_PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(__file__), "alliance.db"))
 
