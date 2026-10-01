@@ -1,13 +1,16 @@
 """
 Public pages for the web API's subdomain (web/webapi.py handles `/api/*`; this handles
-`/`, `/privacy`, and `/terms`).
+`/`, `/privacy`, and `/terms`; web/guide.py handles `/guide`).
 """
 from __future__ import annotations
 
 import os
+from html import escape
 
 # Falls back to "#" if unset, so a missing env var doesn't crash rendering
 DISCORD_INVITE_URL = os.getenv("DISCORD_INVITE_URL", "#")
+# Desktop app download link. Unset -> download buttons render as a disabled "coming soon" placeholder.
+DESKTOP_APP_URL = os.getenv("DESKTOP_APP_URL", "")
 # Where images are served from. Defaults to this server; set ASSET_BASE_URL to a CDN prefix
 # that mirrors web/static/img (no trailing slash) to offload them.
 ASSET_BASE_URL = os.getenv("ASSET_BASE_URL", "/static/img").rstrip("/")
@@ -24,8 +27,8 @@ _NAV = """  <header class="nav">
     </button>
     <nav class="nav-links" id="nav-menu">
       <a href="/#features" class="nav-link" style="--i:0">FEATURES</a>
-      <span class="nav-link disabled" style="--i:1">GUIDE <span class="nav-tag">SOON</span></span>
-      <a href="/#support" class="nav-link" style="--i:2">SUPPORT</a>
+      <a href="/guide" class="nav-link" style="--i:2">GUIDE</a>
+      <a href="/#support" class="nav-link" style="--i:3">SUPPORT</a>
     </nav>
   </header>
 """
@@ -74,6 +77,13 @@ _EMBERS = '  <div class="embers" aria-hidden="true">' + "".join(
     f'<span class="ember" style="--x:{x}%;--delay:-{d}s;--dur:{dur}s;--size:{size}px"></span>'
     for x, d, dur, size in _EMBER_SPECS
 ) + "</div>"
+
+
+def download_button(style: str, label: str) -> str:
+    """The desktop-app download button: a real link once DESKTOP_APP_URL is set, otherwise a disabled placeholder."""
+    if DESKTOP_APP_URL:
+        return f'<a class="btn {style}" href="{escape(DESKTOP_APP_URL, quote=True)}">{label}</a>'
+    return f'<span class="btn {style} btn-disabled" aria-disabled="true">{label} <span class="btn-tag">SOON</span></span>'
 
 
 def _shell(title: str, description: str, body: str) -> str:
@@ -169,11 +179,12 @@ def _showcase_image_rows(rows: list[tuple[str, str, str, str, int, int]], offset
     )
 
 
-# Each row is a command, its blurb, the color of the embed, the title of the embed,
+# Each row is a title, the slash command the mock user types, its blurb, the color of the embed, the title of the embed,
 # a list of fields (name, value, inline), and a footer.
-SHOWCASE_ROWS: list[tuple[str, str, str, str, list[tuple[str, str, bool]], str]] = [
+SHOWCASE_ROWS: list[tuple[str, str, str, str, str, list[tuple[str, str, bool]], str]] = [
     (
         "Stats",
+        "/stats",
         "See your whole alliance at a glance: current strength, who's active, and how last "
         "week's growth looks, right in Discord.",
         "#5865F2",
@@ -190,6 +201,7 @@ SHOWCASE_ROWS: list[tuple[str, str, str, str, list[tuple[str, str, bool]], str]]
     ),
     (
         "Player Stats",
+        "/playerstats player:Sokka",
         "Look up any member by name to see their status, power, and week-over-week growth, "
         "all in one place.",
         "#cda454",
@@ -204,6 +216,7 @@ SHOWCASE_ROWS: list[tuple[str, str, str, str, list[tuple[str, str, bool]], str]]
     ),
     (
         "Events",
+        "/events",
         "See what's live right now and what's coming in the next 7 days, "
         "more time window than what the game allows.",
         "#5865F2",
@@ -224,7 +237,7 @@ _SHOWCASE_FIELD = """                <div class="discord-mock__field discord-moc
 
 _SHOWCASE_ROW = """    <div class="showcase-row reveal__REVERSE__">
       <div class="showcase-text">
-        <div class="showcase-command">__COMMAND__</div>
+        <div class="showcase-command">__LABEL__</div>
         <p class="showcase-blurb">__BLURB__</p>
       </div>
       <div class="showcase-mock">
@@ -232,7 +245,7 @@ _SHOWCASE_ROW = """    <div class="showcase-row reveal__REVERSE__">
           <div class="discord-mock__message">
             <div class="discord-mock__avatar"></div>
             <div class="discord-mock__message-body">
-              <span class="discord-mock__username">You</span>
+              <span class="discord-mock__username">__USER__</span>
               <span class="discord-mock__command-chip">__COMMAND__</span>
             </div>
           </div>
@@ -266,17 +279,23 @@ def _showcase_fields(fields: list[tuple[str, str, bool]]) -> str:
     )
 
 
-def _showcase_rows(rows: list[tuple[str, str, str, str, list[tuple[str, str, bool]], str]], offset: int = 0) -> str:
+# Who runs the command in each mockup, by row label.
+SHOWCASE_USERS = {"Stats": "Aang", "Player Stats": "Katara", "Events": "Toph"}
+
+
+def _showcase_rows(rows: list[tuple[str, str, str, str, str, list[tuple[str, str, bool]], str]], offset: int = 0) -> str:
     return "".join(
         _SHOWCASE_ROW
         .replace("__REVERSE__", " showcase-row--reverse" if (i + offset) % 2 == 1 else "")
+        .replace("__LABEL__", label)
+        .replace("__USER__", SHOWCASE_USERS.get(label, "Aang"))
         .replace("__COMMAND__", command)
         .replace("__BLURB__", blurb)
         .replace("__COLOR__", color)
         .replace("__TITLE__", title)
         .replace("__FIELDS__", _showcase_fields(fields))
         .replace("__FOOTER__", footer)
-        for i, (command, blurb, color, title, fields, footer) in enumerate(rows)
+        for i, (label, command, blurb, color, title, fields, footer) in enumerate(rows)
     )
 
 
@@ -315,7 +334,6 @@ _SHOWCASE_GUIDE_ROW = """    <div class="showcase-row reveal__REVERSE__">
                   </div>
                   <div class="discord-mock__card-thumb"><img src="/static/img/events.png" alt="" width="44" height="44" loading="lazy" decoding="async"></div>
                 </div>
-                <div class="discord-mock__separator"></div>
                 <div class="discord-mock__embed-footer">Event data is community-sourced and may not be 100% accurate.</div>
               </div>
             </div>
@@ -400,7 +418,7 @@ def _showcase_reminder_row(index: int = 0) -> str:
 
 _HOME_BODY = """  <div class="hero">
     <div>
-      <span class="hero-pill">ARC COMPANION BOT FOR DISCORD</span>
+      <span class="hero-pill">ARC COMPANION FOR ALLIANCE MANAGEMENT</span>
       <h1>Track your alliance.<br><span class="shimmer">Never miss an event.</span></h1>
       <p class="lede">
         Order of Wan Shi Tong is a fan-made desktop tool and Discord bot built for <em>Avatar: Realms
@@ -409,8 +427,8 @@ _HOME_BODY = """  <div class="hero">
         leaderboards, player profiles, and event reminders straight into your server.
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="__INVITE_URL__">Add to Discord</a>
-        <a class="btn btn-secondary" href="#features">See features</a>
+        <a class="btn btn-primary" href="__INVITE_URL__">Add Bot to Discord</a>
+        __DOWNLOAD_BUTTON__
       </div>
     </div>
     <div class="hero-art">
@@ -454,6 +472,75 @@ __DESKTOP_ROWS__
 __BOT_ROWS__
     </div>
 
+    <div class="subsection" id="fun">
+      <div class="showcase-text fun-text reveal">
+        <div class="showcase-command">Fun Stuffs</div>
+        <p class="showcase-blurb">
+          Between invasions, ask Uncle Iroh for guidance or find out which kind of bender you are.
+          Both come with some random avatar GIFs!
+        </p>
+      </div>
+      <div class="fun-collage">
+        <div class="fun-item fun-item--iroh reveal" style="--i:0">
+          <div class="discord-mock">
+            <div class="discord-mock__message">
+              <div class="discord-mock__avatar"></div>
+              <div class="discord-mock__message-body">
+                <span class="discord-mock__username">Zuko</span>
+                <span class="discord-mock__command-chip">/iroh <span class="cmd-arg">question: Should I drink more tea?</span></span>
+              </div>
+            </div>
+            <div class="discord-mock__message discord-mock__reply">
+              <div class="discord-mock__avatar discord-mock__avatar--bot"></div>
+              <div class="discord-mock__message-body">
+                <span class="discord-mock__username discord-mock__username--bot">Wan Shi Tong</span>
+                <span class="discord-mock__bot-tag">APP</span>
+                <div class="discord-mock__embed" style="border-left-color: #2ecc71;">
+                  <div class="discord-mock__embed-title">🍵 Uncle Iroh says...</div>
+                  <div class="discord-mock__field-name">You asked</div>
+                  <div class="discord-mock__field-value">Should I drink more tea?</div>
+                  <div class="discord-mock__field-name fun-gap">Iroh's answer</div>
+                  <div class="discord-mock__field-value">Yes. Sometimes life needs fewer questions and more tea.</div>
+                  <div class="discord-mock__gif discord-mock__gif--tea" role="img" aria-label="An Uncle Iroh GIF appears here"><span>🍵</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fun-item fun-item--bender reveal" style="--i:1">
+          <div class="discord-mock">
+            <div class="discord-mock__message">
+              <div class="discord-mock__avatar"></div>
+              <div class="discord-mock__message-body">
+                <span class="discord-mock__username">Sokka</span>
+                <span class="discord-mock__command-chip">/benderquiz</span>
+              </div>
+            </div>
+            <div class="discord-mock__message discord-mock__reply">
+              <div class="discord-mock__avatar discord-mock__avatar--bot"></div>
+              <div class="discord-mock__message-body">
+                <span class="discord-mock__username discord-mock__username--bot">Wan Shi Tong</span>
+                <span class="discord-mock__bot-tag">APP</span>
+                <div class="discord-mock__embed" style="border-left-color: #e74c3c;">
+                  <div class="discord-mock__embed-title">🔥 Sokka, you are a Firebender!</div>
+                  <div class="discord-mock__field-value">Driven and bold. You bring the energy, the ambition and the first charge into every invasion.</div>
+                  <div class="discord-mock__field-name fun-gap">Your answers</div>
+                  <div class="discord-mock__field-value fun-bars">
+                    💧 Waterbender: ▰▰▱▱▱▱▱▱<br>
+                    🪨 Earthbender: ▰▱▱▱▱▱▱▱<br>
+                    🔥 Firebender: ▰▰▰▰▱▱▱▱<br>
+                    💨 Airbender: ▰▱▱▱▱▱▱▱
+                  </div>
+                  <div class="discord-mock__gif discord-mock__gif--fire" role="img" aria-label="A bending GIF appears here"><span>🔥</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <p class="showcase-more reveal">...and many more!</p>
   </section>
 
@@ -461,12 +548,16 @@ __BOT_ROWS__
     <div class="section-eyebrow reveal">SUPPORT</div>
     <div class="section-title reveal">Getting set up</div>
     <div class="cta reveal">
-      <div class="name">Want it in your alliance?</div>
+      <div class="name">Ready to set up your alliance?</div>
       <div class="desc">
-        Click <strong>Add to Discord</strong> to invite the bot to your server, then run <code>/sync</code>
-        with an alliance export to get started.
+        Create a sync file in the desktop app, add the bot to your server, then upload it with
+        <code>/sync</code>. The guide covers every step.
       </div>
-      <a class="btn btn-primary cta-btn" href="__INVITE_URL__">Add to Discord</a>
+      <div class="cta-actions">
+        __CTA_DOWNLOAD_BUTTON__
+        <a class="btn btn-primary" href="__INVITE_URL__">Add to Discord</a>
+        <a class="btn btn-secondary" href="/guide">Read the guide</a>
+      </div>
     </div>
   </section>
 """
@@ -483,6 +574,8 @@ def render_home() -> str:
             + _showcase_guide_row(index=len(DESKTOP_SHOWCASE_ROWS) + len(SHOWCASE_ROWS) + 1),
         )
         .replace("__INVITE_URL__", DISCORD_INVITE_URL)
+        .replace("__DOWNLOAD_BUTTON__", download_button("btn-secondary", "Download Desktop App"))
+        .replace("__CTA_DOWNLOAD_BUTTON__", download_button("btn-secondary", "Download Desktop App"))
         .replace("__REMINDER_MESSAGE__", _REMINDER_MESSAGE)
     )
     return _shell(
