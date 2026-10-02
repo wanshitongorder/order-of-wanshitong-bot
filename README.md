@@ -19,7 +19,8 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 * **Event Schedule (`/events`):** See which events are running on your alliance's in-game server right now, what starts in the next 7 days, and the Cross-World Pool (plus Chronicle of Harmony progress during a server's first 67 days). Includes a button to jump straight into the details of an active event.
 * **Event Guide (`/eventinfo`):** Look up any event by name (with autocomplete) for its full tasks, rewards, and tips.
 * **Event Reminders (`/setupeventpanel`, `/eventreminders`):** Get one combined, role-pinged post in a channel of your choice whenever new events start (usually at the daily reset), for only the events your alliance cares about.
-* **Security & Permission Controls:** Administrator-gated commands (`/sync`, `/setupsyncpanel`, `/setupeventpanel`, `/eventreminders`, `/setserver`) with ephemeral (hidden) responses to prevent unauthorized usage and ensure channel safety.
+* **Gatherer & Airship Timers (`/gathertimer`):** Set manual timers for your food, wood, stone and gold gatherers (manually entered) and for your two airship slots (by rarity). Get a DM, or a ping in the channel, for each timer.
+* **Security & Permission Controls:** Administrator-gated commands (`/sync`, `/setupsyncpanel`, `/setupeventpanel`, `/eventreminders`, `/setserver`) use hidden responses to prevent unauthorized personel to view admin-only command history.
 * **Multi-Server Isolation:** Scoped database architecture ensuring multiple alliance servers can use the same bot instance without cross-contaminating other alliances' data!
 
 ---
@@ -29,16 +30,19 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | Command | Description | Role Permission |
 | :--- | :--- | :--- |
 | `/ping` | Check the bot's gateway latency. | **Public** |
+| `/iroh <question>` | Ask Uncle Iroh a question, 8-ball style; he answers with a GIF. | **Public** |
+| `/benderquiz` | Take a six-question quiz to find out whether you're a Waterbender, Earthbender, Firebender or Airbender. | **Public** |
 | `/help [command]` | Show the available commands in a menu (admins also see the admin commands and first-time setup steps), or give a command name for detailed help on it. | **Public** |
 | `/stats` | View interactive leaderboards and alliance metrics. | **Public** (or a role chosen in `/rolesettings`) |
 | `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or a role chosen in `/rolesettings`) |
 | `/events` | View the events running now and coming up in the next 7 days for your alliance's server. Requires `/setserver`. | **Public** |
 | `/eventinfo <event>` | Look up full details (tasks, rewards, tips) for a specific event. | **Public** |
+| `/gathertimer [resource] [hours] [minutes] [seconds] [rarity]` | Set manual food, wood, stone and gold gatherer timers and timers for your two airship slots (3h-4.5h by slot rarity); get a DM or channel ping when each is done. Without options it opens a panel; with a resource it starts that timer directly (no time/rarity reuses the last one). | **Public** |
 | `/sync [file]` | Manually upload a `.owstcanonical` export file to store a new snapshot. | **Administrator** |
 | `/linkplayer <player> <member>` | Link an in-game player to a Discord member (a member can have several, e.g. alts). | **Administrator** |
 | `/unlinkplayer <player>` | Remove a player's Discord link. | **Administrator** |
 | `/playerlinks [show] [member]` | List current members and who they're linked to (all, linked only, or not linked yet), so you can see who still needs `/linkplayer`. | **Administrator** |
-| `/setserver <number>` | Set the in-game server/state number (1001–1104) your alliance plays on. Needed for `/events` and event reminders, since it isn't in sync exports. | **Administrator** |
+| `/setserver <number>` | Set the in-game server/state number your alliance plays on. Needed for `/events` and event reminders, since it isn't in sync exports. | **Administrator** |
 | `/setupsyncpanel [channel]` | Registers a channel as an automated sync listener with an embedded info panel. | **Administrator** |
 | `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |

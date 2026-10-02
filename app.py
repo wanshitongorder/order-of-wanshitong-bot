@@ -1,5 +1,6 @@
 import os
 import logging
+import datetime
 
 from dotenv import load_dotenv
 load_dotenv(os.getenv("ENV_FILE", ".env"))
@@ -9,22 +10,29 @@ from discord import app_commands
 from discord.ext import commands
 
 import database
+from views.iroh_view import build_iroh_reply
+from views.bender_view import BenderQuizView
 from onboarding import build_command_help, build_help_sections, build_welcome_embed, command_names, welcome_channel
 from views.help_view import HelpView
 from database import DuplicateSyncError
-from parser import parse_owstcanonical, OwstcanonicalParseError
+from utils.parser import parse_owstcanonical, OwstcanonicalParseError
 from views.stats_view import StatsView
 from views.player_stats_view import PlayerStatsView
 from views.event_view import EventView, build_event_embed
 from views.event_info_view import EventInfoView, event_autocomplete
 from views.reminder_actions import ReminderActionsView
 from events.reminders import start_reminder_loop, send_test_reminders
+from events.data import INITIAL_SERVERS, SERVERS, add_server, min_server, max_server
+from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
+from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.settings_view import SettingsView, can_view, deny
 from web.webapi import start_web_api
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
+# The one guild whose administrators may run /addserver (the bot owner's own server). Unset -> the command isn't registered.
+ADMIN_GUILD_ID = os.getenv("ADMIN_GUILD_ID")
 if not TOKEN:
     raise RuntimeError("DISCORD_TOKEN not set in environment/.env — refusing to start.")
 
@@ -41,6 +49,7 @@ MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap uploads at 15MB to avoid Discord
 class AllianceBot(commands.Bot):
     async def setup_hook(self) -> None:
         await database.init_db()
+        SERVERS.update(await database.get_server_releases())  # the server list lives in the database
         # All data is guild-scoped, so no command should run in DMs (guild_id would be None).
         for command in self.tree.get_commands():
             command.guild_only = True
@@ -49,8 +58,13 @@ class AllianceBot(commands.Bot):
         else:
             synced = await self.tree.sync()
             logger.info(f"Synced {len(synced)} slash command(s).")
+            if ADMIN_GUILD_ID:
+                synced = await self.tree.sync(guild=discord.Object(id=int(ADMIN_GUILD_ID)))
+                logger.info(f"Synced {len(synced)} command(s) to the admin guild.")
         self.add_view(ReminderActionsView())
+        self.add_dynamic_items(*PANEL_BUTTONS)
         start_reminder_loop(self)
+        start_gather_loop(self)
         start_web_api(self)
 
 
@@ -194,6 +208,59 @@ async def ping(interaction: discord.Interaction):
     """Slash command that replies with Pong! and latency."""
     latency = round(bot.latency * 1000)
     await interaction.response.send_message(f'Pong! 🏓 (`{latency}ms`)')
+
+
+@bot.tree.command(name="iroh", description="Ask Uncle Iroh a question and receive his wisdom (and a little tea).")
+@app_commands.describe(question="What do you seek guidance on?")
+async def iroh(interaction: discord.Interaction, question: app_commands.Range[str, 1, 200]):
+    """Public, 8-ball style fun command."""
+    await interaction.response.defer()  # fetching the GIF can take longer than the 3 s response deadline
+    embed, file, content = await build_iroh_reply(question)
+    kwargs = {"embed": embed}
+    if file is not None:
+        kwargs["file"] = file
+    await interaction.followup.send(**kwargs)
+    if content:
+        # Message text always renders above embeds, so a GIF page link goes in its own message below.
+        await interaction.followup.send(content)
+
+
+@bot.tree.command(name="benderquiz", description="Take a short quiz to find out what kind of bender you are.")
+async def benderquiz(interaction: discord.Interaction):
+    """Public, quiz-style fun command; only the person who ran it can answer."""
+    view = BenderQuizView(interaction.user)
+    await interaction.response.send_message(embed=view.question_embed(), view=view)
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(name="gathertimer", description="Set gatherer and airship timers and get notified when they're done.")
+@app_commands.describe(
+    resource="Start this timer straight away instead of opening the panel (no time/rarity = reuse its last duration)",
+    rarity="Airship slots only: the slot's rarity, which sets the trip length",
+    hours="Hours for the timer",
+    minutes="Minutes for the timer",
+    seconds="Seconds for the timer",
+)
+@app_commands.choices(
+    resource=[app_commands.Choice(name=label, value=key) for key, (_, label) in GATHER_RESOURCES.items()],
+    rarity=[app_commands.Choice(name=f"{label}, {sec / 3600:g}h", value=key) for key, (_, label, sec) in RARITIES.items()],
+)
+async def gathertimer(
+    interaction: discord.Interaction,
+    resource: str | None = None,
+    hours: app_commands.Range[int, 0, 72] = 0,
+    minutes: app_commands.Range[int, 0, 59] = 0,
+    seconds: app_commands.Range[int, 0, 59] = 0,
+    rarity: str | None = None,
+):
+    """Without options: a public panel (so it isn't dismissed by accident), usable only by the player who opened it.
+    With a resource: starts that timer directly and replies privately."""
+    if resource is not None:
+        await start_timer_from_command(interaction, resource, hours, minutes, seconds, rarity)
+    elif hours or minutes or seconds or rarity:
+        await interaction.response.send_message("❌ Pick a `resource` to start a timer on.", ephemeral=True)
+    else:
+        await interaction.response.send_message(view=await GatherPanelView.create(interaction.guild_id, interaction.user))
 
 
 @bot.tree.command(name="stats", description="View alliance stats: power/resource leaderboards, invasion damage, and more.")
@@ -677,16 +744,86 @@ if DEV_GUILD_ID:
         await interaction.followup.send(await send_test_reminders(bot, interaction.guild_id, offset_hours), ephemeral=True)
 
 @bot.tree.command(name="setserver",description="Set the in-game server/state number this alliance plays on.")
-@app_commands.describe(number="The server/state number (1001-1104)")
+@app_commands.describe(number="The server/state number, e.g. 1081")
 @app_commands.default_permissions(administrator=True)
 @app_commands.checks.has_permissions(administrator=True)
-async def setserver(interaction: discord.Interaction, number: app_commands.Range[int, 1001, 1104]):
+async def setserver(interaction: discord.Interaction, number: int):
     """Officer/Admin-only command: records the alliance's game server number, since it's not present in .owstcanonical exports."""
+    if not min_server() <= number <= max_server():
+        await interaction.response.send_message(
+            f"❌ Server number must be between {min_server()} and {max_server()}.", ephemeral=True)
+        return
     await database.set_server_number(interaction.guild_id, number)
     await interaction.response.send_message(
         f"✅ Server number set to **{number}**.",
         ephemeral=True,
     )
+
+
+if ADMIN_GUILD_ID:
+    @bot.tree.command(
+        name="addserver",
+        description="Add a newly opened game server and its release date (bot owner's server only).",
+        guild=discord.Object(id=int(ADMIN_GUILD_ID)),
+    )
+    @app_commands.describe(number="The new server/state number, e.g. 1108", release_date="Release date, YYYY-MM-DD (UTC)")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def addserver(interaction: discord.Interaction, number: app_commands.Range[int, 1001, 99999], release_date: str):
+        """Registers a server so /setserver accepts it and /events uses its release date. Re-running it corrects a date."""
+        if interaction.guild_id != int(ADMIN_GUILD_ID):  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        try:
+            release = datetime.date.fromisoformat(release_date.strip()).isoformat()
+        except ValueError:
+            await interaction.response.send_message("❌ Release date must look like `2026-10-09`.", ephemeral=True)
+            return
+        previous = SERVERS.get(number)
+        await database.set_server_release(number, release)
+        add_server(number, release)
+        note = f" (was {previous})" if previous and previous != release else ""
+        await interaction.response.send_message(
+            f"✅ Server **{number}** released **{release}**{note}. Known servers now go up to **{max_server()}**.",
+            ephemeral=True,
+        )
+
+    @addserver.error
+    async def addserver_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/addserver`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /addserver", exc_info=error)
+
+    @bot.tree.command(
+        name="customservers",
+        description="List servers added with /addserver that aren't in INITIAL_SERVERS in events/data.py yet.",
+        guild=discord.Object(id=int(ADMIN_GUILD_ID)),
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def customservers(interaction: discord.Interaction):
+        """Reminder list: servers (or corrected dates) that exist only in the database, as lines ready to paste into data.py."""
+        if interaction.guild_id != int(ADMIN_GUILD_ID):
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        custom = {sid: date for sid, date in sorted(SERVERS.items()) if INITIAL_SERVERS.get(sid) != date}
+        if not custom:
+            await interaction.response.send_message("✅ Every server is already in `INITIAL_SERVERS`. Nothing to add.", ephemeral=True)
+            return
+        lines = [f'    {sid}: "{date}",' + (f"  # was {INITIAL_SERVERS[sid]}" if sid in INITIAL_SERVERS else "") for sid, date in custom.items()]
+        await interaction.response.send_message(
+            f"📋 **{len(custom)}** server(s) exist only in the database. Optionally paste into `INITIAL_SERVERS` in `events/data.py` "
+            "so a fresh database starts with them:\n```python\n" + "\n".join(lines) + "\n```",
+            ephemeral=True,
+        )
+
+    @customservers.error
+    async def customservers_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/customservers`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /customservers", exc_info=error)
 
 
 @bot.tree.command(name="rolesettings", description="Choose which roles can use /stats and /playerstats, and which role event reminders ping.")

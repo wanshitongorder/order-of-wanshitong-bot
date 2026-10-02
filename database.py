@@ -12,7 +12,8 @@ from typing import Iterable, Optional
 
 import aiosqlite
 
-from parser import ParsedArchive
+from events.data import INITIAL_SERVERS
+from utils.parser import ParsedArchive
 
 DB_PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(__file__), "alliance.db"))
 
@@ -67,6 +68,34 @@ CREATE TABLE IF NOT EXISTS player_followups (
     created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_player_followups_player ON player_followups (guild_id, player_id, id);
+
+-- Manual gatherer timers (/gathertimer): at most one per player per resource. Rows stay after firing so the panel can prefill the last duration_sec.
+CREATE TABLE IF NOT EXISTS gather_timers (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    resource TEXT NOT NULL,
+    duration_sec INTEGER NOT NULL,
+    ends_at_ms INTEGER NOT NULL,
+    channel_id INTEGER,
+    notified INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (guild_id, user_id, resource)
+);
+CREATE INDEX IF NOT EXISTS idx_gather_timers_due ON gather_timers (notified, ends_at_ms);
+
+-- Where a player wants gatherer timers delivered: 'dm' (default) or 'channel'.
+CREATE TABLE IF NOT EXISTS gather_prefs (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    notify_mode TEXT NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+);
+
+-- Every known game server and its release date. Bot-wide, not per guild. Seeded from events.data.INITIAL_SERVERS,
+-- extended and corrected with /addserver, and loaded into events.data.SERVERS at startup.
+CREATE TABLE IF NOT EXISTS servers (
+    server_id INTEGER PRIMARY KEY,
+    release_date TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS sync_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -211,6 +240,22 @@ async def init_db() -> None:
             await db.execute("ALTER TABLE player_links ADD COLUMN discord_username TEXT")
         if "discord_nickname" not in link_columns:
             await db.execute("ALTER TABLE player_links ADD COLUMN discord_nickname TEXT")
+
+        # Migration: gatherer timers were stored in minutes before seconds were supported.
+        async with db.execute("PRAGMA table_info(gather_timers)") as cur:
+            gather_columns = {row[1] async for row in cur}
+        if "duration_min" in gather_columns:
+            await db.execute("ALTER TABLE gather_timers RENAME COLUMN duration_min TO duration_sec")
+            await db.execute("UPDATE gather_timers SET duration_sec = duration_sec * 60")
+
+        # Migration: servers added with /addserver used to live in custom_servers; they now share the servers table.
+        async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'custom_servers'") as cur:
+            has_custom_servers = await cur.fetchone() is not None
+        if has_custom_servers:
+            await db.execute("INSERT OR REPLACE INTO servers (server_id, release_date) SELECT server_id, release_date FROM custom_servers")
+            await db.execute("DROP TABLE custom_servers")
+        # Baseline list: only fills in servers the database doesn't know yet, never overwrites a stored date.
+        await db.executemany("INSERT OR IGNORE INTO servers (server_id, release_date) VALUES (?, ?)", INITIAL_SERVERS.items())
 
         await db.commit()
 
@@ -907,6 +952,130 @@ async def prune_event_reminders(before_ms: int) -> None:
     """Drop sent-reminder records for occurrences older than `before_ms`."""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("DELETE FROM event_reminders_sent WHERE occurrence_ms < ?", (before_ms,))
+        await db.commit()
+
+
+# --- /addserver support ----------------------------------------------------
+
+async def set_server_release(server_id: int, release_date: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO servers (server_id, release_date) VALUES (?, ?)
+            ON CONFLICT (server_id) DO UPDATE SET release_date = excluded.release_date
+            """,
+            (server_id, release_date),
+        )
+        await db.commit()
+
+
+async def get_server_releases() -> dict[int, str]:
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute("SELECT server_id, release_date FROM servers")
+        return {row[0]: row[1] for row in await cur.fetchall()}
+
+
+# --- /gathertimer support --------------------------------------------------
+
+async def set_gather_timer(guild_id: int, user_id: int, resource: str, duration_sec: int, ends_at_ms: int, channel_id: Optional[int]) -> None:
+    """Start (or replace) a player's timer for one resource."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO gather_timers (guild_id, user_id, resource, duration_sec, ends_at_ms, channel_id, notified)
+            VALUES (?, ?, ?, ?, ?, ?, 0)
+            ON CONFLICT (guild_id, user_id, resource) DO UPDATE SET
+                duration_sec = excluded.duration_sec,
+                ends_at_ms = excluded.ends_at_ms,
+                channel_id = excluded.channel_id,
+                notified = 0
+            """,
+            (str(guild_id), str(user_id), resource, duration_sec, ends_at_ms, channel_id),
+        )
+        await db.commit()
+
+
+async def get_gather_timers(guild_id: int, user_id: int) -> dict[str, dict]:
+    """A player's timers keyed by resource."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute(
+            "SELECT resource, duration_sec, ends_at_ms, channel_id, notified FROM gather_timers WHERE guild_id = ? AND user_id = ?",
+            (str(guild_id), str(user_id)),
+        )
+        return {r["resource"]: dict(r) for r in await cur.fetchall()}
+
+
+async def cancel_gather_timer(guild_id: int, user_id: int, resource: str) -> None:
+    """Stop a running timer without forgetting its last duration."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE gather_timers SET notified = 1 WHERE guild_id = ? AND user_id = ? AND resource = ?",
+            (str(guild_id), str(user_id), resource),
+        )
+        await db.commit()
+
+
+async def get_due_gather_timers(now_ms: int) -> list[dict]:
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute(
+            "SELECT guild_id, user_id, resource, duration_sec, ends_at_ms, channel_id FROM gather_timers WHERE notified = 0 AND ends_at_ms <= ?",
+            (now_ms,),
+        )
+        rows = [dict(r) for r in await cur.fetchall()]
+    for r in rows:
+        r["guild_id"] = int(r["guild_id"])
+        r["user_id"] = int(r["user_id"])
+    return rows
+
+
+async def claim_gather_timer(guild_id: int, user_id: int, resource: str, ends_at_ms: int) -> bool:
+    """Mark a due timer as handled. Returns False if someone else already did, or it was restarted meanwhile."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "UPDATE gather_timers SET notified = 1 WHERE guild_id = ? AND user_id = ? AND resource = ? AND ends_at_ms = ? AND notified = 0",
+            (str(guild_id), str(user_id), resource, ends_at_ms),
+        )
+        await db.commit()
+        return cur.rowcount == 1
+
+
+async def release_gather_timer(guild_id: int, user_id: int, resource: str, ends_at_ms: int) -> None:
+    """Undo a claim after a transient send failure so the next tick retries."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE gather_timers SET notified = 0 WHERE guild_id = ? AND user_id = ? AND resource = ? AND ends_at_ms = ?",
+            (str(guild_id), str(user_id), resource, ends_at_ms),
+        )
+        await db.commit()
+
+
+async def prune_gather_timers(before_ms: int) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM gather_timers WHERE notified = 1 AND ends_at_ms < ?", (before_ms,))
+        await db.commit()
+
+
+async def get_gather_mode(guild_id: int, user_id: int) -> str:
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT notify_mode FROM gather_prefs WHERE guild_id = ? AND user_id = ?",
+            (str(guild_id), str(user_id)),
+        )
+        row = await cur.fetchone()
+    return row[0] if row else "dm"
+
+
+async def set_gather_mode(guild_id: int, user_id: int, mode: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO gather_prefs (guild_id, user_id, notify_mode) VALUES (?, ?, ?)
+            ON CONFLICT (guild_id, user_id) DO UPDATE SET notify_mode = excluded.notify_mode
+            """,
+            (str(guild_id), str(user_id), mode),
+        )
         await db.commit()
 
 

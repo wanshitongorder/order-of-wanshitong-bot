@@ -375,6 +375,26 @@ def _worldboss_multi(event: EventDef, ctx: EventContext) -> EventStatus:
     return _compute_from_event(ctx, event, _parse_date_ms(event.get("start_date")))
 
 
+GLOWWORMS_RUSE_MIN_WORLD_AGE = 78  # worlds younger than this at the round's start don't take part
+
+
+def _glowworms_ruse(event: EventDef, ctx: EventContext) -> EventStatus:
+    duration, repeat = _timing(event)
+    anchor = _parse_date_ms(event.get("start_date"))
+    if anchor is None or repeat <= 0:
+        return _default_status()
+
+    cycles = max(0, math.floor((ctx.now - anchor) / _day_to_ms(repeat)))
+    start = anchor + cycles * _day_to_ms(repeat)
+    if ctx.now > start + _day_to_ms(duration):
+        start += _day_to_ms(repeat)
+    # Participation is decided when the round starts: skip rounds the world is too young for.
+    while (start - ctx.server_release) / DAY_MS < GLOWWORMS_RUSE_MIN_WORLD_AGE:
+        start += _day_to_ms(repeat)
+
+    return _compute_event_status(ctx, start, duration, repeat)
+
+
 _HANDLERS = {
     "MINOR": _minor,
     "UNIQUE": _unique,
@@ -389,6 +409,7 @@ _HANDLERS = {
     "BIWEEKLY": _biweekly,
     "VOM": _vom,
     "MGM": _mgm,
+    "GLOWWORMS_RUSE": _glowworms_ruse,
     "WORLDBOSS_SINGLE": _worldboss_single,
     "WORLDBOSS_MULTI": _worldboss_multi,
 }
