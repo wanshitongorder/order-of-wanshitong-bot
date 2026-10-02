@@ -17,7 +17,7 @@ SUPPORT_SERVER_URL = os.getenv("SUPPORT_SERVER_URL", "")
 # when commands are added or changed. Each command is (usage, description, admin_only).
 COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
     (
-        "stats", "Stats & players",
+        "stats", "Stats",
         [
             ("/stats", "Interactive leaderboards and alliance metrics: power, resources, growth, and invasion damage.", False),
             ("/playerstats [player]", "One player's power, resource, and invasion history. Leave player empty to use the player linked to you.", False),
@@ -62,7 +62,7 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
         ],
     ),
     (
-        "players", "Players",
+        "players", "Player Links",
         [
             ("/linkplayer <player> <member>", "Link an in-game player to a Discord member (a member can have several, e.g. alts).", True),
             ("/unlinkplayer <player>", "Remove a player's Discord link.", True),

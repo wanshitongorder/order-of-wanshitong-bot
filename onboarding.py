@@ -13,7 +13,7 @@ from discord import app_commands
 
 # Ordered: (emoji, label, root command names). ADMIN_GROUPS are only shown to administrators.
 PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
-    ("📊", "Stats & players", ("stats", "playerstats")),
+    ("📊", "Stats", ("stats", "playerstats")),
     ("📅", "Events", ("events", "eventinfo")),
     ("⏱️", "Timers", ("gathertimer",)),
     ("🎉", "Fun", ("iroh", "benderquiz")),
@@ -21,7 +21,7 @@ PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
 ]
 ADMIN_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings")),
-    ("👥", "Players", ("linkplayer", "unlinkplayer", "playerlinks")),
+    ("👥", "Player links", ("linkplayer", "unlinkplayer", "playerlinks")),
 ]
 HIDDEN_PREFIX = "[Dev]"  # dev-only commands are left out of /help
 
