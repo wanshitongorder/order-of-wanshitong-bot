@@ -12,6 +12,7 @@ from typing import Iterable, Optional
 
 import aiosqlite
 
+from events.data import INITIAL_SERVERS
 from utils.parser import ParsedArchive
 
 DB_PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(__file__), "alliance.db"))
@@ -87,6 +88,13 @@ CREATE TABLE IF NOT EXISTS gather_prefs (
     user_id TEXT NOT NULL,
     notify_mode TEXT NOT NULL,
     PRIMARY KEY (guild_id, user_id)
+);
+
+-- Every known game server and its release date. Bot-wide, not per guild. Seeded from events.data.INITIAL_SERVERS,
+-- extended and corrected with /addserver, and loaded into events.data.SERVERS at startup.
+CREATE TABLE IF NOT EXISTS servers (
+    server_id INTEGER PRIMARY KEY,
+    release_date TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS sync_log (
@@ -239,6 +247,15 @@ async def init_db() -> None:
         if "duration_min" in gather_columns:
             await db.execute("ALTER TABLE gather_timers RENAME COLUMN duration_min TO duration_sec")
             await db.execute("UPDATE gather_timers SET duration_sec = duration_sec * 60")
+
+        # Migration: servers added with /addserver used to live in custom_servers; they now share the servers table.
+        async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'custom_servers'") as cur:
+            has_custom_servers = await cur.fetchone() is not None
+        if has_custom_servers:
+            await db.execute("INSERT OR REPLACE INTO servers (server_id, release_date) SELECT server_id, release_date FROM custom_servers")
+            await db.execute("DROP TABLE custom_servers")
+        # Baseline list: only fills in servers the database doesn't know yet, never overwrites a stored date.
+        await db.executemany("INSERT OR IGNORE INTO servers (server_id, release_date) VALUES (?, ?)", INITIAL_SERVERS.items())
 
         await db.commit()
 
@@ -936,6 +953,26 @@ async def prune_event_reminders(before_ms: int) -> None:
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("DELETE FROM event_reminders_sent WHERE occurrence_ms < ?", (before_ms,))
         await db.commit()
+
+
+# --- /addserver support ----------------------------------------------------
+
+async def set_server_release(server_id: int, release_date: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO servers (server_id, release_date) VALUES (?, ?)
+            ON CONFLICT (server_id) DO UPDATE SET release_date = excluded.release_date
+            """,
+            (server_id, release_date),
+        )
+        await db.commit()
+
+
+async def get_server_releases() -> dict[int, str]:
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute("SELECT server_id, release_date FROM servers")
+        return {row[0]: row[1] for row in await cur.fetchall()}
 
 
 # --- /gathertimer support --------------------------------------------------

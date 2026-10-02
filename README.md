@@ -42,7 +42,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/linkplayer <player> <member>` | Link an in-game player to a Discord member (a member can have several, e.g. alts). | **Administrator** |
 | `/unlinkplayer <player>` | Remove a player's Discord link. | **Administrator** |
 | `/playerlinks [show] [member]` | List current members and who they're linked to (all, linked only, or not linked yet), so you can see who still needs `/linkplayer`. | **Administrator** |
-| `/setserver <number>` | Set the in-game server/state number (1001–1104) your alliance plays on. Needed for `/events` and event reminders, since it isn't in sync exports. | **Administrator** |
+| `/setserver <number>` | Set the in-game server/state number your alliance plays on. Needed for `/events` and event reminders, since it isn't in sync exports. | **Administrator** |
 | `/setupsyncpanel [channel]` | Registers a channel as an automated sync listener with an embedded info panel. | **Administrator** |
 | `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |

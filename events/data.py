@@ -6,8 +6,11 @@ from __future__ import annotations
 from typing import Optional, TypedDict, Union
 
 # --- Servers -----------------------------------------------------------
+# The live server list is stored in the database (servers table, managed with /addserver) and loaded into SERVERS at
+# startup. INITIAL_SERVERS is only a baseline inserted into a database that doesn't have those servers yet; it never
+# overwrites a date already in the database, so there is no need to edit it when a new server opens.
 # id -> release date (YYYY-MM-DD, UTC). Source: src/events/data/servers.ts
-SERVERS: dict[int, str] = {
+INITIAL_SERVERS: dict[int, str] = {
     1001: "2024-04-17", 1002: "2024-06-12", 1003: "2024-08-07", 1004: "2024-10-16",
     1005: "2024-12-04", 1006: "2025-02-12", 1007: "2025-03-05", 1008: "2025-03-05",
     1009: "2025-03-17", 1010: "2025-03-17", 1011: "2025-03-17", 1012: "2025-03-19",
@@ -33,8 +36,27 @@ SERVERS: dict[int, str] = {
     1089: "2026-05-29", 1090: "2026-06-05", 1091: "2026-06-12", 1092: "2026-06-19",
     1093: "2026-06-26", 1094: "2026-07-03", 1095: "2026-07-10", 1096: "2026-07-17",
     1097: "2026-07-24", 1098: "2026-07-31", 1099: "2026-08-07", 1100: "2026-08-14",
-    1105: "2026-09-28", 1106: "2026-10-05", 1107: "2026-10-12", 1108: "2026-10-19",
+    1101: "2026-08-21", 1102: "2026-08-28", 1103: "2026-09-04", 1104: "2026-09-11",
+    1105: "2026-09-18", 1106: "2026-09-25", 1107: "2026-10-02"
 }
+
+# id -> release date for every known server. Filled from the database at startup (see database.get_server_releases)
+# and updated by /addserver; modules import this dict and read it at call time.
+SERVERS: dict[int, str] = {}
+
+
+def min_server() -> int:
+    return min(SERVERS, default=0)
+
+
+def max_server() -> int:
+    """Highest known server; /setserver accepts anything up to it."""
+    return max(SERVERS, default=0)
+
+
+def add_server(server_id: int, release_date: str) -> None:
+    """Register (or correct) a server at runtime. Mutates SERVERS in place so modules that imported it see the change."""
+    SERVERS[server_id] = release_date
 
 SeedType = str  # "SEED_A" | "SEED_B" | "SEED_C" | "SEED_B2" | "SEED_C2"
 

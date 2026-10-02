@@ -131,7 +131,7 @@ DETAILS: dict[str, str] = {
     "iroh": "Like a magic 8-ball: ask Uncle Iroh any yes/no question and he answers with a bit of tea-flavoured wisdom, plus an Iroh GIF.",
     "benderquiz": "A six-question quiz: pick the option that fits you best each time and you're told whether you're a Waterbender, Earthbender, Firebender or Airbender. Only you can answer your quiz, and it times out after 3 minutes.",
     "help": "Without `command` you get the sectioned menu. Give a command name to see exactly what it does and what its options mean.",
-    "setserver": "Sets the in-game server/state number (1001–1105). Event schedules and reminders depend on it because it isn't part of sync exports.",
+    "setserver": "Sets the in-game server/state number your alliance plays on. Event schedules and reminders depend on it because it isn't part of sync exports.",
     "setupsyncpanel": "Picks the private officer channel the bot watches for `.owstcanonical` files. Anything uploaded there is imported automatically.",
     "sync": "Manually import an alliance export. Re-uploading an identical file does nothing.",
     "setupeventpanel": "Registers where event reminders are posted and which role is pinged. Requires `/setserver` first, and the bot needs permission to send messages, embed links and mention that role there.",

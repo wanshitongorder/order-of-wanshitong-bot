@@ -53,7 +53,7 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
     (
         "setup", "Setup",
         [
-            ("/setserver <number>", "Set the in-game server number (1001-1104). Events and reminders depend on it.", True),
+            ("/setserver <number>", "Set the in-game server number. Events and reminders depend on it.", True),
             ("/setupsyncpanel [channel]", "Pick the private channel where the bot imports sync files automatically.", True),
             ("/sync [file]", "Upload a .owstcanonical export manually to store a new snapshot.", True),
             ("/setupeventpanel <role> [channel]", "Choose the channel and role for automatic event reminders.", True),
