@@ -1,7 +1,6 @@
 """
 Manual gatherer timers (/gathertimer): the game doesn't expose gather durations, so players enter them by hand.
-A periodic loop tells each player when a timer is done, by DM or in the channel they set it in
-(their choice, stored in gather_prefs). Timers store an absolute end time, so a restart only delays them.
+A periodic loop tells each player when a timer is done, by DM or in the channel they set it in.
 """
 from __future__ import annotations
 
@@ -25,8 +24,8 @@ RESOURCES: dict[str, tuple[str, str]] = {
     "wood": ("<:wood:1552248876176637993>", "Wood"),
     "stone": ("<:stone:1552248885311832064>", "Stone"),
     "gold": ("<:coin:1552248845210091522>", "Gold"),
-    "airship1": ("<:airship:1555449880879566960>", "Airship 1"),
-    "airship2": ("<:airship:1555449880879566960>", "Airship 2"),
+    "airship1": ("<:airship:1555425493648679022>", "Airship 1"),
+    "airship2": ("<:airship:1555425493648679022>", "Airship 2"),
 }
 AIRSHIPS = ("airship1", "airship2")  # timed by rarity instead of a typed duration
 

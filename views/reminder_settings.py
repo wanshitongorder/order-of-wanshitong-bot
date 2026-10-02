@@ -1,7 +1,7 @@
 """
 Event reminder picker (/eventreminders, and shown at the end of /setupeventpanel):
 lets an admin choose which of their server's events get a start reminder in the
-guild's event channel. Events default to on; only switched-off ones are stored.
+guild's event channel.
 """
 from __future__ import annotations
 

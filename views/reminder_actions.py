@@ -1,9 +1,5 @@
 """
 Persistent "Event Info" / "Event Guide" buttons attached to event reminder messages.
-
-The buttons are stateless (fixed custom_ids, registered once via bot.add_view), so they keep working
-across restarts. On click they look up the events currently running for the clicker's guild and let
-them pick one, then respond ephemerally.
 """
 from __future__ import annotations
 
