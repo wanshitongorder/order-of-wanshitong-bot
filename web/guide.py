@@ -31,6 +31,12 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
         ],
     ),
     (
+        "timers", "Timers",
+        [
+            ("/gathertimer [resource] [hours] [minutes] [seconds] [rarity]", "Set manual gatherer timers (food, wood, stone, gold) and airship slot timers (set by slot rarity) and get a DM or channel ping when each is done. It opens a panel without arguments. It starts that timer directly if a resource argument is provided.", False),
+        ],
+    ),
+    (
         "general", "General",
         [
             ("/ping", "Check that the bot is online and see its latency.", False),

@@ -21,6 +21,8 @@ from views.event_view import EventView, build_event_embed
 from views.event_info_view import EventInfoView, event_autocomplete
 from views.reminder_actions import ReminderActionsView
 from events.reminders import start_reminder_loop, send_test_reminders
+from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
+from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.settings_view import SettingsView, can_view, deny
 from web.webapi import start_web_api
@@ -52,7 +54,9 @@ class AllianceBot(commands.Bot):
             synced = await self.tree.sync()
             logger.info(f"Synced {len(synced)} slash command(s).")
         self.add_view(ReminderActionsView())
+        self.add_dynamic_items(*PANEL_BUTTONS)
         start_reminder_loop(self)
+        start_gather_loop(self)
         start_web_api(self)
 
 
@@ -219,6 +223,36 @@ async def benderquiz(interaction: discord.Interaction):
     view = BenderQuizView(interaction.user)
     await interaction.response.send_message(embed=view.question_embed(), view=view)
     view.message = await interaction.original_response()
+
+
+@bot.tree.command(name="gathertimer", description="Set gatherer and airship timers and get notified when they're done.")
+@app_commands.describe(
+    resource="Start this timer straight away instead of opening the panel (no time/rarity = reuse its last duration)",
+    rarity="Airship slots only: the slot's rarity, which sets the trip length",
+    hours="Hours for the timer",
+    minutes="Minutes for the timer",
+    seconds="Seconds for the timer",
+)
+@app_commands.choices(
+    resource=[app_commands.Choice(name=label, value=key) for key, (_, label) in GATHER_RESOURCES.items()],
+    rarity=[app_commands.Choice(name=f"{label}, {sec / 3600:g}h", value=key) for key, (_, label, sec) in RARITIES.items()],
+)
+async def gathertimer(
+    interaction: discord.Interaction,
+    resource: str | None = None,
+    hours: app_commands.Range[int, 0, 72] = 0,
+    minutes: app_commands.Range[int, 0, 59] = 0,
+    seconds: app_commands.Range[int, 0, 59] = 0,
+    rarity: str | None = None,
+):
+    """Without options: a public panel (so it isn't dismissed by accident), usable only by the player who opened it.
+    With a resource: starts that timer directly and replies privately."""
+    if resource is not None:
+        await start_timer_from_command(interaction, resource, hours, minutes, seconds, rarity)
+    elif hours or minutes or seconds or rarity:
+        await interaction.response.send_message("❌ Pick a `resource` to start a timer on.", ephemeral=True)
+    else:
+        await interaction.response.send_message(view=await GatherPanelView.create(interaction.guild_id, interaction.user))
 
 
 @bot.tree.command(name="stats", description="View alliance stats: power/resource leaderboards, invasion damage, and more.")

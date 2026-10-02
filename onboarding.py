@@ -15,6 +15,7 @@ from discord import app_commands
 PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("📊", "Stats & players", ("stats", "playerstats")),
     ("📅", "Events", ("events", "eventinfo")),
+    ("⏱️", "Timers", ("gathertimer",)),
     ("🎉", "Fun", ("iroh", "benderquiz")),
     ("🛠️", "General", ("ping", "help")),
 ]
@@ -125,6 +126,7 @@ DETAILS: dict[str, str] = {
     "playerstats": "Shows one player's profile and a week-by-week history. Leave `player` empty to use the player an admin linked to your Discord account. If you have several linked players, pick one from the list.",
     "events": "Shows what's running now and what starts in the next 7 days for your alliance's server, plus the Cross-World Pool. During a server's first 67 days it also shows Chronicle of Harmony progress. Needs an admin to run `/setserver` first.",
     "eventinfo": "Full details for one event: tasks, rewards and tips, with a live badge showing whether it's running for your server.",
+    "gathertimer": "A panel for food, wood, stone and gold gatherer timers (only you can use your own panel, and it never expires). The game doesn't expose gather times, so click a resource and enter the time yourself. The two airship slots are timed by rarity instead (C 3h, B 3.5h, A 4h, S 4.5h). To skip the panel, give `resource` and a time, e.g. `/gathertimer resource:Food hours:2 minutes:30`, or `resource:Airship 1 rarity:S`; a resource with no time/rarity reuses its last duration. When it's done you get a message with a button that jumps back to your panel. Use the toggle to be notified by DM (falls back to the channel if your DMs are closed) or with a ping in the channel where you set the timer.",
     "ping": "Checks that the bot is online and shows its latency.",
     "iroh": "Like a magic 8-ball: ask Uncle Iroh any yes/no question and he answers with a bit of tea-flavoured wisdom, plus an Iroh GIF.",
     "benderquiz": "A six-question quiz: pick the option that fits you best each time and you're told whether you're a Waterbender, Earthbender, Firebender or Airbender. Only you can answer your quiz, and it times out after 3 minutes.",

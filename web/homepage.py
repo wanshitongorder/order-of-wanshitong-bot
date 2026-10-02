@@ -15,7 +15,7 @@ DESKTOP_APP_URL = os.getenv("DESKTOP_APP_URL", "")
 # that mirrors web/static/img (no trailing slash) to offload them.
 ASSET_BASE_URL = os.getenv("ASSET_BASE_URL", "/static/img").rstrip("/")
 
-LAST_UPDATED = "September 28, 2026"
+LAST_UPDATED = "October 2, 2026"
 
 _NAV = """  <header class="nav">
     <a class="nav-brand" href="/">
@@ -612,6 +612,10 @@ _PRIVACY_BODY = """  <section class="legal">
         <code>/sync</code> (or the auto-sync channel), we store what's in it: in-game player names and IDs,
         alliance role, activity status, power/resource/invasion history, and (if the export includes it)
         the Discord display name the alliance's own tracking recorded for that player.</li>
+      <li><strong>Gatherer and airship timers.</strong> If you use <code>/gathertimer</code>, we store your
+        Discord user ID, the server, the timers you set (which resource or airship slot, how long, and when
+        it ends), the ID of the channel you set it in, and whether you want to be notified by DM or in the
+        channel.</li>
     </ul>
     <p>
       We don't read or store the text of your messages beyond checking whether one has a
@@ -628,9 +632,10 @@ _PRIVACY_BODY = """  <section class="legal">
 
     <h2>Communications</h2>
     <p>
-      We may send you messages via Discord direct messages (DMs) for reminder timers for gatherers. You can
-      control DM notifications by adjusting your Discord privacy settings. This feature is planned and not
-      yet available.
+      If you set a timer with <code>/gathertimer</code>, the bot sends you a message when it finishes: by
+      Discord direct message (DM) by default, or as a ping in the channel where you set it if you switch the
+      panel to channel mode or your DMs are closed. It only messages you about timers you set yourself. You
+      can control DMs through your Discord privacy settings or by switching the panel to channel mode.
     </p>
 
     <h2>Data Sharing</h2>
@@ -660,7 +665,8 @@ _PRIVACY_BODY = """  <section class="legal">
     <p>
       Data lives in a local database on whatever server hosts the bot, scoped per Discord server. It's kept
       until a new <code>/sync</code> replaces it, an admin removes a link with <code>/unlinkplayer</code>, or
-      the bot's operator deletes it directly. Removing the bot from your server does not, by itself, delete
+      the bot's operator deletes it directly. Finished or cancelled gatherer and airship timers are deleted
+      automatically about 30 days after they end. Removing the bot from your server does not, by itself, delete
       data already stored for it; contact whoever operates the bot to request that.
     </p>
     <p>
@@ -672,6 +678,8 @@ _PRIVACY_BODY = """  <section class="legal">
     <h2>Your Rights</h2>
     <ul>
       <li>Ask an admin to run <code>/unlinkplayer</code> to remove your Discord link from a player.</li>
+      <li>Cancel any running timer from the <code>/gathertimer</code> panel, or ask whoever operates the bot to
+        delete your timer data.</li>
       <li>Ask whoever operates the bot to delete your server's data entirely.</li>
       <li>Adjust your Discord privacy settings to control what DMs you receive from the bot.</li>
       <li>Stop using the bot at any time by having an admin remove it from your server.</li>
@@ -728,7 +736,8 @@ _TERMS_BODY = """  <section class="legal">
     <h2>Description of Service</h2>
     <p>
       The bot reads alliance export files uploaded by admins and exposes power/resource/invasion statistics,
-      event schedules, and player profiles through Discord slash commands, plus (for the desktop app only,
+      event schedules, and player profiles through Discord slash commands, optional personal gatherer and airship
+      timers with notifications, plus (for the desktop app only,
       see the <a href="/privacy">Privacy Policy</a>) a private read-only API. It's provided free, "as is,"
       with no guarantee of uptime, accuracy, or that it will always be available. Features may change or be
       removed as it's developed further.
