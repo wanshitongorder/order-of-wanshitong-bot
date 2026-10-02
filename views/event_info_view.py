@@ -43,10 +43,19 @@ def _event_icon_file(image_name: str | None) -> discord.File | None:
     return discord.File(path, filename=image_name)
 
 
+def _search_text(value: str) -> str:
+    return value.lower().replace("'", "").replace("’", "")
+
+
+def _event_matches(event: dict, query: str) -> bool:
+    terms = [event["name"], *event.get("keywords", [])]
+    return any(query in _search_text(t) for t in terms)
+
+
 async def event_autocomplete(interaction: discord.Interaction, current: str) -> list[discord.app_commands.Choice[str]]:
-    current = current.strip().lower()
-    matches = [e for e in EVENTS if current in e["name"].lower()] if current else list(EVENTS)
-    matches.sort(key=lambda e: (not e["name"].lower().startswith(current), e["name"]))
+    current = _search_text(current.strip())
+    matches = [e for e in EVENTS if _event_matches(e, current)] if current else list(EVENTS)
+    matches.sort(key=lambda e: (not _search_text(e["name"]).startswith(current), e["name"]))
     return [discord.app_commands.Choice(name=e["name"][:100], value=e["id"]) for e in matches[:25]]
 
 

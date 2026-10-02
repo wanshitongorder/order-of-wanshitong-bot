@@ -95,6 +95,7 @@ class EventDef(TypedDict, total=False):
     repeat: Union[int, str]            # int days, or "Seasonal"/"Unregularly"/"Unknown"
     start_date: Optional[str]          # "YYYY-MM-DD"
     seed_start_date: Optional[dict]    # {"SEED_A": "YYYY-MM-DD", ...}
+    keywords: list[str]                # extra search terms for /eventinfo autocomplete
 
 
 # --- Events --------------------------------------------------------------
@@ -121,7 +122,7 @@ EVENTS: list[EventDef] = [
     {"id": "gem-rush", "name": "Gem Rush", "description": "Everyone's friend, Gems!", "type": "MINOR", "duration": 2, "repeat": 28, "start_date": None},
 
     # -- Major --
-    {"id": "desert-troublemakers", "name": "Desert Troublemakers", "description": "Defeat Scorched Skulls!", "type": "DESERT_TROUBLEMAKERS", "duration": 3, "repeat": 14,
+    {"id": "desert-troublemakers", "name": "Desert Troublemakers / DT", "description": "Defeat Scorched Skulls!", "type": "DESERT_TROUBLEMAKERS", "duration": 3, "repeat": 14,
      "seed_start_date": {"SEED_A": "2026-04-03", "SEED_B": "2026-04-06", "SEED_C": "2026-03-30"}},
     {"id": "unalaq_pass", "name": "Unalaq Pass", "description": "Collect Pass Points to earn Unalaq.", "type": "UNALAQ_PASS", "duration": 5, "repeat": 0},
     {"id": "avatar-day-festival", "name": "Avatar Day Festival", "description": "Complete the missions to earn Aang Cookies!", "type": "BIWEEKLY", "duration": 5, "repeat": 28,
@@ -146,9 +147,11 @@ EVENTS: list[EventDef] = [
     {"id": "new-world", "name": "New World Event", "description": "Boost your Power to receive a limited Town Hall skin!", "type": "NEW_WORLD", "duration": 8, "repeat": 0},
 
     # -- PvP --
-    {"id": "vault-of-murong", "name": "Vault of Murong / Vault", "description": "Capture the Vault of Murong and claim amazing rewards with your alliance!", "type": "VOM", "duration": 1, "repeat": "Unregularly", "start_date": None},
-    {"id": "murongs-grand-melee", "name": "Murong's Grand Melee / MGM", "description": "Lead your alliance's strongest into cross-server combat for the Grand Melee!", "type": "MGM", "duration": 1, "repeat": 14, "start_date": "2026-04-11"},
-    {"id": "temple-war", "name": "Temple War / TW", "description": "The fate of this land is stirring once more. Capture the Temple of Corruption and claim its rewards.", "type": "TEMPLE_WAR", "duration": 1, "repeat": 14, "start_date": "2026-03-31"},
+    {"id": "vault-of-murong", "name": "Vault of Murong / Vault", "description": "Capture the Vault of Murong and claim amazing rewards with your alliance!", "type": "VOM", "duration": 1, "repeat": "Unregularly", "start_date": None, "keywords": ["murong", "vom", "pvp"]},
+    {"id": "murongs-grand-melee", "name": "Murong's Grand Melee / MGM", "description": "Lead your alliance's strongest into cross-server combat for the Grand Melee!", "type": "MGM", "duration": 1, "repeat": 14, "start_date": "2026-04-11", "keywords": ["murong", "mgm", "pvp"]},
+    {"id": "temple-war", "name": "Temple War / TW", "description": "The fate of this land is stirring once more. Capture the Temple of Corruption and claim its rewards.", "type": "TEMPLE_WAR", "duration": 1, "repeat": 14, "start_date": "2026-03-31", "keywords": ["tw", "guardian", "trial", "pvp"]},
+
+    {"id": "glowworms-ruse", "name": "Glowworm's Ruse / SvS", "description": "Worlds clash in the Land of the Abyss to stop Father Glowworm's resurrection!", "type": "GLOWWORMS_RUSE", "duration": 28, "repeat": 56, "start_date": "2026-10-03", "keywords": ["svs", "glowworm", "abyss", "darkstone", "ruse"]},
 
     # -- Always available --
     {"id": "community", "name": "Community", "description": "Join our community.", "type": "ALL_TIME", "duration": "Always", "repeat": 0},
