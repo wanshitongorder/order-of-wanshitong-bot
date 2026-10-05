@@ -221,6 +221,13 @@ CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 VIEW_ROLE_COLUMNS = {"stats": "stats_role_id", "playerstats": "playerstats_role_id"}
 
 
+def _import_status(player) -> Optional[str]:
+    """Older exports marked players who left as 'Historical'; newer ones write active='No' plus a leave_date instead."""
+    if player.active == "No" and player.leave_date:
+        return "Historical"
+    return player.active
+
+
 class DuplicateSyncError(Exception):
     """Raised when this exact file (by hash) was already synced for this guild."""
 
@@ -352,7 +359,7 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
                 inactive_since = excluded.inactive_since, updated_at = excluded.updated_at
             """,
             [
-                (guild_id_str, p.player_id, p.player_name, p.active, p.alliance_role, p.join_date,
+                (guild_id_str, p.player_id, p.player_name, _import_status(p), p.alliance_role, p.join_date,
                  p.leave_date, p.discord, p.discord_name, p.weekly_activity, p.activity_reason,
                  p.reliable, p.inactive_since, now)
                 for p in parsed.players
