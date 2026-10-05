@@ -24,10 +24,12 @@ from views.reminder_actions import ReminderActionsView
 from events.reminders import start_reminder_loop, send_test_reminders
 from events.data import INITIAL_SERVERS, SERVERS, add_server, min_server, max_server
 from events.sweep import start_sweep_loop, top_alliance_names
-from events.avatars import start_avatar_loop
+from events.avatars import existing_avatar, start_avatar_loop
 from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
 from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
+from views.avatar_match_view import MatchAvatarView
+from views.skin_gallery_view import SkinGalleryView
 from views.settings_view import SettingsView, can_view, deny
 from web.webapi import start_web_api
 
@@ -849,6 +851,81 @@ if ADMIN_GUILD_ID:
             await interaction.response.send_message("❌ You need **Administrator** permissions to run `/addserver`.", ephemeral=True)
         else:
             logger.exception("Unhandled error in /addserver", exc_info=error)
+
+    @bot.tree.command(
+        name="matchavatar",
+        description="Match the avatars the automatic matcher couldn't place to a frame and portrait by hand.",
+        guild=discord.Object(id=int(ADMIN_GUILD_ID)),
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def matchavatar(interaction: discord.Interaction):
+        """Only registered in the admin guild; kept out of /help like /addserver."""
+        if interaction.guild_id != int(ADMIN_GUILD_ID):  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        queue = [a for a in await database.get_unmatched_avatars() if existing_avatar(a["avatar_id"])]
+        if not queue:
+            await interaction.response.send_message("✅ No unmatched avatars right now.", ephemeral=True)
+            return
+        await MatchAvatarView(interaction.user.id, queue).start(interaction)
+
+    @matchavatar.error
+    async def matchavatar_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/matchavatar`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /matchavatar", exc_info=error)
+
+    @bot.tree.command(
+        name="rematch",
+        description="Review already matched avatars and change their frame/portrait by hand (bot owner's server only).",
+        guild=discord.Object(id=int(ADMIN_GUILD_ID)),
+    )
+    @app_commands.describe(avatar="Optional: one avatar id to review instead of every matched avatar")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def rematch(interaction: discord.Interaction, avatar: str | None = None):
+        """Manual counterpart of /matchavatar for matched avatars. Their downloads are gone, so each image is fetched live from the
+        API for the preview and never stored; a change is saved as a manual match."""
+        if interaction.guild_id != int(ADMIN_GUILD_ID):  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        queue = await database.get_matched_avatars()  # matched by the bot or by hand, ordered by id
+        if avatar:
+            queue = [a for a in queue if a["avatar_id"] == avatar.strip().lower()]
+        if not queue:
+            await interaction.response.send_message("❌ That avatar isn't matched." if avatar else "✅ No matched avatars to review.", ephemeral=True)
+            return
+        await MatchAvatarView(interaction.user.id, queue, rematch=True).start(interaction)
+
+    @rematch.error
+    async def rematch_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/rematch`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /rematch", exc_info=error)
+
+    @bot.tree.command(
+        name="avatarskins",
+        description="Browse the unmatched avatars, frames and portraits as labelled galleries (bot owner's server only).",
+        guild=discord.Object(id=int(ADMIN_GUILD_ID)),
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def avatarskins(interaction: discord.Interaction):
+        """Companion to /matchavatar: shows what's unmatched first, then the frame and portrait names to pick from."""
+        if interaction.guild_id != int(ADMIN_GUILD_ID):  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        await SkinGalleryView(interaction.user.id).start(interaction)
+
+    @avatarskins.error
+    async def avatarskins_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/avatarskins`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /avatarskins", exc_info=error)
 
     @bot.tree.command(
         name="customservers",
