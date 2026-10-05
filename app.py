@@ -23,6 +23,8 @@ from views.event_info_view import EventInfoView, event_autocomplete
 from views.reminder_actions import ReminderActionsView
 from events.reminders import start_reminder_loop, send_test_reminders
 from events.data import INITIAL_SERVERS, SERVERS, add_server, min_server, max_server
+from events.sweep import start_sweep_loop, top_alliance_names
+from events.avatars import start_avatar_loop
 from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
 from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
@@ -33,6 +35,12 @@ TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
 # The one guild whose administrators may run /addserver (the bot owner's own server). Unset -> the command isn't registered.
 ADMIN_GUILD_ID = os.getenv("ADMIN_GUILD_ID")
+# Guilds whose roster is refreshed by the daily scheduler (plus the admin guild), alongside /sync.
+SPECIAL_GUILD_IDS = [
+    int(g) for g in dict.fromkeys(
+        [g.strip() for g in os.getenv("SPECIAL_GUILD_IDS", "").split(",") if g.strip()] + ([ADMIN_GUILD_ID] if ADMIN_GUILD_ID else [])
+    )
+]
 if not TOKEN:
     raise RuntimeError("DISCORD_TOKEN not set in environment/.env — refusing to start.")
 
@@ -58,13 +66,15 @@ class AllianceBot(commands.Bot):
         else:
             synced = await self.tree.sync()
             logger.info(f"Synced {len(synced)} slash command(s).")
-            if ADMIN_GUILD_ID:
-                synced = await self.tree.sync(guild=discord.Object(id=int(ADMIN_GUILD_ID)))
-                logger.info(f"Synced {len(synced)} command(s) to the admin guild.")
+            for guild_id in SPECIAL_GUILD_IDS:  # already includes the admin guild
+                synced = await self.tree.sync(guild=discord.Object(id=guild_id))
+                logger.info(f"Synced {len(synced)} guild command(s) to guild {guild_id}.")
         self.add_view(ReminderActionsView())
         self.add_dynamic_items(*PANEL_BUTTONS)
         start_reminder_loop(self)
         start_gather_loop(self)
+        start_sweep_loop(self, SPECIAL_GUILD_IDS)
+        start_avatar_loop(self)
         start_web_api(self)
 
 
@@ -276,7 +286,8 @@ async def stats(interaction: discord.Interaction):
         return
     await interaction.response.defer(thinking=True)
 
-    view = StatsView(guild_id=interaction.guild_id)
+    # Special guilds see the whole server's tracked alliances instead of a single alliance.
+    view = StatsView(guild_id=interaction.guild_id, alliance=database.ALL_SWEPT if interaction.guild_id in SPECIAL_GUILD_IDS else None)
     try:
         embed = await view.initial_embed()
     except Exception:
@@ -286,6 +297,49 @@ async def stats(interaction: discord.Interaction):
 
     await interaction.followup.send(embed=embed, view=view)
     view.message = await interaction.original_response()
+
+
+async def swept_alliance_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    names = await alliance_choices(interaction.guild_id)
+    return [app_commands.Choice(name=n, value=n) for n in names if current.lower() in n.lower()][:25]
+
+
+async def alliance_choices(guild_id: int) -> list[str]:
+    """Alliances with stored data; before the first sweep has stored any, the current top alliances."""
+    return await database.get_swept_alliances(guild_id) or await top_alliance_names(guild_id)
+
+
+if SPECIAL_GUILD_IDS:
+    @bot.tree.command(
+        name="alliancestats",
+        description="View stats for one alliance of the server: power/resource leaderboards and more.",
+        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
+    )
+    @app_commands.describe(alliance="The alliance to show")
+    @app_commands.autocomplete(alliance=swept_alliance_autocomplete)
+    async def alliancestats(interaction: discord.Interaction, alliance: str):
+        """Same view as /stats, restricted to one alliance. Only registered in the special guilds."""
+        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        if not await can_view(interaction, "stats"):
+            await deny(interaction, "stats")
+            return
+        known = await alliance_choices(interaction.guild_id)
+        match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
+        if match is None:
+            await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        view = StatsView(guild_id=interaction.guild_id, alliance=match)
+        try:
+            embed = await view.initial_embed()
+        except Exception:
+            logger.exception("Unexpected error building initial /alliancestats embed")
+            await interaction.followup.send("❌ Something went wrong loading stats. This has been logged.")
+            return
+        await interaction.followup.send(embed=embed, view=view, files=view.avatar_file())
+        view.message = await interaction.original_response()
 
 
 async def player_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
@@ -300,7 +354,8 @@ async def player_autocomplete(interaction: discord.Interaction, current: str) ->
     choices = []
     for m in matches:
         suffix = " (departed)" if m["active"] == "Historical" else ""
-        name = f"{m['player_name']}{suffix}"
+        tag = f" [{m['alliance_tag']}]" if m.get("alliance_tag") else ""
+        name = f"{m['player_name']}{tag}{suffix}"
         choices.append(app_commands.Choice(name=name[:100], value=str(m["player_id"])))
     return choices
 
@@ -377,7 +432,7 @@ async def playerstats(interaction: discord.Interaction, player: str | None = Non
         await interaction.followup.send("❌ Something went wrong loading player stats. This has been logged.")
         return
 
-    await interaction.followup.send(embed=embed, view=view)
+    await interaction.followup.send(embed=embed, view=view, files=view.avatar_file())
     view.message = await interaction.original_response()
 
 

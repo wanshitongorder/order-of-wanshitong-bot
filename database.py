@@ -120,6 +120,16 @@ CREATE TABLE IF NOT EXISTS alliances (
     PRIMARY KEY (guild_id, source_alliance_id)
 );
 
+-- Alliances tracked by the daily sweep (separate from `alliances`, which holds the one alliance a /sync export
+-- describes). players.alliance refers to name. tag/avatar are NULL until known, '' when the source has none.
+CREATE TABLE IF NOT EXISTS swept_alliances (
+    guild_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    tag TEXT,
+    avatar TEXT,
+    PRIMARY KEY (guild_id, name)
+);
+
 CREATE TABLE IF NOT EXISTS players (
     guild_id TEXT NOT NULL,
     player_id INTEGER NOT NULL,
@@ -193,6 +203,16 @@ CREATE TABLE IF NOT EXISTS invasion_players (
 
 CREATE INDEX IF NOT EXISTS idx_weekly_players_player ON weekly_players(guild_id, player_id);
 CREATE INDEX IF NOT EXISTS idx_invasion_players_player ON invasion_players(guild_id, player_id);
+CREATE TABLE IF NOT EXISTS avatar_matches (
+    avatar_id TEXT PRIMARY KEY,
+    frame TEXT,
+    portrait TEXT,
+    score REAL,
+    status TEXT NOT NULL,
+    asset_count INTEGER NOT NULL,
+    matched_at INTEGER NOT NULL  -- unix seconds
+);
+
 CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
@@ -231,6 +251,29 @@ async def init_db() -> None:
             player_columns = {row[1] async for row in cur}
         if "inactive_since" not in player_columns:
             await db.execute("ALTER TABLE players ADD COLUMN inactive_since TEXT")
+        # Migration: players.source marks rows kept up to date by the daily sweep ('sweep'); NULL = from /sync.
+        if "source" not in player_columns:
+            await db.execute("ALTER TABLE players ADD COLUMN source TEXT")
+        # Migration: players.alliance holds the alliance a swept player belongs to (NULL for /sync rows).
+        if "alliance" not in player_columns:
+            await db.execute("ALTER TABLE players ADD COLUMN alliance TEXT")
+        # Migration: players.avatar is the in-game avatar id of a swept player ('' when unknown).
+        if "avatar" not in player_columns:
+            await db.execute("ALTER TABLE players ADD COLUMN avatar TEXT")
+        # Migration: an alliance's tag and avatar used to be copied onto every player (players.alliance_tag /
+        # alliance_avatar). They now live once in swept_alliances; the tag is left NULL so the sweep refetches it.
+        legacy = [c for c in ("alliance_tag", "alliance_avatar") if c in player_columns]
+        if legacy:
+            if "alliance_avatar" in legacy:
+                await db.execute(
+                    """
+                    INSERT OR IGNORE INTO swept_alliances (guild_id, name, avatar)
+                    SELECT guild_id, alliance, MAX(alliance_avatar) FROM players
+                    WHERE source = 'sweep' AND alliance IS NOT NULL AND alliance != '' GROUP BY guild_id, alliance
+                    """
+                )
+            for column in legacy:
+                await db.execute(f"ALTER TABLE players DROP COLUMN {column}")
 
         # Migration: player_links.discord_username/discord_nickname were added so /linkplayer
         # keeps a snapshot of who a player is linked to, without needing a live Discord lookup.
@@ -415,6 +458,185 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
     }
 
 
+async def get_last_sweep_at(guild_id: int) -> Optional[int]:
+    """Unix time of the newest daily-sweep update for this guild, or None if it has never been swept."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT MAX(updated_at) FROM players WHERE guild_id = ? AND source = 'sweep'", (str(guild_id),)
+        ) as cur:
+            row = await cur.fetchone()
+    return row[0] if row else None
+
+
+async def get_missing_sweep_data(guild_id: int) -> set[str]:
+    """
+    What is still unknown (NULL) for the guild's current swept players and alliances, as a subset of
+    {'alliance', 'avatar', 'tag', 'alliance_avatar'}. Only rows stored before those fields existed have gaps.
+    """
+    guild_id_str = str(guild_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            """
+            SELECT SUM(alliance IS NULL), SUM(avatar IS NULL)
+            FROM players WHERE guild_id = ? AND source = 'sweep' AND active != 'Historical'
+            """,
+            (guild_id_str,),
+        ) as cur:
+            no_alliance, no_avatar = [bool(v) for v in await cur.fetchone()]
+        async with db.execute(
+            """
+            SELECT SUM(a.name IS NULL OR a.tag IS NULL), SUM(a.name IS NULL OR a.avatar IS NULL)
+            FROM (SELECT DISTINCT alliance FROM players
+                  WHERE guild_id = ? AND source = 'sweep' AND active != 'Historical' AND alliance IS NOT NULL AND alliance != '') cu
+            LEFT JOIN swept_alliances a ON a.guild_id = ? AND a.name = cu.alliance
+            """,
+            (guild_id_str, guild_id_str),
+        ) as cur:
+            no_tag, no_alliance_avatar = [bool(v) for v in await cur.fetchone()]
+    missing = {name for name, gap in (("alliance", no_alliance), ("avatar", no_avatar), ("tag", no_tag), ("alliance_avatar", no_alliance_avatar)) if gap}
+    if "alliance" in missing:  # players get their alliance in this pass, so its details have to be filled in too
+        missing |= {"tag", "alliance_avatar"}
+    return missing
+
+
+async def backfill_sweep(
+    guild_id: int,
+    members: Optional[list[dict]],
+    alliance_avatars: dict[str, str],
+    alliance_tags: dict[str, str],
+    attempted: set[str],
+) -> None:
+    """
+    Fill only the empty fields of existing swept data, without touching stats or updated_at.
+    `members` ({player_id, alliance, avatar}) fills alliance/avatar per player; current swept players missing from it
+    have left the tracked alliances and are marked 'Historical'. `alliance_avatars` / `alliance_tags` map an alliance
+    name to its value and go to swept_alliances. For the fields named in `attempted`, whatever stays unknown becomes ''
+    so it isn't requested again.
+    """
+    guild_id_str = str(guild_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        if members is not None:
+            await db.executemany(
+                """
+                UPDATE players SET alliance = COALESCE(alliance, ?), avatar = COALESCE(avatar, ?)
+                WHERE guild_id = ? AND player_id = ? AND source = 'sweep'
+                """,
+                [(m["alliance"], m.get("avatar") or "", guild_id_str, m["player_id"]) for m in members],
+            )
+            listed = {m["player_id"] for m in members}
+            async with db.execute(
+                "SELECT player_id FROM players WHERE guild_id = ? AND source = 'sweep' AND active != 'Historical'",
+                (guild_id_str,),
+            ) as cur:
+                gone = [(guild_id_str, r[0]) for r in await cur.fetchall() if r[0] not in listed]
+            await db.executemany("UPDATE players SET active = 'Historical' WHERE guild_id = ? AND player_id = ?", gone)
+        # One alliance row per alliance the current players belong to, then fill in what was fetched.
+        await db.execute(
+            """
+            INSERT OR IGNORE INTO swept_alliances (guild_id, name)
+            SELECT DISTINCT guild_id, alliance FROM players
+            WHERE guild_id = ? AND source = 'sweep' AND active != 'Historical' AND alliance IS NOT NULL AND alliance != ''
+            """,
+            (guild_id_str,),
+        )
+        await db.executemany(
+            "UPDATE swept_alliances SET avatar = ? WHERE guild_id = ? AND name = ? AND avatar IS NULL",
+            [(avatar, guild_id_str, name) for name, avatar in alliance_avatars.items()],
+        )
+        await db.executemany(
+            "UPDATE swept_alliances SET tag = ? WHERE guild_id = ? AND name = ? AND tag IS NULL",
+            [(tag, guild_id_str, name) for name, tag in alliance_tags.items()],
+        )
+        for table, columns in (
+            ("players", {"alliance": "alliance", "avatar": "avatar"}),
+            ("swept_alliances", {"tag": "tag", "alliance_avatar": "avatar"}),
+        ):
+            fill = ", ".join(f"{col} = COALESCE({col}, '')" for key, col in columns.items() if key in attempted)  # fixed names, not user input
+            if fill:
+                extra = " AND source = 'sweep'" if table == "players" else ""
+                await db.execute(f"UPDATE {table} SET {fill} WHERE guild_id = ?{extra}", (guild_id_str,))
+        await db.commit()
+
+
+async def store_sweep(
+    guild_id: int, collected_at: str, iso_year: int, iso_week: int, start_date: str, players: list[dict], alliances: list[dict]
+) -> int:
+    """
+    Upsert one daily sweep into the current ISO week: a player's row for the week is overwritten by each run,
+    so the week ends up holding its last-day values. Each player dict has player_id, name, alliance, avatar, power,
+    resources and pvp_points; `alliances` ({name, tag, avatar}) are stored once in swept_alliances. Sweep players missing from this run are marked 'Historical'. Only name/status of players are
+    touched, so fields coming from /sync (roles, Discord info) survive. Returns the number of players stored.
+    """
+    guild_id_str = str(guild_id)
+    now = int(time.time())
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("PRAGMA foreign_keys = ON;")
+        # Reuse the week row a /sync export may already have created for this ISO week.
+        async with db.execute(
+            "SELECT week_id FROM weeks WHERE guild_id = ? AND year = ? AND week_number = ?",
+            (guild_id_str, iso_year, iso_week),
+        ) as cur:
+            row = await cur.fetchone()
+        week_id = row[0] if row else f"{iso_year}-W{iso_week:02d}"
+
+        await db.execute(
+            """
+            INSERT INTO weeks (guild_id, week_id, year, week_number, start_date, end_date, member_records, total_power, total_resources)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(guild_id, week_id) DO UPDATE SET
+                end_date = excluded.end_date, member_records = excluded.member_records,
+                total_power = excluded.total_power, total_resources = excluded.total_resources
+            """,
+            (guild_id_str, week_id, iso_year, iso_week, start_date, collected_at, len(players),
+             sum(p["power"] or 0 for p in players), sum(p["resources"] or 0 for p in players)),
+        )
+        await db.executemany(
+            """
+            INSERT INTO players (guild_id, player_id, player_name, active, source, alliance, avatar, updated_at)
+            VALUES (?, ?, ?, 'Yes', 'sweep', ?, ?, ?)
+            ON CONFLICT(guild_id, player_id) DO UPDATE SET
+                player_name = excluded.player_name, active = 'Yes', source = 'sweep',
+                alliance = excluded.alliance, avatar = excluded.avatar, updated_at = excluded.updated_at
+            """,
+            [(guild_id_str, p["player_id"], p["name"], p["alliance"], p.get("avatar") or "", now) for p in players],
+        )
+        await db.executemany(
+            """
+            INSERT INTO swept_alliances (guild_id, name, tag, avatar) VALUES (?, ?, ?, ?)
+            ON CONFLICT(guild_id, name) DO UPDATE SET tag = excluded.tag, avatar = excluded.avatar
+            """,
+            [(guild_id_str, a["name"], a.get("tag") or "", a.get("avatar") or "") for a in alliances],
+        )
+        await db.executemany(
+            """
+            INSERT INTO weekly_players (guild_id, week_id, player_id, player_name_snapshot, power, resources, pvp_points, record_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'swept')
+            ON CONFLICT(guild_id, week_id, player_id) DO UPDATE SET
+                player_name_snapshot = excluded.player_name_snapshot, power = excluded.power,
+                resources = excluded.resources, pvp_points = excluded.pvp_points
+            """,
+            [(guild_id_str, week_id, p["player_id"], p["name"], p["power"], p["resources"], p["pvp_points"]) for p in players],
+        )
+        await db.execute(
+            "UPDATE players SET active = 'Historical' WHERE guild_id = ? AND source = 'sweep' AND updated_at < ?",
+            (guild_id_str, now),
+        )
+        await db.commit()
+    return len(players)
+
+
+ALL_SWEPT = "*"  # alliance filter meaning "every player kept by the daily sweep" (the whole server view)
+
+
+def _alliance_clause(alliance: Optional[str]) -> tuple[str, list]:
+    """SQL (to append to a WHERE on players aliased `p`) and params restricting rows to swept players / one alliance."""
+    if alliance is None:
+        return "", []
+    if alliance == ALL_SWEPT:
+        return " AND p.source = 'sweep'", []
+    return " AND p.alliance = ?", [alliance]
+
+
 async def get_latest_week(guild_id: int) -> Optional[dict]:
     """
     Most recent week for this guild, by (year, week_number), not by string
@@ -437,15 +659,16 @@ async def get_latest_week(guild_id: int) -> Optional[dict]:
             return dict(row) if row else None
 
 
-async def get_power_leaderboard(guild_id: int, week_id: str, limit: Optional[int] = None) -> list[dict]:
-    query = """
-        SELECT COALESCE(p.player_name, wp.player_name_snapshot) AS name, wp.power AS value
+async def get_power_leaderboard(guild_id: int, week_id: str, limit: Optional[int] = None, alliance: Optional[str] = None) -> list[dict]:
+    clause, extra = _alliance_clause(alliance)
+    query = f"""
+        SELECT COALESCE(p.player_name, wp.player_name_snapshot) AS name, wp.power AS value, p.active AS active
         FROM weekly_players wp
         LEFT JOIN players p ON p.guild_id = wp.guild_id AND p.player_id = wp.player_id
-        WHERE wp.guild_id = ? AND wp.week_id = ? AND wp.power IS NOT NULL
+        WHERE wp.guild_id = ? AND wp.week_id = ? AND wp.power IS NOT NULL{clause}
         ORDER BY wp.power DESC
     """
-    params: list = [str(guild_id), week_id]
+    params: list = [str(guild_id), week_id, *extra]
     if limit is not None:
         query += " LIMIT ?"
         params.append(limit)
@@ -455,15 +678,16 @@ async def get_power_leaderboard(guild_id: int, week_id: str, limit: Optional[int
             return [dict(r) for r in await cur.fetchall()]
 
 
-async def get_resource_leaderboard(guild_id: int, week_id: str, limit: Optional[int] = None) -> list[dict]:
-    query = """
-        SELECT COALESCE(p.player_name, wp.player_name_snapshot) AS name, wp.resources AS value
+async def get_resource_leaderboard(guild_id: int, week_id: str, limit: Optional[int] = None, alliance: Optional[str] = None) -> list[dict]:
+    clause, extra = _alliance_clause(alliance)
+    query = f"""
+        SELECT COALESCE(p.player_name, wp.player_name_snapshot) AS name, wp.resources AS value, p.active AS active
         FROM weekly_players wp
         LEFT JOIN players p ON p.guild_id = wp.guild_id AND p.player_id = wp.player_id
-        WHERE wp.guild_id = ? AND wp.week_id = ? AND wp.resources IS NOT NULL
+        WHERE wp.guild_id = ? AND wp.week_id = ? AND wp.resources IS NOT NULL{clause}
         ORDER BY wp.resources DESC
     """
-    params: list = [str(guild_id), week_id]
+    params: list = [str(guild_id), week_id, *extra]
     if limit is not None:
         query += " LIMIT ?"
         params.append(limit)
@@ -473,12 +697,13 @@ async def get_resource_leaderboard(guild_id: int, week_id: str, limit: Optional[
             return [dict(r) for r in await cur.fetchall()]
 
 
-async def get_power_alltime(guild_id: int, limit: Optional[int] = None) -> list[dict]:
+async def get_power_alltime(guild_id: int, limit: Optional[int] = None, alliance: Optional[str] = None) -> list[dict]:
     """
     "All time" for a snapshot metric (power) means each player's highest
     recorded value across every synced week.
     """
-    query = """
+    clause, extra = _alliance_clause(alliance)
+    query = f"""
         WITH ranked AS (
             SELECT player_id, power, player_name_snapshot,
                    ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY power DESC) AS rn
@@ -488,10 +713,10 @@ async def get_power_alltime(guild_id: int, limit: Optional[int] = None) -> list[
         SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.power AS value, p.active AS active
         FROM ranked r
         LEFT JOIN players p ON p.guild_id = ? AND p.player_id = r.player_id
-        WHERE r.rn = 1
+        WHERE r.rn = 1{clause}
         ORDER BY r.power DESC
     """
-    params: list = [str(guild_id), str(guild_id)]
+    params: list = [str(guild_id), str(guild_id), *extra]
     if limit is not None:
         query += " LIMIT ?"
         params.append(limit)
@@ -501,9 +726,10 @@ async def get_power_alltime(guild_id: int, limit: Optional[int] = None) -> list[
             return [dict(r) for r in await cur.fetchall()]
 
 
-async def get_resources_alltime(guild_id: int, limit: Optional[int] = None) -> list[dict]:
+async def get_resources_alltime(guild_id: int, limit: Optional[int] = None, alliance: Optional[str] = None) -> list[dict]:
     """Peak resources ever recorded per player, across all synced weeks. See get_power_alltime."""
-    query = """
+    clause, extra = _alliance_clause(alliance)
+    query = f"""
         WITH ranked AS (
             SELECT player_id, resources, player_name_snapshot,
                    ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY resources DESC) AS rn
@@ -513,10 +739,10 @@ async def get_resources_alltime(guild_id: int, limit: Optional[int] = None) -> l
         SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.resources AS value, p.active AS active
         FROM ranked r
         LEFT JOIN players p ON p.guild_id = ? AND p.player_id = r.player_id
-        WHERE r.rn = 1
+        WHERE r.rn = 1{clause}
         ORDER BY r.resources DESC
     """
-    params: list = [str(guild_id), str(guild_id)]
+    params: list = [str(guild_id), str(guild_id), *extra]
     if limit is not None:
         query += " LIMIT ?"
         params.append(limit)
@@ -583,15 +809,22 @@ async def get_invasion_leaderboard(
             return [dict(r) for r in await cur.fetchall()]
 
 
-async def get_available_weeks(guild_id: int, limit: int = 25) -> list[dict]:
-    """Most recent weeks for this guild, newest first used to populate the 'specific week' picker."""
+async def get_available_weeks(guild_id: int, limit: int = 25, swept_only: bool = False) -> list[dict]:
+    """
+    Most recent weeks for this guild, newest first used to populate the 'specific week' picker.
+    With swept_only, only weeks holding daily-sweep records (not older /sync exports).
+    """
+    swept_clause = (
+        " AND week_id IN (SELECT week_id FROM weekly_players WHERE guild_id = weeks.guild_id AND record_status = 'swept')"
+        if swept_only else ""
+    )
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
-            """
+            f"""
             SELECT week_id, year, week_number
             FROM weeks
-            WHERE guild_id = ?
+            WHERE guild_id = ?{swept_clause}
             ORDER BY year DESC, week_number DESC
             LIMIT ?
             """,
@@ -600,7 +833,7 @@ async def get_available_weeks(guild_id: int, limit: int = 25) -> list[dict]:
             return [dict(r) for r in await cur.fetchall()]
 
 
-async def _get_metric_growth(guild_id: int, column: str, limit: Optional[int] = None) -> Optional[dict]:
+async def _get_metric_growth(guild_id: int, column: str, limit: Optional[int] = None, alliance: Optional[str] = None) -> Optional[dict]:
     """
     Week-over-week change in `column` (must be 'power' or 'resources' never
     user input) between the two most recently synced weeks. Returns None if
@@ -609,11 +842,18 @@ async def _get_metric_growth(guild_id: int, column: str, limit: Optional[int] = 
     """
     assert column in ("power", "resources"), "internal-only parameter, not user input"
 
-    weeks = await get_available_weeks(guild_id, limit=2)
+    # Growth only uses swept weeks, so older /sync exports don't produce misleading deltas; the exception is the
+    # guild's own synced alliance, whose history was recorded by /sync before the daily sweep started.
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT name FROM alliances WHERE guild_id = ? LIMIT 1", (str(guild_id),)) as cur:
+            own = await cur.fetchone()
+    swept_only = alliance is not None and not (own and alliance.lower() == (own[0] or "").lower())
+    weeks = await get_available_weeks(guild_id, limit=2, swept_only=swept_only)
     if len(weeks) < 2:
         return None
     latest_week, previous_week = weeks[0], weeks[1]
     guild_id_str = str(guild_id)
+    clause, extra = _alliance_clause(alliance)
 
     query = f"""
         SELECT COALESCE(p.player_name, lw.player_name_snapshot) AS name,
@@ -625,10 +865,10 @@ async def _get_metric_growth(guild_id: int, column: str, limit: Optional[int] = 
             ON pw.guild_id = lw.guild_id AND pw.player_id = lw.player_id AND pw.week_id = ?
         LEFT JOIN players p ON p.guild_id = lw.guild_id AND p.player_id = lw.player_id
         WHERE lw.guild_id = ? AND lw.week_id = ?
-              AND lw.{column} IS NOT NULL AND pw.{column} IS NOT NULL
+              AND lw.{column} IS NOT NULL AND pw.{column} IS NOT NULL{clause}
         ORDER BY delta DESC
     """
-    params: list = [previous_week["week_id"], guild_id_str, latest_week["week_id"]]
+    params: list = [previous_week["week_id"], guild_id_str, latest_week["week_id"], *extra]
     if limit is not None:
         query += " LIMIT ?"
         params.append(limit)
@@ -641,12 +881,12 @@ async def _get_metric_growth(guild_id: int, column: str, limit: Optional[int] = 
     return {"rows": rows, "latest_week": latest_week, "previous_week": previous_week}
 
 
-async def get_power_growth(guild_id: int, limit: Optional[int] = None) -> Optional[dict]:
-    return await _get_metric_growth(guild_id, "power", limit)
+async def get_power_growth(guild_id: int, limit: Optional[int] = None, alliance: Optional[str] = None) -> Optional[dict]:
+    return await _get_metric_growth(guild_id, "power", limit, alliance)
 
 
-async def get_resources_growth(guild_id: int, limit: Optional[int] = None) -> Optional[dict]:
-    return await _get_metric_growth(guild_id, "resources", limit)
+async def get_resources_growth(guild_id: int, limit: Optional[int] = None, alliance: Optional[str] = None) -> Optional[dict]:
+    return await _get_metric_growth(guild_id, "resources", limit, alliance)
 
 
 async def get_available_invasion_dates(guild_id: int, limit: int = 25) -> list[str]:
@@ -727,6 +967,165 @@ async def get_alliance_overview(guild_id: int) -> Optional[dict]:
         "inactive_count": inactive_count,
         "last_synced_at": last_synced_at,
         "latest_week": latest_week,
+    }
+
+
+async def get_swept_avatar_ids() -> list[str]:
+    """Distinct avatar ids of every swept player and swept alliance (all guilds)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            """
+            SELECT avatar FROM players WHERE source = 'sweep' AND avatar IS NOT NULL AND avatar != ''
+            UNION
+            SELECT avatar FROM swept_alliances WHERE avatar IS NOT NULL AND avatar != ''
+            """
+        ) as cur:
+            return [row[0] for row in await cur.fetchall()]
+
+
+async def get_alliance_only_avatar_ids() -> set[str]:
+    """Avatar ids used by a swept alliance but by no swept player: alliance emblems, which have no frame + portrait."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            """
+            SELECT DISTINCT avatar FROM swept_alliances WHERE avatar IS NOT NULL AND avatar != ''
+            EXCEPT
+            SELECT avatar FROM players WHERE source = 'sweep' AND avatar IS NOT NULL AND avatar != ''
+            """
+        ) as cur:
+            return {row[0] for row in await cur.fetchall()}
+
+
+async def get_matched_avatars() -> list[dict]:
+    """Settled matches ('matched' or 'manual') as {avatar_id, frame, portrait, status}, ordered by id."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT avatar_id, frame, portrait, status FROM avatar_matches WHERE status IN ('matched', 'manual') "
+            "AND frame IS NOT NULL AND portrait IS NOT NULL ORDER BY avatar_id"
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_avatar_composites() -> dict[str, tuple[str, str]]:
+    """{avatar_id: (frame, portrait)} for every avatar with a settled match ('matched' or 'manual')."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT avatar_id, frame, portrait FROM avatar_matches WHERE status IN ('matched', 'manual') AND frame IS NOT NULL AND portrait IS NOT NULL"
+        ) as cur:
+            return {row[0]: (row[1], row[2]) for row in await cur.fetchall()}
+
+
+async def get_avatar_match_states() -> dict[str, tuple[str, int]]:
+    """{avatar_id: (status, asset_count)} for every avatar already matched ('matched' or 'unmatched')."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT avatar_id, status, asset_count FROM avatar_matches") as cur:
+            return {row[0]: (row[1], row[2]) for row in await cur.fetchall()}
+
+
+async def save_avatar_matches(rows: list[dict]) -> None:
+    """Upsert matches: dicts with avatar_id, frame, portrait, score, status ('matched', 'unmatched', 'manual' or 'alliance'), asset_count."""
+    now = int(time.time())
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.executemany(
+            """
+            INSERT INTO avatar_matches (avatar_id, frame, portrait, score, status, asset_count, matched_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(avatar_id) DO UPDATE SET frame = excluded.frame, portrait = excluded.portrait, score = excluded.score,
+                status = excluded.status, asset_count = excluded.asset_count, matched_at = excluded.matched_at
+            """,
+            [(r["avatar_id"], r["frame"], r["portrait"], r["score"], r["status"], r["asset_count"], now) for r in rows],
+        )
+        await db.commit()
+
+
+async def get_unmatched_avatars() -> list[dict]:
+    """Avatars the matcher couldn't place, with its best guess: {avatar_id, frame, portrait}. Manual matches are not listed."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT avatar_id, frame, portrait FROM avatar_matches WHERE status = 'unmatched' ORDER BY avatar_id") as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_avatar_match(avatar_id: str) -> dict | None:
+    """The stored match of one avatar id (frame/portrait are file stems, e.g. skin_30101 / skin_40004), or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT * FROM avatar_matches WHERE avatar_id = ?", (avatar_id,)) as cur:
+            row = await cur.fetchone()
+            return dict(row) if row else None
+
+
+async def get_swept_alliances(guild_id: int) -> list[str]:
+    """Alliances of the players the daily sweep currently tracks, strongest first (by latest-week power)."""
+    latest = await get_latest_week(guild_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            """
+            SELECT p.alliance FROM players p
+            LEFT JOIN weekly_players wp ON wp.guild_id = p.guild_id AND wp.player_id = p.player_id AND wp.week_id = ?
+            WHERE p.guild_id = ? AND p.source = 'sweep' AND p.active != 'Historical' AND p.alliance IS NOT NULL AND p.alliance != ''
+            GROUP BY p.alliance
+            ORDER BY SUM(COALESCE(wp.power, 0)) DESC
+            """,
+            (latest["week_id"] if latest else None, str(guild_id)),
+        ) as cur:
+            return [row[0] for row in await cur.fetchall()]
+
+
+async def get_sweep_overview(guild_id: int, alliance: str) -> Optional[dict]:
+    """
+    Overview of the swept players for a guild: `alliance` is one alliance name, or ALL_SWEPT for the whole server.
+    The whole-server view also lists each alliance's member count and power (`breakdown`).
+    """
+    clause, extra = _alliance_clause(alliance)
+    guild_id_str = str(guild_id)
+    latest_week = await get_latest_week(guild_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            f"""
+            SELECT COUNT(*) AS tracked, SUM(p.active != 'Historical') AS current_members,
+                   SUM(p.active = 'Yes') AS active, MAX(p.updated_at) AS last_updated
+            FROM players p WHERE p.guild_id = ?{clause}
+            """,
+            [guild_id_str, *extra],
+        ) as cur:
+            counts = dict(await cur.fetchone())
+        if not counts["tracked"]:
+            return None
+        info = {}
+        if alliance != ALL_SWEPT:
+            async with db.execute("SELECT tag, avatar FROM swept_alliances WHERE guild_id = ? AND name = ?", (guild_id_str, alliance)) as cur:
+                info = dict(await cur.fetchone() or {})
+        totals, breakdown = None, []
+        if latest_week:
+            async with db.execute(
+                f"""
+                SELECT COUNT(*) AS records, SUM(wp.power) AS power, SUM(wp.resources) AS resources
+                FROM weekly_players wp JOIN players p ON p.guild_id = wp.guild_id AND p.player_id = wp.player_id
+                WHERE wp.guild_id = ? AND wp.week_id = ?{clause}
+                """,
+                [guild_id_str, latest_week["week_id"], *extra],
+            ) as cur:
+                totals = dict(await cur.fetchone())
+            if alliance == ALL_SWEPT:
+                async with db.execute(
+                    """
+                    SELECT p.alliance AS name, sa.tag AS tag, COUNT(*) AS members, SUM(wp.power) AS power
+                    FROM weekly_players wp JOIN players p ON p.guild_id = wp.guild_id AND p.player_id = wp.player_id
+                    LEFT JOIN swept_alliances sa ON sa.guild_id = p.guild_id AND sa.name = p.alliance
+                    WHERE wp.guild_id = ? AND wp.week_id = ? AND p.source = 'sweep' AND p.alliance IS NOT NULL AND p.alliance != ''
+                    GROUP BY p.alliance ORDER BY power DESC
+                    """,
+                    (guild_id_str, latest_week["week_id"]),
+                ) as cur:
+                    breakdown = [dict(r) for r in await cur.fetchall()]
+    return {
+        "server_number": await get_server_number(guild_id), "tag": info.get("tag"), "avatar": info.get("avatar"),
+        "tracked": counts["tracked"], "current_members": counts["current_members"] or 0,
+        "active": counts["active"] or 0, "last_updated": counts["last_updated"],
+        "latest_week": latest_week, "totals": totals, "breakdown": breakdown,
     }
 
 
@@ -1102,12 +1501,13 @@ async def search_players(guild_id: int, query: str, limit: int = 25) -> list[dic
         db.row_factory = aiosqlite.Row
         async with db.execute(
             """
-            SELECT player_id, player_name, active
-            FROM players
-            WHERE guild_id = ? AND player_name LIKE ? ESCAPE '\\'
+            SELECT p.player_id, p.player_name, p.active, sa.tag AS alliance_tag
+            FROM players p
+            LEFT JOIN swept_alliances sa ON sa.guild_id = p.guild_id AND sa.name = p.alliance
+            WHERE p.guild_id = ? AND p.player_name LIKE ? ESCAPE '\\'
             ORDER BY
-                CASE WHEN player_name LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END,
-                player_name COLLATE NOCASE ASC
+                CASE WHEN p.player_name LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END,
+                p.player_name COLLATE NOCASE ASC
             LIMIT ?
             """,
             (str(guild_id), f"%{escaped}%", f"{escaped}%", limit),
@@ -1121,10 +1521,12 @@ async def get_player(guild_id: int, player_id: int) -> Optional[dict]:
         db.row_factory = aiosqlite.Row
         async with db.execute(
             """
-            SELECT player_id, player_name, active, alliance_role, join_date, leave_date,
-                   discord, discord_name, weekly_activity, activity_reason, reliable, inactive_since
-            FROM players
-            WHERE guild_id = ? AND player_id = ?
+            SELECT p.player_id, p.player_name, p.active, p.alliance_role, p.join_date, p.leave_date,
+                   p.discord, p.discord_name, p.weekly_activity, p.activity_reason, p.reliable, p.inactive_since,
+                   p.alliance, sa.tag AS alliance_tag, p.source, p.avatar
+            FROM players p
+            LEFT JOIN swept_alliances sa ON sa.guild_id = p.guild_id AND sa.name = p.alliance
+            WHERE p.guild_id = ? AND p.player_id = ?
             """,
             (str(guild_id), player_id),
         ) as cur:
