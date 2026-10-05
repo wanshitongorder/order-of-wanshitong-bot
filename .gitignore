@@ -4,3 +4,4 @@ __pycache__/
 .env.*
 project_details.md
 *.owstcanonical
+assets/images/avatars/
