@@ -11,9 +11,12 @@ import discord
 from datetime import datetime, timezone
 
 import database
+from events.avatars import avatar_image
 from views.stats_view import VIEW_TIMEOUT_SECONDS, _fmt_delta, _fmt_number, _fmt_pct
 
 logger = logging.getLogger("arc-alliance-bot")
+
+AVATAR_ATTACHMENT = "avatar.png"
 
 MAX_BATTLE_ROWS = 10  # keeps the battle-record field well under Discord's 1024-char field value limit
 
@@ -119,6 +122,7 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
         title=f"📜 {player['player_name']}",
         description=(
             f"Player ID `{player['player_id']}`"
+            + (f" • Alliance: {player['alliance']}" + (f" [{player['alliance_tag']}]" if player.get("alliance_tag") else "") if player.get("alliance") else "")
             + (f" • Role: {player['alliance_role']}" if player["alliance_role"] else "")
         ),
         color=discord.Color.dark_gold(),
@@ -130,6 +134,8 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
     embed.add_field(name="Status", value=f"{status_label}\n*{status_desc}*", inline=True)
 
     linked_user_id = await database.get_player_link_user(state.guild_id, state.player_id)
+    # Swept players come with no Discord info, so the field only appears once an admin has run /linkplayer.
+    show_discord = player.get("source") != "sweep" or linked_user_id
     if player["discord"] == "Yes":
         # discord == "Yes" means the player is on the alliance's Discord
         # server, not that any account-linking has happened
@@ -141,10 +147,11 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
         discord_val += f"\n<@{linked_user_id}>"
     elif player["discord"] == "Yes":
         discord_val += "\n🔗 *Not linked*"
-    embed.add_field(name="Discord", value=discord_val, inline=True)
+    if show_discord:
+        embed.add_field(name="Discord", value=discord_val, inline=True)
     if player.get("inactive_since"):
         embed.add_field(name="Inactive Since", value=_fmt_inactive_since(player["inactive_since"]), inline=True)
-    else:
+    elif show_discord:
         embed.add_field(name="\u200b", value="\u200b", inline=True)  # spacer to keep the 3-column grid aligned
 
     if idx is None:
@@ -194,9 +201,10 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
     week_damage = sum(damages) if damages else None
     best_hit = max(damages) if damages else None
 
-    embed.add_field(name="Invasion Participations", value=str(len(invasions)), inline=True)
-    embed.add_field(name="Total Invasion Damage", value=_fmt_number(week_damage) if week_damage is not None else "—", inline=True)
-    embed.add_field(name="Best Invasion Damage", value=_fmt_number(best_hit) if best_hit is not None else "—", inline=True)
+    if invasions:  # no invasion data for this week -> leave the whole invasion section out
+        embed.add_field(name="Invasion Participations", value=str(len(invasions)), inline=True)
+        embed.add_field(name="Total Invasion Damage", value=_fmt_number(week_damage) if week_damage is not None else "—", inline=True)
+        embed.add_field(name="Best Invasion Damage", value=_fmt_number(best_hit) if best_hit is not None else "—", inline=True)
 
     if invasions:
         lines = [
@@ -268,10 +276,18 @@ class PlayerStatsView(discord.ui.View):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
         self.state = PlayerStatsState(guild_id, player_id)
         self.message: discord.Message | None = None
+        self.avatar_path = None  # in-game avatar of a swept player, attached to the first message only
+
+    def avatar_file(self) -> list[discord.File]:
+        """The `files=` list for the first send; later edits keep the attachment, so they don't resend it."""
+        return [discord.File(self.avatar_path, filename=AVATAR_ATTACHMENT)] if self.avatar_path else []
 
     async def _rebuild_items(self) -> discord.Embed:
         player, history, idx = await _load_player_context(self.state)
         embed = await _render_embed(self.state, player, history, idx)
+        self.avatar_path = await avatar_image((player or {}).get("avatar"))
+        if self.avatar_path:
+            embed.set_thumbnail(url=f"attachment://{AVATAR_ATTACHMENT}")
 
         self.clear_items()
         if idx is not None:

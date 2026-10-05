@@ -259,10 +259,11 @@ class GatherPanelView(discord.ui.LayoutView):
         controls.add_item(ModeButton(guild_id, user.id, mode))
         container.add_item(controls)
         running = [r for r in RESOURCES if _is_running(timers.get(r), now)]
-        if running:
-            for i in range(0, len(running), 5):  # an action row holds at most 5 buttons
+        # Gather timers on one row, airships on another (each group is at most 4 buttons, under the row limit of 5).
+        for group in ([r for r in running if r not in AIRSHIPS], [r for r in running if r in AIRSHIPS]):
+            if group:
                 cancels = discord.ui.ActionRow()
-                for resource in running[i:i + 5]:
+                for resource in group:
                     cancels.add_item(CancelButton(guild_id, user.id, resource))
                 container.add_item(cancels)
         where = "by DM (or in the channel if your DMs are closed)" if mode == "dm" else "with a ping in the channel where you set the timer"

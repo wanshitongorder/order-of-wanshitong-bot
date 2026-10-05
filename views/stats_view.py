@@ -9,9 +9,11 @@ from datetime import datetime, timezone
 import discord
 
 import database
+from events.avatars import avatar_image
 
 logger = logging.getLogger("wan-shi-tong-bot.stats_view")
 
+AVATAR_ATTACHMENT = "avatar.png"
 VIEW_TIMEOUT_SECONDS = 600
 PAGE_SIZE = 10
 
@@ -35,6 +37,10 @@ SCOPES_BY_STAT = {
     ],
 }
 DEFAULT_SCOPE = {"power": "week", "resources": "week", "invasions": "all_time"}
+
+
+_GROWTH_HINT = "Need at least two synced weeks to show growth — run `/sync` again after your next weekly export."
+_GROWTH_HINT_SWEPT = "Need at least two weeks of data to show growth — check back next week."
 
 
 def _fmt_number(n) -> str:
@@ -71,6 +77,10 @@ def _fmt_timestamp(unix_ts) -> str:
     return f"<t:{int(dt.timestamp())}:R>"
 
 
+def _tag(tag) -> str:
+    return f" [{tag}]" if tag else ""
+
+
 def _medal(rank: int) -> str:
     return {1: "🥇", 2: "🥈", 3: "🥉"}.get(rank, f"`#{rank}`")
 
@@ -83,7 +93,45 @@ def _paginate(rows: list[dict], page: int) -> tuple[list[dict], int, int]:
     return rows[start : start + PAGE_SIZE], page, total_pages
 
 
+async def build_sweep_overview_embed(state: "StatsState") -> discord.Embed:
+    """Overview for the special guilds: the whole server (all tracked alliances) or one alliance."""
+    overview = await database.get_sweep_overview(state.guild_id, state.alliance)
+    if overview is None:
+        return discord.Embed(
+            title="No data yet",
+            description="No data has been collected for this view yet. It is refreshed once a day.",
+            color=discord.Color.orange(),
+        )
+
+    state.avatar_id = overview.get("avatar") if state.alliance != database.ALL_SWEPT else None
+    server = f"Server {overview['server_number']}" if overview.get("server_number") else "Server"
+    whole_server = state.alliance == database.ALL_SWEPT
+    embed = discord.Embed(title=f"{server} — Top Alliances" if whole_server else f"{state.alliance}{_tag(overview['tag'])} — {server}", color=discord.Color.blurple())
+    embed.add_field(name="Players" if whole_server else "Members", value=f"**{overview['current_members']}**", inline=True)
+    embed.add_field(name="All-Time Tracked", value=f"**{overview['tracked']}**\n*Includes players who've since left*", inline=True)
+    embed.add_field(name="Last updated", value=_fmt_timestamp(overview["last_updated"]), inline=True)
+
+    week, totals = overview["latest_week"], overview["totals"]
+    if week and totals:
+        embed.add_field(
+            name=f"Latest week (W{week.get('week_number')})",
+            value=(
+                f"Total power: **{_fmt_number(totals['power'])}**\n"
+                f"Total resources: **{_fmt_number(totals['resources'])}**\n"
+                f"Stats recorded for **{totals['records']}** members this week"
+            ),
+            inline=False,
+        )
+    if overview["breakdown"]:
+        lines = [f"{_medal(i)} **{a['name']}**{_tag(a['tag'])} — {_fmt_number(a['power'])} power ({a['members']} members)" for i, a in enumerate(overview["breakdown"], start=1)]
+        embed.add_field(name="Alliances", value="\n".join(lines), inline=False)
+    embed.set_footer(text="Use the dropdown below to view a leaderboard.")
+    return embed
+
+
 async def build_overview_embed(state: "StatsState") -> discord.Embed:
+    if state.alliance is not None:
+        return await build_sweep_overview_embed(state)
     overview = await database.get_alliance_overview(state.guild_id)
     if overview is None:
         return discord.Embed(
@@ -135,15 +183,15 @@ async def build_overview_embed(state: "StatsState") -> discord.Embed:
 
 async def build_power_embed(state: "StatsState") -> discord.Embed:
     if state.scope == "all_time":
-        rows = await database.get_power_alltime(state.guild_id)
+        rows = await database.get_power_alltime(state.guild_id, alliance=state.alliance)
         footer = "All time (peak power per player)"
         return _build_leaderboard_embed(STAT_LABELS["power"], discord.Color.gold(), rows, state, footer, unit="", show_departed=True)
     elif state.scope == "growth":
-        growth = await database.get_power_growth(state.guild_id)
+        growth = await database.get_power_growth(state.guild_id, alliance=state.alliance)
         if growth is None:
             return discord.Embed(
                 title=STAT_LABELS["power"],
-                description="Need at least two synced weeks to show growth — run `/sync` again after your next weekly export.",
+                description=_GROWTH_HINT_SWEPT if state.alliance else _GROWTH_HINT,
                 color=discord.Color.orange(),
             )
         footer = f"Week {growth['previous_week']['week_number']} → Week {growth['latest_week']['week_number']}"
@@ -156,22 +204,22 @@ async def build_power_embed(state: "StatsState") -> discord.Embed:
                 description="No weekly data has been synced yet. Run `/sync` first.",
                 color=discord.Color.orange(),
             )
-        rows = await database.get_power_leaderboard(state.guild_id, week["week_id"])
+        rows = await database.get_power_leaderboard(state.guild_id, week["week_id"], alliance=state.alliance)
         footer = f"Week {week.get('week_number')}"
         return _build_leaderboard_embed(STAT_LABELS["power"], discord.Color.gold(), rows, state, footer, unit="")
 
 
 async def build_resources_embed(state: "StatsState") -> discord.Embed:
     if state.scope == "all_time":
-        rows = await database.get_resources_alltime(state.guild_id)
+        rows = await database.get_resources_alltime(state.guild_id, alliance=state.alliance)
         footer = "All time (peak resources per player)"
         return _build_leaderboard_embed(STAT_LABELS["resources"], discord.Color.green(), rows, state, footer, unit="", show_departed=True)
     elif state.scope == "growth":
-        growth = await database.get_resources_growth(state.guild_id)
+        growth = await database.get_resources_growth(state.guild_id, alliance=state.alliance)
         if growth is None:
             return discord.Embed(
                 title=STAT_LABELS["resources"],
-                description="Need at least two synced weeks to show growth — run `/sync` again after your next weekly export.",
+                description=_GROWTH_HINT_SWEPT if state.alliance else _GROWTH_HINT,
                 color=discord.Color.orange(),
             )
         footer = f"Week {growth['previous_week']['week_number']} → Week {growth['latest_week']['week_number']}"
@@ -184,7 +232,7 @@ async def build_resources_embed(state: "StatsState") -> discord.Embed:
                 description="No weekly data has been synced yet. Run `/sync` first.",
                 color=discord.Color.orange(),
             )
-        rows = await database.get_resource_leaderboard(state.guild_id, week["week_id"])
+        rows = await database.get_resource_leaderboard(state.guild_id, week["week_id"], alliance=state.alliance)
         footer = f"Week {week.get('week_number')}"
         return _build_leaderboard_embed(STAT_LABELS["resources"], discord.Color.green(), rows, state, footer, unit="")
 
@@ -274,6 +322,7 @@ def _build_leaderboard_embed(
 ) -> discord.Embed:
     page_rows, clamped_page, total_pages = _paginate(rows, state.page)
     state.page = clamped_page  # keep state in sync if it was out of range
+    show_departed = show_departed or bool(state.alliance)  # the per-alliance views flag leavers on every board
 
     if not rows:
         description = "No records found for this view. Try a different time scope, or run `/sync` first."
@@ -305,8 +354,10 @@ BUILDERS = {
 class StatsState:
     """Mutable state for one /stats message. Kept separate from the View for clarity."""
 
-    def __init__(self, guild_id: int):
+    def __init__(self, guild_id: int, alliance: str | None = None):
         self.guild_id = guild_id
+        self.avatar_id: str | None = None  # set by the sweep overview: the alliance's avatar id
+        self.alliance = alliance  # None = this guild's own alliance (/sync data); else an alliance name or database.ALL_SWEPT
         self.stat = "overview"  # Changed from "power" to "overview"
         self.scope = DEFAULT_SCOPE.get("overview", "all_time")  # Safely defaults since overview has no scopes
         self.week_id: str | None = None
@@ -332,6 +383,7 @@ class StatSelect(discord.ui.Select):
         options = [
             discord.SelectOption(label=STAT_LABELS[key], value=key, default=(key == state.stat))
             for key in STATS
+            if not (state.alliance and key == "invasions")  # no invasion data for the daily-collected guilds
         ]
         super().__init__(placeholder="Choose a stat to view...", options=options, min_values=1, max_values=1, row=0)
 
@@ -417,14 +469,22 @@ class NextButton(discord.ui.Button):
 
 
 class StatsView(discord.ui.View):
-    def __init__(self, guild_id: int):
+    def __init__(self, guild_id: int, alliance: str | None = None):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
-        self.state = StatsState(guild_id)
+        self.state = StatsState(guild_id, alliance)
         self.message: discord.Message | None = None
+        self.avatar_path = None  # alliance avatar for the overview of /alliancestats; attached only while the overview is shown
+
+    def avatar_file(self) -> list[discord.File]:
+        """The `files=` list for the first send."""
+        return [discord.File(self.avatar_path, filename=AVATAR_ATTACHMENT)] if self.avatar_path else []
 
     async def _rebuild_items(self) -> discord.Embed:
         """Query data, build the embed, and rebuild the component layout to match current state."""
         embed = await BUILDERS[self.state.stat](self.state)
+        self.avatar_path = await avatar_image(self.state.avatar_id) if self.state.stat == "overview" else None
+        if self.avatar_path:
+            embed.set_thumbnail(url=f"attachment://{AVATAR_ATTACHMENT}")
 
         self.clear_items()
         self.add_item(StatSelect(self.state))
@@ -463,7 +523,12 @@ class StatsView(discord.ui.View):
                 "❌ Something went wrong loading that view. This has been logged.", ephemeral=True
             )
             return
-        await interaction.response.edit_message(embed=embed, view=self)
+        if self.state.alliance is None:
+            await interaction.response.edit_message(embed=embed, view=self)
+        else:
+            # An attachment stays on the message until it's dropped, and unreferenced it shows as a loose image under the
+            # leaderboards: re-attach the avatar for the overview, clear it for every other view.
+            await interaction.response.edit_message(embed=embed, view=self, attachments=self.avatar_file())
 
     async def initial_embed(self) -> discord.Embed:
         return await self._rebuild_items()
