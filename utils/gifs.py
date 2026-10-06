@@ -1,9 +1,9 @@
 """
 Shared GIF handling for the fun commands (/iroh, /benderquiz).
 
-A GIF comes from a local folder (attached to the message) and/or a list of URLs. Direct image links go straight into
-the embed; Tenor/Giphy page links (e.g. https://tenor.com/view/...) are resolved once to their direct GIF and cached,
-and the embed points at that URL, so nothing is downloaded. With nothing configured the embed simply has no GIF.
+A GIF comes from a local folder (attached to the message) and/or a list of URLs. Direct image links go straight into the
+embed; Tenor/Giphy page links (e.g. https://tenor.com/view/...) are resolved once to their direct GIF and cached, and
+the embed points at that URL, so nothing is downloaded. With nothing configured the embed simply has no GIF.
 """
 from __future__ import annotations
 
@@ -44,8 +44,8 @@ async def direct_url(url: str) -> str | None:
 async def attach_gif(embed: discord.Embed, folder: Path, urls: list[str], name: str) -> tuple[discord.File | None, str | None]:
     """Pick a random GIF from `folder` and `urls` and set it as the embed image.
 
-    Returns (file to attach, link to post as text). The link is only returned when a page link couldn't be
-    resolved, so the caller can fall back to posting it below the embed.
+    Returns (file to attach, link to post as text). The link is only returned when a page link couldn't be resolved,
+    so the caller can fall back to posting it below the embed.
     """
     local = [p for p in folder.glob("*") if p.suffix.lower() in IMAGE_SUFFIXES] if folder.is_dir() else []
     choices: list[str | Path] = [*local, *urls]

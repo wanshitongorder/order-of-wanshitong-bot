@@ -1,7 +1,7 @@
 """
-Renders frame x portrait combinations into assets/images/avatars/<frame>__<portrait>.png.
-The bot builds only the ones it needs, when it needs them (build_one / ensure_composite); a frame's opening is found once and
-kept in memory, which is most of the cost of a composite. Bulk build: python utils/build_avatars.py [--force]
+Renders frame x portrait combinations into assets/images/avatars/<frame>__<portrait>.png. The bot builds only the ones
+it needs, when it needs them (build_one / ensure_composite); a frame's opening is found once and kept in memory, which
+is most of the cost of a composite. Bulk build: python utils/build_avatars.py [--force]
 """
 from __future__ import annotations
 
@@ -37,7 +37,9 @@ def frame_opening(frame: Image.Image) -> tuple[Image.Image, tuple[int, int, int,
 
 
 def portrait_layer(path: Path, frame: Image.Image, opening=None) -> Image.Image:
-    """The portrait scaled to cover the frame's opening and clipped to it (plus TUCK). `opening` caches frame_opening(frame)."""
+    """The portrait scaled to cover the frame's opening and clipped to it (plus TUCK). `opening` caches
+    frame_opening(frame).
+    """
     hole, (x0, y0, x1, y1) = opening or frame_opening(frame)
     size = max(x1 - x0, y1 - y0) + 2 * TUCK
     portrait = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
@@ -67,7 +69,9 @@ def composite_file(frame_stem: str, portrait_stem: str) -> Path:
 
 
 def build_one(frame_stem: str, portrait_stem: str, force: bool = False) -> Path:
-    """The composite file for this pair, rendered first if it isn't on disk. Blocking (a few ms to ~100 ms): call it from a thread."""
+    """The composite file for this pair, rendered first if it isn't on disk. Blocking (a few ms to ~100 ms): call it
+    from a thread.
+    """
     out = composite_file(frame_stem, portrait_stem)
     if out.exists() and not force:
         return out

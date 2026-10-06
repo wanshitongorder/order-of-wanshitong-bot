@@ -1,7 +1,7 @@
 """
 Rebuilds the MGM battlefield map from the game's own assets: the four world_fortwar_simple tiles (background) and
-fortwar_territory.png (one flat colour per territory). Writes assets/images/events/mgm/mgm_map_rebuilt.png.
-Run: python -m utils.build_map [--size N] [--debug]   (--debug also writes mgm_map_labels.png, the quantised territories)
+fortwar_territory.png (one flat colour per territory). Writes assets/images/events/mgm/mgm_map_rebuilt.png. Run: python
+-m utils.build_map [--size N] [--debug]   (--debug also writes mgm_map_labels.png, the quantised territories)
 """
 from __future__ import annotations
 
@@ -61,7 +61,8 @@ def territory_labels() -> tuple[np.ndarray, np.ndarray]:
 
     The map is a 50x50 grid whose outer ring is the frame. Every cell has its territory id printed in it, so two
     neighbouring cells belong together when both their colour and their digits match; colour alone can't tell apart
-    two territories with nearly the same green, nor cope with the noise inside one."""
+    two territories with nearly the same green, nor cope with the noise inside one.
+    """
     img = Image.open(TERRITORY).convert("RGB")
     pitch = img.width / (GRID + 2)
     patches = np.empty((GRID, GRID, DIGIT_PX, DIGIT_PX, 3))
@@ -86,7 +87,9 @@ def territory_labels() -> tuple[np.ndarray, np.ndarray]:
 
 
 def join_cells(cells: np.ndarray, digits: np.ndarray) -> np.ndarray:
-    """Connected areas of neighbouring cells whose colours are within JOIN_COLOR and whose digits are within JOIN_DIGITS."""
+    """Connected areas of neighbouring cells whose colours are within JOIN_COLOR and whose digits are within
+    JOIN_DIGITS.
+    """
     h, w, _ = cells.shape
     labels = -np.ones((h, w), dtype=int)
     n = 0
@@ -110,7 +113,8 @@ def join_cells(cells: np.ndarray, digits: np.ndarray) -> np.ndarray:
 
 def merge_pieces(labels: np.ndarray) -> np.ndarray:
     """Merges every area of fewer than PIECE_CELLS cells into the neighbour it shares the most border with: markers
-    printed inside a territory, and blurred edge cells."""
+    printed inside a territory, and blurred edge cells.
+    """
     labels = labels.copy()
     h, w = labels.shape
     while True:

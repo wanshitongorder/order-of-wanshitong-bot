@@ -1,8 +1,7 @@
 """
-Event reminders: a once-a-minute loop that posts a single combined "events
-started" message to each guild's /setupeventpanel channel whenever events begin
-(typically all at once at the daily reset), based on the scheduling engine in
-events/schedule.py. Admins choose which events are included with /eventreminders.
+Event reminders: a once-a-minute loop that posts a single combined "events started" message to each guild's
+/setupeventpanel channel whenever events begin (typically all at once at the daily reset), based on the scheduling
+engine in events/schedule.py. Admins choose which events are included with /eventreminders.
 """
 from __future__ import annotations
 

@@ -310,9 +310,8 @@ def _read_archive_db(db_bytes: bytes, manifest: dict) -> ParsedArchive:
 # --- Public entry point ----------------------------------------------------
 
 def parse_owstcanonical(raw: bytes) -> ParsedArchive:
-    """
-    Parse raw .owstcanonical file bytes into a ParsedArchive.
-    Raises OwstcanonicalParseError with a user-safe message on any failure.
+    """Parse raw .owstcanonical file bytes into a ParsedArchive. Raises OwstcanonicalParseError with a user-safe message
+    on any failure.
     """
     if len(raw) > MAX_FILE_SIZE_BYTES:
         raise OwstcanonicalParseError(f"File is too large ({len(raw)} bytes, max {MAX_FILE_SIZE_BYTES}).")

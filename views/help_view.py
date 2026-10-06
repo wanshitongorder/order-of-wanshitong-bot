@@ -1,5 +1,5 @@
 """
-Ephemeral /help view: a dropdown that swaps the embed between help sections.
+/help: a dropdown that swaps the embed between help sections.
 """
 from __future__ import annotations
 

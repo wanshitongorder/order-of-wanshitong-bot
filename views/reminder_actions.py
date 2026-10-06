@@ -1,5 +1,5 @@
 """
-Persistent "Event Info" / "Event Guide" buttons attached to event reminder messages.
+Event reminder messages: the Event Info / Event Guide buttons on reminder posts, plus the ephemeral views they open.
 """
 from __future__ import annotations
 

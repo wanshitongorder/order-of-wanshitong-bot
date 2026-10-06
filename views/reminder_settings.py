@@ -1,7 +1,5 @@
 """
-Event reminder picker (/eventreminders, and shown at the end of /setupeventpanel):
-lets an admin choose which of their server's events get a start reminder in the
-guild's event channel.
+/eventreminders (also shown at the end of /setupeventpanel): pick which events get a reminder when they start.
 """
 from __future__ import annotations
 
@@ -27,10 +25,9 @@ def _pages(events: list[EventDef]) -> list[list[EventDef]]:
 
 
 def _short_label(name: str) -> str:
-    """
-    Event names can run long ("Murong's Grand Melee / MGM", "The Greatest Leader / TGL (Single
-    Server)"). The part after a "/" is the in-game abbreviation players actually go by, and for
-    the TGL variants it's also what tells them apart, so prefer it over the full name.
+    """Event names can run long ("Murong's Grand Melee / MGM", "The Greatest Leader / TGL (Single Server)"). The part
+    after a "/" is the in-game abbreviation players actually go by, and for the TGL variants it's also what tells
+    them apart, so prefer it over the full name.
     """
     if "/" in name:
         name = name.split("/", 1)[1].strip()
@@ -108,9 +105,8 @@ class EventReminderSettingsView(discord.ui.View):
 
     @classmethod
     async def create(cls, guild_id: int) -> EventReminderSettingsView | None:
-        """
-        Picker for the events that exist on this guild's server. Returns None if the guild has no
-        server set (or none with schedule data), since which events apply depends on the server.
+        """Picker for the events that exist on this guild's server. Returns None if the guild has no server set (or none
+        with schedule data), since which events apply depends on the server.
         """
         server_number = await database.get_server_number(guild_id)
         release_date = SERVERS.get(server_number) if server_number is not None else None

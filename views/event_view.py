@@ -1,7 +1,6 @@
 """
-Interactive /events view: shows which ARC events are currently running (and
-what's coming up next) for guild's configured server, using the scheduling 
-engine in events/schedule.py.
+/events: shows which ARC events are currently running (and what's coming up next) for guild's configured server, using
+the scheduling engine in events/schedule.py.
 """
 from __future__ import annotations
 
@@ -44,10 +43,8 @@ def _field_value(lines: list[str], sep: str = "\n") -> str:
 
 
 def _pad_last_field(embed: discord.Embed) -> None:
-    """
-    Add a blank line after the embed's last field, to separate it from the next.
-    Uses a zero-width space because Discord strips trailing whitespace, so a
-    plain "\\n" wouldn't render.
+    """Add a blank line after the embed's last field, to separate it from the next. Uses a zero-width space because
+    Discord strips trailing whitespace, so a plain "\\n" wouldn't render.
     """
     i = len(embed.fields) - 1
     field = embed.fields[i]
@@ -64,11 +61,9 @@ def _resolve_server(guild_id: int, server_number: int | None) -> Server | None:
 
 
 async def _get_active_events(guild_id: int) -> list[EventDef]:
-    """
-    Currently-active events for guild_id's configured server. Returns an
-    empty list if the guild has no server configured or the server has no
-    release-date data. The returned list is sorted by soonest-ending first, 
-    then soonest-starting next, then all-time.
+    """Currently-active events for guild_id's configured server. Returns an empty list if the guild has no server
+    configured or the server has no release-date data. The returned list is sorted by soonest-ending first, then
+    soonest-starting next, then all-time.
     """
     server_number = await database.get_server_number(guild_id)
     server = _resolve_server(guild_id, server_number)
@@ -226,14 +221,11 @@ ACTIVE_PICKER_PROMPT = "Multiple events are active right now. Pick one:"
 
 
 class ActiveEventInfoView(EventInfoView):
-    """
-    Same panel as /eventinfo, opened from the /events active-events picker.
-    Adds a Back button (on its own row, clear of EventInfoView's own
-    select/pager row) that returns to the picker instead of dead-ending.
-    Overriding the private `_rebuild_items` hook (rather than re-adding the
-    button after the fact) is what keeps Back present across every refresh
-    triggered by EventInfoView's own section/table selects and pager
-    buttons, since those call `_rebuild_items` -> `clear_items()` directly.
+    """Same panel as /eventinfo, opened from the /events active-events picker. Adds a Back button (on its own row, clear
+    of EventInfoView's own select/pager row) that returns to the picker instead of dead-ending. Overriding the
+    private `_rebuild_items` hook (rather than re-adding the button after the fact) is what keeps Back present across
+    every refresh triggered by EventInfoView's own section/table selects and pager buttons, since those call
+    `_rebuild_items` -> `clear_items()` directly.
     """
 
     def __init__(self, guild_id: int, event_id: str, active_events: list[EventDef]):

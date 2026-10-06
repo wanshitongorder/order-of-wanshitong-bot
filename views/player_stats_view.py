@@ -1,6 +1,6 @@
 """
-Interactive /playerstats view for one player's profile plus their power,
-resource, and invasion history, one synced week at a time.
+/playerstats: a view for one player's profile plus their power, resource, and invasion history, one synced week at a
+time.
 """
 from __future__ import annotations
 
@@ -34,12 +34,9 @@ STATUS_LABELS = {
 }
 
 def _fmt_collected(date_str: str | None) -> str:
-    """
-    Format a week's collected/end date as a Discord timestamp (renders in
-    each viewer's own local timezone, `:f` = short date/time style. Swap
-    for `:R` for relative "3 days ago" style instead). Falls back to the
-    raw string if it can't be parsed, since exports have used a couple of
-    different date formats over time (bare date, space-separated
+    """Format a week's collected/end date as a Discord timestamp (renders in each viewer's own local timezone, `:f` =
+    short date/time style. Swap for `:R` for relative "3 days ago" style instead). Falls back to the raw string if it
+    can't be parsed, since exports have used a couple of different date formats over time (bare date, space-separated
     datetime, ISO with a UTC offset).
     """
     if not date_str:
@@ -81,11 +78,9 @@ class PlayerStatsState:
 
 
 async def _load_player_context(state: PlayerStatsState):
-    """
-    Fetch the player and their weekly history, resolve which week index the
-    view should show (honoring a pending Prev/Next step), and update state
-    to match. Returns (player, history, idx). idx is None if the player has
-    no weekly history at all (or the player itself wasn't found).
+    """Fetch the player and their weekly history, resolve which week index the view should show (honoring a pending
+    Prev/Next step), and update state to match. Returns (player, history, idx). idx is None if the player has no
+    weekly history at all (or the player itself wasn't found).
     """
     player = await database.get_player(state.guild_id, state.player_id)
     if player is None:

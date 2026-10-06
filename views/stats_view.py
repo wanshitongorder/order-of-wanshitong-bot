@@ -1,5 +1,6 @@
 """
-Interactive /stats view.
+/stats: a view for alliance stats and leaderboards, with a dropdown to pick the stat and time range, plus pagination
+buttons.
 """
 from __future__ import annotations
 
@@ -284,11 +285,9 @@ def _build_growth_embed(
     state: "StatsState",
     footer_scope: str,
 ) -> discord.Embed:
-    """
-    Like _build_leaderboard_embed but formats each row as a week-over-week
-    change: +delta (pct%) → current value. Rows are already sorted by
-    absolute delta descending (biggest gains first; big losses sort to the
-    bottom rather than being hidden).
+    """Like _build_leaderboard_embed but formats each row as a week-over-week change: +delta (pct%) → current value.
+    Rows are already sorted by absolute delta descending (biggest gains first; big losses sort to the bottom rather
+    than being hidden).
     """
     page_rows, clamped_page, total_pages = _paginate(rows, state.page)
     state.page = clamped_page

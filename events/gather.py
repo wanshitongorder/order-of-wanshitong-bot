@@ -1,6 +1,6 @@
 """
-Manual gatherer timers (/gathertimer): the game doesn't expose gather durations, so players enter them by hand.
-A periodic loop tells each player when a timer is done, by DM or in the channel they set it in.
+Manual gatherer timers (/gathertimer): the game doesn't expose gather durations, so players enter them by hand. A
+periodic loop tells each player when a timer is done, by DM or in the channel they set it in.
 """
 from __future__ import annotations
 

@@ -1,11 +1,11 @@
 """
-Builds the territory data for the website's MGM planner demo: web/static/mgm/regions.json.
-Each territory gets a type (start / vault / post / tower / empty), an anchor point for its building icon and an SVG path, all in
-the 1000x1000 space of web/static/img/mgm/mgm_map_rebuilt.png.
+Builds the territory data for the website's MGM planner demo: web/static/mgm/regions.json. Each territory gets a type
+(start / vault / post / tower / empty), an anchor point for its building icon and an SVG path, all in the 1000x1000
+space of web/static/img/mgm/mgm_map_rebuilt.png.
 
 Territories come from fortwar_territory.png (via utils.build_map) when it is in assets/images/map/; otherwise they are
-recovered from the border lines drawn on the rebuilt map itself.
-Run: python -m utils.build_mgm_regions [--debug]   (--debug writes mgm_regions_debug.png next to the JSON)
+recovered from the border lines drawn on the rebuilt map itself. Run: python -m utils.build_mgm_regions [--debug]
+(--debug writes mgm_regions_debug.png next to the JSON)
 """
 from __future__ import annotations
 
@@ -51,7 +51,8 @@ def joins_from_source() -> tuple[np.ndarray, np.ndarray]:
 
 def joins_from_rebuilt_map() -> tuple[np.ndarray, np.ndarray]:
     """Same grids, read off the rebuilt map: two neighbouring cells are separate territories when a border line crosses
-    the edge between them (sampled at the middle of the edge, away from the junctions)."""
+    the edge between them (sampled at the middle of the edge, away from the junctions).
+    """
     px = np.asarray(Image.open(MAP_IMAGE).convert("RGB").resize((SIZE, SIZE))).astype(int)
     border = np.linalg.norm(px - np.array(BORDER_COLOR[:3]), axis=2) < BORDER_TOLERANCE
     right = np.ones((GRID, GRID - 1), dtype=bool)
@@ -153,7 +154,8 @@ def _runs(indices: list[int]) -> list[tuple[int, int]]:
 
 def _clearance(cells: list[tuple[int, int]]) -> tuple[np.ndarray, int, int]:
     """Distance (in sub-cells) from each point of a territory to the nearest border, plus the grid row/col that the
-    array's origin sits on (one cell of padding around the territory)."""
+    array's origin sits on (one cell of padding around the territory).
+    """
     rows = [r for r, _ in cells]
     cols = [c for _, c in cells]
     r0, c0 = min(rows) - 1, min(cols) - 1
@@ -186,8 +188,9 @@ def _clearance(cells: list[tuple[int, int]]) -> tuple[np.ndarray, int, int]:
 
 def building_anchor(cells: list[tuple[int, int]], start: list[float]) -> list[float]:
     """Where a territory's building goes, as output coordinates. `start` (the cell centre nearest the territory's
-    centroid) is kept when it sits well inside the territory; when it hugs a border, the building moves to the middle of
-    the territory's roomy part instead (so an L-shaped territory gets it in the thick part)."""
+    centroid) is kept when it sits well inside the territory; when it hugs a border, the building moves to the middle
+    of the territory's roomy part instead (so an L-shaped territory gets it in the thick part).
+    """
     dist, r0, c0 = _clearance(cells)
     sx, sy = _cell_origin(r0, c0)
     sub_x, sub_y = (start[0] - sx) / PITCH * SUBCELL, (start[1] - sy) / PITCH * SUBCELL

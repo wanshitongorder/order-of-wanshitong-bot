@@ -1,8 +1,8 @@
 """
-Downloads the in-game avatar of every swept player into assets/images/downloads/<id>.png.
-A file that already exists is never fetched again; the avatar id changes when a player picks a new avatar.
-Each pass then matches new avatars to their frame + portrait (events/avatar_match.py). Once an avatar is matched its download is
-deleted: the composite in assets/images/avatars/ replaces it (see avatar_image). Unmatched avatars and alliance emblems keep theirs.
+Downloads the in-game avatar of every swept player into assets/images/downloads/<id>.png. A file that already exists is
+never fetched again; the avatar id changes when a player picks a new avatar. Each pass then matches new avatars to their
+frame + portrait (events/avatar_match.py). Once an avatar is matched its download is deleted: the composite in
+assets/images/avatars/ replaces it (see avatar_image). Unmatched avatars and alliance emblems keep theirs.
 """
 from __future__ import annotations
 
@@ -46,7 +46,9 @@ def composite_path(frame: str, portrait: str) -> Path:
 
 
 async def avatar_image(avatar_id: str | None) -> Path | None:
-    """The image to show for an avatar id: its download if still on disk, else the composite of its stored match, else None."""
+    """The image to show for an avatar id: its download if still on disk, else the composite of its stored match, else
+    None.
+    """
     path = existing_avatar(avatar_id)
     if path or not avatar_id or not _ID_RE.match(avatar_id):
         return path
@@ -57,7 +59,9 @@ async def avatar_image(avatar_id: str | None) -> Path | None:
 
 
 async def prune_matched() -> int:
-    """Delete the downloads of matched avatars once their composite exists (built if needed). Returns how many files were removed."""
+    """Delete the downloads of matched avatars once their composite exists (built if needed). Returns how many files
+    were removed.
+    """
     removed = 0
     for avatar_id, (frame, portrait) in (await database.get_avatar_composites()).items():
         path = avatar_path(avatar_id)
@@ -81,7 +85,9 @@ async def fetch_face(session: aiohttp.ClientSession, avatar_id: str) -> bytes | 
 
 
 async def download_missing() -> int:
-    """Fetch every swept player's avatar that isn't on disk yet and isn't matched (those use their composite). Returns how many were downloaded."""
+    """Fetch every swept player's avatar that isn't on disk yet and isn't matched (those use their composite). Returns
+    how many were downloaded.
+    """
     done = await database.get_avatar_composites()
     ids = [a for a in await database.get_swept_avatar_ids() if _ID_RE.match(a) and a not in done and not avatar_path(a).exists()]
     if not ids:

@@ -1,6 +1,5 @@
 """
-Short "which bender are you?" quiz view. One message is edited question by question;
-each answer scores a point for one bending style and the most-picked one wins (ties are broken at random).
+/benderquiz: a multiple-choice quiz that determines which Avatar element you are.
 """
 from __future__ import annotations
 

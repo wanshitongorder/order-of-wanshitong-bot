@@ -1,5 +1,5 @@
 """
-View for Iroh 8-ball-style fortune from Uncle Iroh, with a random Iroh GIF under the answer.
+/iroh: a fortune-telling panel that answers questions with Uncle Iroh's wisdom and tea.
 """
 from __future__ import annotations
 
@@ -56,7 +56,9 @@ COLORS = {"yes": discord.Color.green(), "maybe": discord.Color.gold(), "no": dis
 
 
 async def build_iroh_reply(question: str) -> tuple[discord.Embed, discord.File | None, str | None]:
-    """(embed, file to attach, text to send alongside). Page links like tenor.com/view/... are resolved to the direct GIF; if that fails the link is returned as text."""
+    """(embed, file to attach, text to send alongside). Page links like tenor.com/view/... are resolved to the direct
+    GIF; if that fails the link is returned as text.
+    """
     answer, mood, *pool = random.choice(ANSWERS)
     pool = pool[0] if pool else mood
     embed = discord.Embed(

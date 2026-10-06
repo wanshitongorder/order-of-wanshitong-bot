@@ -1,7 +1,7 @@
 """
 /avatarskins: a labelled gallery for the manual matching work. One menu switches between the unmatched avatars (with the
-matcher's best guess), the matched ones, a temporary side-by-side with the images the API serves (fetched live,
-never stored), the frames and the portraits; each page is a single contact sheet image.
+matcher's best guess), the matched ones, a temporary side-by-side with the images the API serves (fetched live, never
+stored), the frames and the portraits; each page is a single contact sheet image.
 """
 from __future__ import annotations
 

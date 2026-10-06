@@ -1,6 +1,6 @@
 """
-Daily data sweep for the special guilds: stores the roster of the top alliances on the guild's game server
-into the same weekly tables /sync fills, so /stats and /playerstats work without an uploaded export.
+Daily data sweep for the special guilds: stores the roster of the top alliances on the guild's game server into the same
+weekly tables /sync fills, so /stats and /playerstats work without an uploaded export.
 """
 from __future__ import annotations
 
@@ -70,7 +70,8 @@ _names_cache: dict[int, tuple[float, list[str]]] = {}
 
 
 async def top_alliance_names(guild_id: int) -> list[str]:
-    """Names of the top alliances on the guild's server, cached for a few minutes (used by /alliancestats autocomplete)."""
+    """Names of the top alliances on the guild's server, cached for a few minutes (used by /alliancestats autocomplete).
+    """
     server = _api_server(await database.get_server_number(guild_id))
     cached = _names_cache.get(server)
     if cached and dt.datetime.now().timestamp() - cached[0] < 600:
@@ -160,9 +161,9 @@ def _majority_tags(players: list[dict]) -> dict[str, str]:
 
 
 async def collect_backfill(server: int, missing: set[str]) -> dict | None:
-    """
-    Fetch only what `missing` needs. The alliance avatars come with the alliance board (1 request), the members'
-    alliance/avatar with each alliance's roster (1 per alliance), and the tags from a few member profiles per alliance.
+    """Fetch only what `missing` needs. The alliance avatars come with the alliance board (1 request), the members'
+    alliance/avatar with each alliance's roster (1 per alliance), and the tags from a few member profiles per
+    alliance.
     """
     async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
         top = await _top_alliances(session, server)
