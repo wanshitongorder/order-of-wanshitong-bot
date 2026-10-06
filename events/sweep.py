@@ -47,6 +47,12 @@ def _to_int(value) -> int | None:
         return None
 
 
+def _role(grade) -> str | None:
+    """The source's alliance grade as the rank /sync exports use: grade 5 is R5, grade 4 is R4, and so on."""
+    grade = _to_int(grade)
+    return f"R{grade}" if grade and grade > 0 else None
+
+
 async def _top_alliances(session: aiohttp.ClientSession, server: int) -> list[dict] | None:
     """The top alliances as {"name", "avatar"}, strongest first, or None if the board couldn't be read."""
     alliances = await _get_json(session, "board", board="alliance_power", server=server, page=0)
@@ -93,7 +99,10 @@ async def _top_alliance_members(session: aiohttp.ClientSession, server: int, top
             if player_id is None or player_id in seen or not m.get("name"):
                 continue
             seen.add(player_id)
-            members.append({"player_id": player_id, "name": m["name"], "value": m.get("power"), "alliance": alliance, "avatar": m.get("avatar")})
+            members.append({
+                "player_id": player_id, "name": m["name"], "value": m.get("power"), "alliance": alliance, "avatar": m.get("avatar"),
+                "alliance_role": _role(m.get("grade")),
+            })
     return members or None
 
 
@@ -102,6 +111,7 @@ async def _player_stats(session: aiohttp.ClientSession, server: int, row: dict) 
     record = {
         "player_id": int(row["player_id"]), "name": row["name"],
         "power": _to_int(row.get("value")), "resources": None, "pvp_points": None, "alliance": row.get("alliance"), "tag": "", "avatar": row.get("avatar") or "",
+        "alliance_role": row.get("alliance_role"),
     }
     data = await _get_json(session, "player", server=server, name=row["name"])
     if not data or _to_int(data.get("player_id")) != record["player_id"]:  # unreachable, or a different player with the same name
@@ -159,7 +169,7 @@ async def collect_backfill(server: int, missing: set[str]) -> dict | None:
         if not top:
             return None
         result: dict = {"members": None, "alliance_avatars": {a["name"]: a["avatar"] for a in top}, "alliance_tags": {}}
-        if not missing & {"alliance", "avatar", "tag"}:
+        if not missing & {"alliance", "avatar", "tag", "role"}:
             return result
         members = await _top_alliance_members(session, server, top)
         if not members:

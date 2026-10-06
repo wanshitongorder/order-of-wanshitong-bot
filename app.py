@@ -69,7 +69,12 @@ class AllianceBot(commands.Bot):
             synced = await self.tree.sync()
             logger.info(f"Synced {len(synced)} slash command(s).")
             for guild_id in SPECIAL_GUILD_IDS:  # already includes the admin guild
-                synced = await self.tree.sync(guild=discord.Object(id=guild_id))
+                try:
+                    synced = await self.tree.sync(guild=discord.Object(id=guild_id))
+                except discord.Forbidden:
+                    # One bad id must not stop the bot: it isn't in that guild, or was invited without the applications.commands scope.
+                    logger.error(f"Can't sync commands to guild {guild_id}: the bot isn't in it or lacks the applications.commands scope. Check SPECIAL_GUILD_IDS / ADMIN_GUILD_ID.")
+                    continue
                 logger.info(f"Synced {len(synced)} guild command(s) to guild {guild_id}.")
         self.add_view(ReminderActionsView())
         self.add_dynamic_items(*PANEL_BUTTONS)

@@ -135,8 +135,12 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
 
     linked_user_id = await database.get_player_link_user(state.guild_id, state.player_id)
     # Swept players come with no Discord info, so the field only appears once an admin has run /linkplayer.
-    show_discord = player.get("source") != "sweep" or linked_user_id
-    if player["discord"] == "Yes":
+    departed = player["active"] == "Historical"
+    # A departed player's Yes/No (from the export) no longer says anything, so only a /linkplayer link is worth showing for them.
+    show_discord = (player.get("source") != "sweep" or linked_user_id) and (not departed or linked_user_id)
+    if departed:
+        discord_val = ""
+    elif player["discord"] == "Yes":
         # discord == "Yes" means the player is on the alliance's Discord
         # server, not that any account-linking has happened
         discord_val = f"✅ Yes\n{player['discord_name']}" if player["discord_name"] else "✅ Yes"
@@ -144,8 +148,8 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
         discord_val = "❌ No"
     if linked_user_id:
         # from an admin's /linkplayer, not from the export; mentions in embeds render but never ping
-        discord_val += f"\n<@{linked_user_id}>"
-    elif player["discord"] == "Yes":
+        discord_val = f"{discord_val}\n<@{linked_user_id}>".lstrip("\n")
+    elif player["discord"] == "Yes" and not departed:
         discord_val += "\n🔗 *Not linked*"
     if show_discord:
         embed.add_field(name="Discord", value=discord_val, inline=True)
