@@ -1,8 +1,8 @@
 """
 /gathertimer: a public panel (only its owner can use it) with one button per resource (food/wood/stone/gold) that opens
-an hours+minutes popup, plus refresh, cancel and a DM vs channel notification toggle.
-Every button is a DynamicItem whose custom_id carries the guild and owner, so a panel never times out and keeps working
-after a bot restart (state is re-read from the DB on each click).
+an hours+minutes popup, plus refresh, cancel and a DM vs channel notification toggle. Every button is a DynamicItem
+whose custom_id carries the guild and owner, so a panel never times out and keeps working after a bot restart (state is
+re-read from the DB on each click).
 """
 from __future__ import annotations
 
@@ -138,7 +138,9 @@ class GatherTimerModal(discord.ui.Modal):
 
 
 class _OwnerOnly:
-    """Mixin for panel buttons: the custom_id is `gather:<action>:<guild>:<owner>[:<resource>]` and only the owner may click."""
+    """Mixin for panel buttons: the custom_id is `gather:<action>:<guild>:<owner>[:<resource>]` and only the owner may
+    click.
+    """
 
     guild_id: int
     user_id: int
@@ -227,7 +229,8 @@ PANEL_BUTTONS = (SetButton, RefreshButton, ModeButton, CancelButton)  # register
 
 
 class GatherPanelView(discord.ui.LayoutView):
-    """Components V2 card: one row per resource with its status and a Set timer button, then refresh/mode/cancel buttons.
+    """Components V2 card: one row per resource with its status and a Set timer button, then refresh/mode/cancel
+    buttons.
 
     timeout=None: the buttons are DynamicItems, so the message stays usable forever, even after a restart.
     """

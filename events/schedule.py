@@ -431,10 +431,8 @@ def get_event_status(event: EventDef, server: Server, *, ctx: Optional[EventCont
 
 
 def sort_events(events: list[EventDef], server: Server, *, ctx: Optional[EventContext] = None) -> list[tuple[EventDef, EventStatus]]:
-    """
-    Returns (event, status) pairs ordered: active first (soonest-ending
-    first), then upcoming (soonest-starting first), then all-time, then
-    disabled.
+    """Returns (event, status) pairs ordered: active first (soonest-ending first), then upcoming (soonest-starting
+    first), then all-time, then disabled.
     """
     ctx = ctx or create_context(server)
     pairs = [(e, get_event_status(e, server, ctx=ctx)) for e in events]

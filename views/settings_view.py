@@ -1,6 +1,7 @@
 """
-/rolesettings: lets an admin restrict /stats and /playerstats to a role, and change the role event reminders ping. Unset means everyone can use the command.
-Administrators always pass the check, so a deleted or mistaken role can never lock them out.
+/rolesettings: lets an admin restrict /stats and /playerstats to a role, and change the role event reminders ping. Unset
+means everyone can use the command. Administrators always pass the check, so a deleted or mistaken role can never lock
+them out.
 """
 from __future__ import annotations
 

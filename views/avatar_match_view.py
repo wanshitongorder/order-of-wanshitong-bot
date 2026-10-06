@@ -1,8 +1,8 @@
 """
-/matchavatar: step through the avatars the automatic matcher couldn't place (or, in rematch mode, the ones it did match), pick
-the frame and portrait by hand and confirm. The preview shows the avatar next to the composite of the current choice; a
-matched avatar's download is gone, so it is fetched live from the API for the preview and never stored. Confirmed matches are
-stored with status 'manual', which the matcher never retries or overwrites.
+/matchavatar and /rematch: step through the avatars the automatic matcher couldn't place (or, in rematch mode, the ones
+it did match), pick the frame and portrait by hand and confirm. The preview shows the avatar next to the composite of
+the current choice; a matched avatar's download is gone, so it is fetched live from the API for the preview and never
+stored. Confirmed matches are stored with status 'manual', which the matcher never retries or overwrites.
 """
 from __future__ import annotations
 

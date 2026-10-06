@@ -130,6 +130,15 @@ CREATE TABLE IF NOT EXISTS swept_alliances (
     PRIMARY KEY (guild_id, name)
 );
 
+-- What the last daily sweep of a guild stored: the source's snapshot time (not the time we stored it, which /sync can
+-- also touch) and a fingerprint of the alliance board, to tell a real new snapshot from one whose data hasn't landed.
+CREATE TABLE IF NOT EXISTS sweep_runs (
+    guild_id TEXT PRIMARY KEY,
+    snapshot_at INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    stored_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS players (
     guild_id TEXT NOT NULL,
     player_id INTEGER NOT NULL,
@@ -465,31 +474,32 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
     }
 
 
-async def get_last_sweep_at(guild_id: int) -> Optional[int]:
-    """Unix time of the newest daily-sweep update for this guild, or None if it has never been swept."""
+async def get_sweep_run(guild_id: int) -> Optional[dict]:
+    """The guild's last stored sweep as {snapshot_at, fingerprint, stored_at}, or None if it has never been swept."""
     async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
         async with db.execute(
-            "SELECT MAX(updated_at) FROM players WHERE guild_id = ? AND source = 'sweep'", (str(guild_id),)
+            "SELECT snapshot_at, fingerprint, stored_at FROM sweep_runs WHERE guild_id = ?", (str(guild_id),)
         ) as cur:
             row = await cur.fetchone()
-    return row[0] if row else None
+    return dict(row) if row else None
 
 
 async def get_missing_sweep_data(guild_id: int) -> set[str]:
     """
     What is still unknown (NULL) for the guild's current swept players and alliances, as a subset of
-    {'alliance', 'avatar', 'tag', 'alliance_avatar'}. Only rows stored before those fields existed have gaps.
+    {'alliance', 'avatar', 'role', 'tag', 'alliance_avatar'}. Only rows stored before those fields existed have gaps.
     """
     guild_id_str = str(guild_id)
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             """
-            SELECT SUM(alliance IS NULL), SUM(avatar IS NULL)
+            SELECT SUM(alliance IS NULL), SUM(avatar IS NULL), SUM(alliance_role IS NULL)
             FROM players WHERE guild_id = ? AND source = 'sweep' AND active != 'Historical'
             """,
             (guild_id_str,),
         ) as cur:
-            no_alliance, no_avatar = [bool(v) for v in await cur.fetchone()]
+            no_alliance, no_avatar, no_role = [bool(v) for v in await cur.fetchone()]
         async with db.execute(
             """
             SELECT SUM(a.name IS NULL OR a.tag IS NULL), SUM(a.name IS NULL OR a.avatar IS NULL)
@@ -500,7 +510,7 @@ async def get_missing_sweep_data(guild_id: int) -> set[str]:
             (guild_id_str, guild_id_str),
         ) as cur:
             no_tag, no_alliance_avatar = [bool(v) for v in await cur.fetchone()]
-    missing = {name for name, gap in (("alliance", no_alliance), ("avatar", no_avatar), ("tag", no_tag), ("alliance_avatar", no_alliance_avatar)) if gap}
+    missing = {name for name, gap in (("alliance", no_alliance), ("avatar", no_avatar), ("role", no_role), ("tag", no_tag), ("alliance_avatar", no_alliance_avatar)) if gap}
     if "alliance" in missing:  # players get their alliance in this pass, so its details have to be filled in too
         missing |= {"tag", "alliance_avatar"}
     return missing
@@ -515,7 +525,7 @@ async def backfill_sweep(
 ) -> None:
     """
     Fill only the empty fields of existing swept data, without touching stats or updated_at.
-    `members` ({player_id, alliance, avatar}) fills alliance/avatar per player; current swept players missing from it
+    `members` ({player_id, alliance, avatar, alliance_role}) fills alliance/avatar/role per player; current swept players missing from it
     have left the tracked alliances and are marked 'Historical'. `alliance_avatars` / `alliance_tags` map an alliance
     name to its value and go to swept_alliances. For the fields named in `attempted`, whatever stays unknown becomes ''
     so it isn't requested again.
@@ -525,10 +535,10 @@ async def backfill_sweep(
         if members is not None:
             await db.executemany(
                 """
-                UPDATE players SET alliance = COALESCE(alliance, ?), avatar = COALESCE(avatar, ?)
+                UPDATE players SET alliance = COALESCE(alliance, ?), avatar = COALESCE(avatar, ?), alliance_role = COALESCE(alliance_role, ?)
                 WHERE guild_id = ? AND player_id = ? AND source = 'sweep'
                 """,
-                [(m["alliance"], m.get("avatar") or "", guild_id_str, m["player_id"]) for m in members],
+                [(m["alliance"], m.get("avatar") or "", m.get("alliance_role"), guild_id_str, m["player_id"]) for m in members],
             )
             listed = {m["player_id"] for m in members}
             async with db.execute(
@@ -555,7 +565,7 @@ async def backfill_sweep(
             [(tag, guild_id_str, name) for name, tag in alliance_tags.items()],
         )
         for table, columns in (
-            ("players", {"alliance": "alliance", "avatar": "avatar"}),
+            ("players", {"alliance": "alliance", "avatar": "avatar", "role": "alliance_role"}),
             ("swept_alliances", {"tag": "tag", "alliance_avatar": "avatar"}),
         ):
             fill = ", ".join(f"{col} = COALESCE({col}, '')" for key, col in columns.items() if key in attempted)  # fixed names, not user input
@@ -566,13 +576,16 @@ async def backfill_sweep(
 
 
 async def store_sweep(
-    guild_id: int, collected_at: str, iso_year: int, iso_week: int, start_date: str, players: list[dict], alliances: list[dict]
+    guild_id: int, collected_at: str, iso_year: int, iso_week: int, start_date: str, players: list[dict], alliances: list[dict],
+    snapshot_at: int, fingerprint: str,
 ) -> int:
     """
     Upsert one daily sweep into the current ISO week: a player's row for the week is overwritten by each run,
-    so the week ends up holding its last-day values. Each player dict has player_id, name, alliance, avatar, power,
-    resources and pvp_points; `alliances` ({name, tag, avatar}) are stored once in swept_alliances. Sweep players missing from this run are marked 'Historical'. Only name/status of players are
-    touched, so fields coming from /sync (roles, Discord info) survive. Returns the number of players stored.
+    so the week ends up holding its last-day values. Each player dict has player_id, name, alliance, avatar, alliance_role
+    (R1-R5 from the source's grade, None if unknown), power, resources and pvp_points; `alliances` ({name, tag, avatar}) are
+    stored once in swept_alliances. Sweep players missing from this run are marked 'Historical'. The role is refreshed
+    whenever the source gives one; the other /sync-only fields (Discord info) survive. `snapshot_at` and `fingerprint` are
+    recorded in sweep_runs. Returns the number of players stored.
     """
     guild_id_str = str(guild_id)
     now = int(time.time())
@@ -599,13 +612,14 @@ async def store_sweep(
         )
         await db.executemany(
             """
-            INSERT INTO players (guild_id, player_id, player_name, active, source, alliance, avatar, updated_at)
-            VALUES (?, ?, ?, 'Yes', 'sweep', ?, ?, ?)
+            INSERT INTO players (guild_id, player_id, player_name, active, source, alliance, avatar, alliance_role, updated_at)
+            VALUES (?, ?, ?, 'Yes', 'sweep', ?, ?, ?, ?)
             ON CONFLICT(guild_id, player_id) DO UPDATE SET
                 player_name = excluded.player_name, active = 'Yes', source = 'sweep',
-                alliance = excluded.alliance, avatar = excluded.avatar, updated_at = excluded.updated_at
+                alliance = excluded.alliance, avatar = excluded.avatar, updated_at = excluded.updated_at,
+                alliance_role = COALESCE(excluded.alliance_role, players.alliance_role)
             """,
-            [(guild_id_str, p["player_id"], p["name"], p["alliance"], p.get("avatar") or "", now) for p in players],
+            [(guild_id_str, p["player_id"], p["name"], p["alliance"], p.get("avatar") or "", p.get("alliance_role"), now) for p in players],
         )
         await db.executemany(
             """
@@ -627,6 +641,14 @@ async def store_sweep(
         await db.execute(
             "UPDATE players SET active = 'Historical' WHERE guild_id = ? AND source = 'sweep' AND updated_at < ?",
             (guild_id_str, now),
+        )
+        await db.execute(
+            """
+            INSERT INTO sweep_runs (guild_id, snapshot_at, fingerprint, stored_at) VALUES (?, ?, ?, ?)
+            ON CONFLICT(guild_id) DO UPDATE SET
+                snapshot_at = excluded.snapshot_at, fingerprint = excluded.fingerprint, stored_at = excluded.stored_at
+            """,
+            (guild_id_str, snapshot_at, fingerprint, now),
         )
         await db.commit()
     return len(players)
@@ -1088,6 +1110,7 @@ async def get_sweep_overview(guild_id: int, alliance: str) -> Optional[dict]:
     clause, extra = _alliance_clause(alliance)
     guild_id_str = str(guild_id)
     latest_week = await get_latest_week(guild_id)
+    run = await get_sweep_run(guild_id)
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
@@ -1131,7 +1154,7 @@ async def get_sweep_overview(guild_id: int, alliance: str) -> Optional[dict]:
     return {
         "server_number": await get_server_number(guild_id), "tag": info.get("tag"), "avatar": info.get("avatar"),
         "tracked": counts["tracked"], "current_members": counts["current_members"] or 0,
-        "active": counts["active"] or 0, "last_updated": counts["last_updated"],
+        "active": counts["active"] or 0, "last_updated": run["snapshot_at"] if run else counts["last_updated"],
         "latest_week": latest_week, "totals": totals, "breakdown": breakdown,
     }
 

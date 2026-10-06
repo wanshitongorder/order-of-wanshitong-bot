@@ -1,6 +1,6 @@
 """
-Interactive /playerstats view for one player's profile plus their power,
-resource, and invasion history, one synced week at a time.
+/playerstats: a view for one player's profile plus their power, resource, and invasion history, one synced week at a
+time.
 """
 from __future__ import annotations
 
@@ -34,12 +34,9 @@ STATUS_LABELS = {
 }
 
 def _fmt_collected(date_str: str | None) -> str:
-    """
-    Format a week's collected/end date as a Discord timestamp (renders in
-    each viewer's own local timezone, `:f` = short date/time style. Swap
-    for `:R` for relative "3 days ago" style instead). Falls back to the
-    raw string if it can't be parsed, since exports have used a couple of
-    different date formats over time (bare date, space-separated
+    """Format a week's collected/end date as a Discord timestamp (renders in each viewer's own local timezone, `:f` =
+    short date/time style. Swap for `:R` for relative "3 days ago" style instead). Falls back to the raw string if it
+    can't be parsed, since exports have used a couple of different date formats over time (bare date, space-separated
     datetime, ISO with a UTC offset).
     """
     if not date_str:
@@ -81,11 +78,9 @@ class PlayerStatsState:
 
 
 async def _load_player_context(state: PlayerStatsState):
-    """
-    Fetch the player and their weekly history, resolve which week index the
-    view should show (honoring a pending Prev/Next step), and update state
-    to match. Returns (player, history, idx). idx is None if the player has
-    no weekly history at all (or the player itself wasn't found).
+    """Fetch the player and their weekly history, resolve which week index the view should show (honoring a pending
+    Prev/Next step), and update state to match. Returns (player, history, idx). idx is None if the player has no
+    weekly history at all (or the player itself wasn't found).
     """
     player = await database.get_player(state.guild_id, state.player_id)
     if player is None:
@@ -135,8 +130,12 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
 
     linked_user_id = await database.get_player_link_user(state.guild_id, state.player_id)
     # Swept players come with no Discord info, so the field only appears once an admin has run /linkplayer.
-    show_discord = player.get("source") != "sweep" or linked_user_id
-    if player["discord"] == "Yes":
+    departed = player["active"] == "Historical"
+    # A departed player's Yes/No (from the export) no longer says anything, so only a /linkplayer link is worth showing for them.
+    show_discord = (player.get("source") != "sweep" or linked_user_id) and (not departed or linked_user_id)
+    if departed:
+        discord_val = ""
+    elif player["discord"] == "Yes":
         # discord == "Yes" means the player is on the alliance's Discord
         # server, not that any account-linking has happened
         discord_val = f"✅ Yes\n{player['discord_name']}" if player["discord_name"] else "✅ Yes"
@@ -144,8 +143,8 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
         discord_val = "❌ No"
     if linked_user_id:
         # from an admin's /linkplayer, not from the export; mentions in embeds render but never ping
-        discord_val += f"\n<@{linked_user_id}>"
-    elif player["discord"] == "Yes":
+        discord_val = f"{discord_val}\n<@{linked_user_id}>".lstrip("\n")
+    elif player["discord"] == "Yes" and not departed:
         discord_val += "\n🔗 *Not linked*"
     if show_discord:
         embed.add_field(name="Discord", value=discord_val, inline=True)

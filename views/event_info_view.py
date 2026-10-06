@@ -1,8 +1,6 @@
 """
-Interactive /eventinfo panel: full details (tasks, rewards, tips) for a
-single event, sourced from events/content.py, with a live active/upcoming
-status badge computed from events/schedule.py when the guild has a server
-configured.
+/eventinfo: full details (tasks, rewards, tips) for a single event, sourced from events/content.py, with a live
+active/upcoming status badge computed from events/schedule.py when the guild has a server configured.
 """
 from __future__ import annotations
 
@@ -30,9 +28,8 @@ EVENTS_BY_ID = {e["id"]: e for e in EVENTS}
 
 
 def _event_icon_file(image_name: str | None) -> discord.File | None:
-    """
-    Build a discord.File for a local event icon, or None if there is no icon
-    for this event or the asset is missing on disk.
+    """Build a discord.File for a local event icon, or None if there is no icon for this event or the asset is missing
+    on disk.
     """
     if not image_name:
         return None
@@ -82,9 +79,8 @@ DESCRIPTION_LIMIT = 4096
 
 
 def _add_multi_field(embed: discord.Embed, name: str, lines: list[str], max_chars: int = MAX_FIELD_CHARS) -> None:
-    """
-    Add one or more fields to an embed, splitting the lines into multiple
-    fields if necessary to stay under the max_chars limit.
+    """Add one or more fields to an embed, splitting the lines into multiple fields if necessary to stay under the
+    max_chars limit.
     """
     if not lines:
         return
@@ -137,8 +133,9 @@ async def _status_badge(guild_id: int, event_id: str) -> str:
 
 
 async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[discord.Embed, dict, discord.File | None]:
-    """Returns (embed, layout, icon_file) where layout describes which selects/buttons
-    to show, and icon_file (if not None) must be sent/edited alongside the embed."""
+    """Returns (embed, layout, icon_file) where layout describes which selects/buttons to show, and icon_file (if not
+    None) must be sent/edited alongside the embed.
+    """
     content = EVENT_CONTENT.get(state.event_id)
     if content is None:
         return discord.Embed(title="Event not found", color=discord.Color.orange()), {}, None
@@ -355,10 +352,9 @@ class EventInfoView(discord.ui.View):
         await interaction.response.edit_message(embed=embed, view=self, attachments=attachments)
 
     async def initial_embed(self) -> tuple[discord.Embed, discord.File | None]:
-        """
-        Build the initial embed and view for this EventInfoView. This is called
-        once when the view is first created, before the message is sent. After that,
-        the view is updated in-place via refresh() whenever the user interacts with it.
+        """Build the initial embed and view for this EventInfoView. This is called once when the view is first created,
+        before the message is sent. After that, the view is updated in-place via refresh() whenever the user
+        interacts with it.
         """
         return await self._rebuild_items()
 

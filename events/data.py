@@ -1,5 +1,6 @@
 """
-Event scheduling data, including server release dates, event definitions, and milestone data for the Chronicle of Harmony.
+Event scheduling data, including server release dates, event definitions, and milestone data for the Chronicle of
+Harmony.
 """
 from __future__ import annotations
 
@@ -55,7 +56,8 @@ def max_server() -> int:
 
 
 def add_server(server_id: int, release_date: str) -> None:
-    """Register (or correct) a server at runtime. Mutates SERVERS in place so modules that imported it see the change."""
+    """Register (or correct) a server at runtime. Mutates SERVERS in place so modules that imported it see the change.
+    """
     SERVERS[server_id] = release_date
 
 SeedType = str  # "SEED_A" | "SEED_B" | "SEED_C" | "SEED_B2" | "SEED_C2"

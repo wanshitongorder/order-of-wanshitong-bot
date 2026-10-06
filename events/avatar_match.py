@@ -1,8 +1,9 @@
 """
-Works out which frame + portrait each downloaded API avatar (assets/images/downloads/<id>.png) is made of and stores it in
-avatar_matches. Two stages: the frame by its ring pixels, then the portrait by the area inside the ring; a result only counts
-as 'matched' when the best candidate clearly beats the runner-up. Unmatched avatars are retried when frames/portraits are added; alliance emblems are recorded with status 'alliance'.
-CLI (dry run, nothing stored): python -m events.avatar_match [--save]
+Works out which frame + portrait each downloaded API avatar (assets/images/downloads/<id>.png) is made of and stores it
+in avatar_matches. Two stages: the frame by its ring pixels, then the portrait by the area inside the ring; a result
+only counts as 'matched' when the best candidate clearly beats the runner-up. Unmatched avatars are retried when
+frames/portraits are added; alliance emblems are recorded with status 'alliance'. CLI (dry run, nothing stored): python
+-m events.avatar_match [--save]
 """
 from __future__ import annotations
 
@@ -92,7 +93,8 @@ def _ranked(errors: dict[str, float]) -> list[tuple[str, float]]:
 
 
 def match_avatar(lib: Library, path: Path) -> dict:
-    """Returns avatar_id, frame, portrait, score (full-composite error), status plus the margins used for the decision."""
+    """Returns avatar_id, frame, portrait, score (full-composite error), status plus the margins used for the decision.
+    """
     av = _crop(Image.open(path))
     av_rgb = _flatten(av)
     variants = _shifted(av_rgb)
@@ -134,8 +136,9 @@ def _match_paths(paths: list[Path]) -> list[dict]:
 
 
 async def match_new() -> int:
-    """Match every downloaded avatar that has no stored result yet (or an 'unmatched' one older than the current frame/portrait
-    set). Returns how many were stored."""
+    """Match every downloaded avatar that has no stored result yet (or an 'unmatched' one older than the current
+    frame/portrait set). Returns how many were stored.
+    """
     states = await database.get_avatar_match_states()
     count = asset_count()
     # Alliance emblems (used by an alliance, never by a player) have no frame + portrait: record them as such, don't match them.
