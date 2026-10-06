@@ -58,7 +58,6 @@ _MGM_BODY = """  <section class="mgm">
           <span><i class="lg lg-reinforce"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 2L20 5V11C20 16 16.5 20 12 22C7.5 20 4 16 4 11V5Z" fill="currentColor"/></svg></i>Reinforce</span>
           <span><i class="lg lg-move">&rarr;</i>Movement</span>
         </div>
-        <p class="mgm-hint" id="mgm-hint">Drag markers to move them. Click one to edit, duplicate or delete it.</p>
       </div>
 
       <aside class="mgm-side" id="mgm-side">
@@ -71,13 +70,12 @@ _MGM_BODY = """  <section class="mgm">
           <div id="mgm-territory"><p class="mgm-muted">Hover or click a territory on the map.</p></div>
         </div>
         <div class="mgm-card">
-          <div class="mgm-eyebrow">THE BATTLEFIELD</div>
-          <p class="mgm-muted mgm-lead">Pick your start corner, drop markers and sketch your routes. Runs in your browser only: nothing is saved on a server.</p>
+          <div class="mgm-eyebrow">HOW TO USE</div>
+          <p class="mgm-muted mgm-lead">Pick your start corner, drop markers and sketch your routes. Nothing is saved on our server.</p>
           <ul class="mgm-facts">
-            <li><b>1 Vault</b> in the center.</li>
-            <li><b>4 Posts</b> in the territories around it.</li>
-            <li><b>42 Towers</b> on the other neutral territories.</li>
-            <li><b>4 start zones</b> in the colored corners; yours depends on where your alliance is placed.</li>
+            <li><b>Add marker</b>, pick a type, then click the map.</li>
+            <li><b>Drag</b> a marker to move it. <b>Click</b> it to rename, resize, duplicate or delete.</li>
+            <li><b>Ctrl+Z</b> / <b>Ctrl+Y</b> undo and redo, <b>Delete</b> removes the selected marker, <b>Esc</b> cancels.</li>
           </ul>
         </div>
       </aside>
