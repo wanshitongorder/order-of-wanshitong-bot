@@ -28,6 +28,7 @@ _NAV = """  <header class="nav">
     <nav class="nav-links" id="nav-menu">
       <a href="/#features" class="nav-link" style="--i:0">FEATURES</a>
       <a href="/guide" class="nav-link" style="--i:2">GUIDE</a>
+      <a href="/mgm" class="nav-link" style="--i:1">MGM PLANNER</a>
       <a href="/#support" class="nav-link" style="--i:3">SUPPORT</a>
     </nav>
   </header>

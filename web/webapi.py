@@ -14,6 +14,7 @@ from aiohttp import web
 import database
 from web.guide import render_guide
 from web.homepage import render_home, render_privacy, render_terms
+from web.mgm import render_mgm
 
 logger = logging.getLogger("wan-shi-tong-bot.webapi")
 
@@ -81,6 +82,7 @@ async def handle_alliance(request: web.Request) -> web.Response:
 
 _HOME_PAGE = render_home()  # static
 _GUIDE_PAGE = render_guide()
+_MGM_PAGE = render_mgm()
 _PRIVACY_PAGE = render_privacy()
 _TERMS_PAGE = render_terms()
 
@@ -92,6 +94,10 @@ async def handle_home(request: web.Request) -> web.Response:
 
 async def handle_guide(request: web.Request) -> web.Response:
     return web.Response(text=_GUIDE_PAGE, content_type="text/html")
+
+
+async def handle_mgm(request: web.Request) -> web.Response:
+    return web.Response(text=_MGM_PAGE, content_type="text/html")
 
 
 async def handle_privacy(request: web.Request) -> web.Response:
@@ -114,6 +120,7 @@ def start_web_api(bot) -> None:
     app.on_response_prepare.append(_static_cache_headers)
     app.router.add_get("/", handle_home)
     app.router.add_get("/guide", handle_guide)
+    app.router.add_get("/mgm", handle_mgm)
     app.router.add_get("/privacy", handle_privacy)
     app.router.add_get("/terms", handle_terms)
     app.router.add_get("/api/alliance", handle_alliance)
