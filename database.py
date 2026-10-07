@@ -6,6 +6,7 @@ Stores data extracted from .owstcanonical uploads, scoped per Discord guild
 """
 from __future__ import annotations
 
+import datetime
 import os
 import time
 from typing import Iterable, Optional
@@ -222,6 +223,15 @@ CREATE TABLE IF NOT EXISTS avatar_matches (
     matched_at INTEGER NOT NULL  -- unix seconds
 );
 
+CREATE TABLE IF NOT EXISTS player_aliases (
+    guild_id TEXT NOT NULL,
+    alias_key TEXT NOT NULL,  -- normalized (utils/name_match.normalize) name as read from a screenshot
+    player_id INTEGER NOT NULL,
+    created_by TEXT,
+    updated_at INTEGER NOT NULL,  -- unix seconds
+    PRIMARY KEY (guild_id, alias_key)
+);
+
 CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
@@ -420,7 +430,7 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(guild_id, invasion_id) DO UPDATE SET
                 date_utc = excluded.date_utc, boss = excluded.boss, difficulty = excluded.difficulty,
-                level = excluded.level, participants = excluded.participants,
+                level = COALESCE(excluded.level, invasions.level), participants = excluded.participants,
                 total_damage = excluded.total_damage, mvp_player_id = excluded.mvp_player_id,
                 mvp_name_snapshot = excluded.mvp_name_snapshot,
                 iso_year = excluded.iso_year, iso_week = excluded.iso_week
@@ -1543,6 +1553,112 @@ async def search_players(guild_id: int, query: str, limit: int = 25) -> list[dic
             (str(guild_id), f"%{escaped}%", f"{escaped}%", limit),
         ) as cur:
             return [dict(r) for r in await cur.fetchall()]
+
+
+async def list_guild_player_names(guild_id: int) -> list[dict]:
+    """Every stored player of the guild (id and name), for fuzzy-matching names read from screenshots."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT player_id, player_name, active FROM players WHERE guild_id = ? AND player_name IS NOT NULL",
+            (str(guild_id),),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_aliases(guild_id: int) -> dict[str, int]:
+    """Names the admin resolved by hand before: normalized read name -> player id."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT alias_key, player_id FROM player_aliases WHERE guild_id = ?", (str(guild_id),)) as cur:
+            return {key: pid async for key, pid in cur}
+
+
+async def save_aliases(guild_id: int, aliases: list[tuple[str, int]], user_id: int) -> None:
+    """Remember (normalized read name, player id) pairs; a later pick for the same name replaces the earlier one."""
+    if not aliases:
+        return
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.executemany(
+            """
+            INSERT INTO player_aliases (guild_id, alias_key, player_id, created_by, updated_at) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(guild_id, alias_key) DO UPDATE SET
+                player_id = excluded.player_id, created_by = excluded.created_by, updated_at = excluded.updated_at
+            """,
+            [(str(guild_id), key, pid, str(user_id), int(time.time())) for key, pid in aliases],
+        )
+        await db.commit()
+
+
+async def invasion_exists(guild_id: int, invasion_id: str) -> bool:
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT 1 FROM invasions WHERE guild_id = ? AND invasion_id = ?", (str(guild_id), invasion_id)) as cur:
+            return await cur.fetchone() is not None
+
+
+async def save_invasion(guild_id: int, meta: dict, players: list[dict]) -> dict:
+    """
+    Store an invasion entered by hand (from the rankings screenshots) in invasions + invasion_players, the tables /sync fills, under
+    the same id format so a later /sync of it updates the same rows. players: rank/name/score(=damage)/player_id. Existing damage
+    rows of other players are kept; ranks, participants, total damage and the MVP (highest damage) are recomputed from all rows.
+    Returns the aggregates plus the boss.
+    """
+    gid = str(guild_id)
+    iso = datetime.date.fromisoformat(meta["date_utc"][:10]).isocalendar()
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("PRAGMA foreign_keys = ON;")
+        await db.execute(
+            """
+            INSERT INTO invasions (guild_id, invasion_id, date_utc, boss, difficulty, level, iso_year, iso_week)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(guild_id, invasion_id) DO UPDATE SET
+                date_utc = excluded.date_utc, boss = excluded.boss, difficulty = excluded.difficulty,
+                level = excluded.level, iso_year = excluded.iso_year, iso_week = excluded.iso_week
+            """,
+            (gid, meta["invasion_id"], meta["date_utc"], meta["boss"], meta["difficulty"], meta["level"], iso[0], iso[1]),
+        )
+        await db.executemany(
+            """
+            INSERT INTO invasion_players (guild_id, invasion_id, player_id, player_name_snapshot, damage)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(guild_id, invasion_id, player_id) DO UPDATE SET
+                player_name_snapshot = excluded.player_name_snapshot, damage = excluded.damage
+            """,
+            [(gid, meta["invasion_id"], p["player_id"], p["name"], p["score"]) for p in players],
+        )
+        await db.execute(
+            """
+            UPDATE invasion_players SET rank = (
+                SELECT COUNT(*) + 1 FROM invasion_players b
+                WHERE b.guild_id = invasion_players.guild_id AND b.invasion_id = invasion_players.invasion_id
+                  AND b.damage > invasion_players.damage
+            ) WHERE guild_id = ? AND invasion_id = ?
+            """,
+            (gid, meta["invasion_id"]),
+        )
+        async with db.execute(
+            "SELECT COUNT(*), SUM(damage) FROM invasion_players WHERE guild_id = ? AND invasion_id = ?", (gid, meta["invasion_id"])
+        ) as cur:
+            participants, total = await cur.fetchone()
+        async with db.execute(
+            """
+            SELECT player_id, player_name_snapshot, damage FROM invasion_players
+            WHERE guild_id = ? AND invasion_id = ? ORDER BY damage DESC, rank LIMIT 1
+            """,
+            (gid, meta["invasion_id"]),
+        ) as cur:
+            mvp_id, mvp_name, mvp_damage = await cur.fetchone()
+        await db.execute(
+            """
+            UPDATE invasions SET participants = ?, total_damage = ?, mvp_player_id = ?, mvp_name_snapshot = ?
+            WHERE guild_id = ? AND invasion_id = ?
+            """,
+            (participants, total, mvp_id, mvp_name, gid, meta["invasion_id"]),
+        )
+        await db.commit()
+    return {
+        **meta, "participants": participants, "total_damage": total or 0,
+        "mvp_player_id": mvp_id, "mvp_name": mvp_name, "mvp_damage": mvp_damage,
+    }
 
 
 async def get_player(guild_id: int, player_id: int) -> Optional[dict]:

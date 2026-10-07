@@ -30,6 +30,8 @@ from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_c
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
+from views.invasion_upload_view import InvasionUploadView
+from utils import invasion_reader
 from views.settings_view import SettingsView, can_view, deny
 from web.webapi import start_web_api
 
@@ -820,6 +822,31 @@ async def setserver(interaction: discord.Interaction, number: int):
         f"✅ Server number set to **{number}**.",
         ephemeral=True,
     )
+
+
+if SPECIAL_GUILD_IDS:
+    @bot.tree.command(
+        name="uploadinvasion",
+        description="Upload an invasion from Invasion Rankings screenshots (admins, special servers only).",
+        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def uploadinvasion(interaction: discord.Interaction):
+        """Opens the invasion form (boss, difficulty, level, date, time); screenshots are added with its button, as many as needed."""
+        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True, ephemeral=True)
+        view = InvasionUploadView(interaction.user.id, interaction.guild_id)
+        await view.start(interaction)
+
+    @uploadinvasion.error
+    async def uploadinvasion_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/uploadinvasion`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /uploadinvasion", exc_info=error)
 
 
 if ADMIN_GUILD_ID:
