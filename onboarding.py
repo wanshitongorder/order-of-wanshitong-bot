@@ -2,7 +2,8 @@
 /help and the setup message posted when the bot joins a server.
 
 The command list is read from the command tree so it can't go stale; only the grouping below is hand-written.
-Commands not placed in a group land under "Other".
+Commands not placed in a group land under "Other". Commands registered for one guild only (the special servers' ones) are
+listed when /help runs in that guild.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from discord import app_commands
 
 # Ordered: (emoji, label, root command names). ADMIN_GROUPS are only shown to administrators.
 PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
-    ("📊", "Stats", ("stats", "playerstats")),
+    ("📊", "Stats", ("stats", "alliancestats", "playerstats")),
     ("📅", "Events", ("events", "eventinfo")),
     ("⏱️", "Timers", ("gathertimer",)),
     ("🎉", "Fun", ("iroh", "benderquiz")),
@@ -22,6 +23,8 @@ PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
 ADMIN_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings")),
     ("👥", "Player links", ("linkplayer", "unlinkplayer", "playerlinks")),
+    ("📥", "Data uploads", ("uploadinvasion", "uploadplayerstats")),
+    ("🛡️", "Server admin", ("addserver", "customservers", "matchavatar", "rematch", "avatarskins")),
 ]
 HIDDEN_PREFIX = "[Dev]"  # dev-only commands are left out of /help
 
@@ -32,6 +35,14 @@ SETUP_STEPS = (
     "4. `/setupeventpanel` — pick a channel and role for event reminders, then choose events with `/eventreminders`.\n"
     "5. `/linkplayer` — link in-game players to Discord members (optional)."
 )
+
+
+def _roots(tree: app_commands.CommandTree, guild_id: int | None) -> dict[str, app_commands.Command | app_commands.Group]:
+    """Root commands by name: the global ones plus those registered for this guild only."""
+    roots = {c.name: c for c in tree.get_commands()}
+    if guild_id is not None:
+        roots.update({c.name: c for c in tree.get_commands(guild=discord.Object(id=guild_id))})
+    return roots
 
 
 def _needs_admin(command: app_commands.Command | app_commands.Group) -> bool:
@@ -53,9 +64,9 @@ class HelpSection:
     embed: discord.Embed
 
 
-def build_help_sections(tree: app_commands.CommandTree, is_admin: bool) -> list[HelpSection]:
+def build_help_sections(tree: app_commands.CommandTree, is_admin: bool, guild_id: int | None = None) -> list[HelpSection]:
     """Overview first, then one section per command group (admin groups only for admins), then setup steps."""
-    roots = {c.name: c for c in tree.get_commands()}
+    roots = _roots(tree, guild_id)
     groups = PUBLIC_GROUPS + (ADMIN_GROUPS if is_admin else [])
     placed = {name for _, _, names in PUBLIC_GROUPS + ADMIN_GROUPS for name in names}
 
@@ -139,14 +150,22 @@ DETAILS: dict[str, str] = {
     "rolesettings": "Use the buttons to pick a role for `/stats` and a role for `/playerstats`; only members with that role (and administrators) can then use the command. Leave the role empty in the popup to open a command back up to everyone. Both start open to everyone. A third button changes the role event reminders ping (needs `/setupeventpanel` first).",
     "linkplayer": "Links an in-game player to a Discord member so `/playerstats` can default to them and profiles show who they are. A member can have several players (alts); a player has one owner, and re-linking replaces the old owner.",
     "unlinkplayer": "Removes a player's Discord link.",
+    "alliancestats": "The same leaderboards as `/stats`, limited to one of the server's top alliances; pick the alliance from the list. The overview shows its tag and avatar. Growth compares weeks collected by the daily update, except for this server's own alliance, whose older synced weeks are used too.",
+    "uploadinvasion": "Add an invasion from Invasion Rankings screenshots. The form reads the names and damage, lets you resolve names it wasn't sure about, and asks for the boss, difficulty, level and date. The result is stored like an invasion from a `/sync`, so a later sync of it updates the same rows.",
+    "uploadplayerstats": "Fix players' PVP points and total gathered resources from screenshots of their profiles. Press Add screenshots (one per player, as many as you need), check what was read next to the stored numbers, then press Apply. The numbers are kept until the daily update reports higher ones; power is only shown, never changed.",
+    "matchavatar": "Walks through the player avatars the automatic matcher couldn't place and lets you pick their frame and portrait by hand.",
+    "rematch": "Review avatars that are already matched and change their frame or portrait. Give `avatar` to review just one.",
+    "avatarskins": "Labelled galleries of the avatars, frames and portraits that are still unmatched, to help you spot them.",
+    "addserver": "Registers a newly opened game server and its release date so `/setserver` accepts it and `/events` can use the date. Running it again with the same number corrects the date.",
+    "customservers": "Lists servers added with `/addserver` that aren't in `INITIAL_SERVERS` in `events/data.py` yet, as lines ready to paste there.",
     "playerlinks": "Lists current members and who they're linked to. Use `show` to see only linked or only unlinked players, which makes it easy to find who still needs linking.",
 }
 
 
-def _visible_leaves(tree: app_commands.CommandTree, is_admin: bool) -> dict[str, app_commands.Command]:
+def _visible_leaves(tree: app_commands.CommandTree, is_admin: bool, guild_id: int | None = None) -> dict[str, app_commands.Command]:
     """Usable commands by qualified name (groups expanded), minus dev commands and admin ones for non-admins."""
     leaves: dict[str, app_commands.Command] = {}
-    for root in tree.get_commands():
+    for root in _roots(tree, guild_id).values():
         if _needs_admin(root) and not is_admin:
             continue
         for leaf in (root.walk_commands() if isinstance(root, app_commands.Group) else [root]):
@@ -155,8 +174,8 @@ def _visible_leaves(tree: app_commands.CommandTree, is_admin: bool) -> dict[str,
     return leaves
 
 
-def command_names(tree: app_commands.CommandTree, is_admin: bool) -> list[str]:
-    return sorted(_visible_leaves(tree, is_admin))
+def command_names(tree: app_commands.CommandTree, is_admin: bool, guild_id: int | None = None) -> list[str]:
+    return sorted(_visible_leaves(tree, is_admin, guild_id))
 
 
 def _usage(command: app_commands.Command) -> str:
@@ -165,10 +184,10 @@ def _usage(command: app_commands.Command) -> str:
     return " ".join(parts)
 
 
-def build_command_help(tree: app_commands.CommandTree, name: str, is_admin: bool) -> discord.Embed | None:
+def build_command_help(tree: app_commands.CommandTree, name: str, is_admin: bool, guild_id: int | None = None) -> discord.Embed | None:
     """Detailed help for one command, or None if it doesn't exist / isn't available to this user."""
     name = name.strip().lstrip("/").lower()
-    leaves = _visible_leaves(tree, is_admin)
+    leaves = _visible_leaves(tree, is_admin, guild_id)
     command = leaves.get(name)
     if command is None:
         # A bare group name lists its subcommands.
@@ -180,7 +199,7 @@ def build_command_help(tree: app_commands.CommandTree, name: str, is_admin: bool
     embed = discord.Embed(title=f"Command: /{command.qualified_name}", description=command.description, color=discord.Color.gold())
     embed.add_field(name="Usage", value=f"`{_usage(command)}`", inline=False)
 
-    root = tree.get_command(command.qualified_name.split()[0])
+    root = _roots(tree, guild_id).get(command.qualified_name.split()[0])
     who = "Administrators" if root is not None and _needs_admin(root) else "Everyone"
     embed.add_field(name="Who can use it", value=who, inline=True)
 

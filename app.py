@@ -31,6 +31,7 @@ from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
 from views.invasion_upload_view import InvasionUploadView
+from views.player_stats_upload_view import PlayerStatsUploadView
 from utils import invasion_reader
 from views.settings_view import SettingsView, can_view, deny
 from web.webapi import start_web_api
@@ -197,7 +198,7 @@ def _is_admin(interaction: discord.Interaction) -> bool:
 
 async def help_command_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
     needle = current.strip().lstrip("/").lower()
-    names = [n for n in command_names(bot.tree, _is_admin(interaction)) if needle in n]
+    names = [n for n in command_names(bot.tree, _is_admin(interaction), interaction.guild_id) if needle in n]
     return [app_commands.Choice(name=f"/{n}", value=n) for n in names[:25]]
 
 
@@ -208,7 +209,7 @@ async def help_command(interaction: discord.Interaction, command: str | None = N
     """Public command; administrators additionally see the admin commands and first-time setup steps."""
     is_admin = _is_admin(interaction)
     if command:
-        embed = build_command_help(bot.tree, command, is_admin)
+        embed = build_command_help(bot.tree, command, is_admin, interaction.guild_id)
         if embed is None:
             await interaction.response.send_message(
                 f"❌ I don't know a command called `{command}`. Run `/help` to see what's available.", ephemeral=True
@@ -217,7 +218,7 @@ async def help_command(interaction: discord.Interaction, command: str | None = N
         await interaction.response.send_message(embed=embed, ephemeral=True)
         return
 
-    view = HelpView(build_help_sections(bot.tree, is_admin))
+    view = HelpView(build_help_sections(bot.tree, is_admin, interaction.guild_id))
     await interaction.response.send_message(embed=view.overview, view=view, ephemeral=True)
     view.message = await interaction.original_response()
 
@@ -848,6 +849,29 @@ if SPECIAL_GUILD_IDS:
         else:
             logger.exception("Unhandled error in /uploadinvasion", exc_info=error)
 
+    @bot.tree.command(
+        name="uploadplayerstats",
+        description="Correct a player's PVP points and resources from profile screenshots (admins, special servers only).",
+        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def uploadplayerstats(interaction: discord.Interaction):
+        """Opens the form; profile screenshots are added with its button, matched to players and confirmed before saving."""
+        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True, ephemeral=True)
+        view = PlayerStatsUploadView(interaction.user.id, interaction.guild_id)
+        await view.start(interaction)
+
+    @uploadplayerstats.error
+    async def uploadplayerstats_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/uploadplayerstats`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /uploadplayerstats", exc_info=error)
+
 
 if ADMIN_GUILD_ID:
     @bot.tree.command(
@@ -886,7 +910,7 @@ if ADMIN_GUILD_ID:
 
     @bot.tree.command(
         name="matchavatar",
-        description="Match the avatars the automatic matcher couldn't place to a frame and portrait by hand.",
+        description="Match avatars the bot couldn't place to a frame and portrait by hand (bot owner's server only).",
         guild=discord.Object(id=int(ADMIN_GUILD_ID)),
     )
     @app_commands.default_permissions(administrator=True)
@@ -930,6 +954,19 @@ if ADMIN_GUILD_ID:
             await interaction.response.send_message("❌ That avatar isn't matched." if avatar else "✅ No matched avatars to review.", ephemeral=True)
             return
         await MatchAvatarView(interaction.user.id, queue, rematch=True).start(interaction)
+
+    @rematch.autocomplete("avatar")
+    async def rematch_avatar_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+        """Matched avatars, newest first, filtered by the id, frame or portrait typed so far."""
+        needle = current.strip().lower()
+        choices = []
+        for row in await database.get_matched_avatars():
+            label = f"{row['avatar_id']} · {row['frame']} / {row['portrait']}".replace("skin_", "")
+            if needle in label.lower():
+                choices.append(app_commands.Choice(name=label[:100], value=row["avatar_id"]))
+            if len(choices) == 25:
+                break
+        return choices
 
     @rematch.error
     async def rematch_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
