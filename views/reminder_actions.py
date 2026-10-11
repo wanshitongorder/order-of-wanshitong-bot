@@ -85,7 +85,7 @@ async def build_guide_embeds(guild_id: int, event_id: str) -> list[discord.Embed
         tips = content["stage_tips"].get(sr.stage)
         if tips:
             lines.append("\n**💡 Tips**\n" + "\n".join(tips))
-        embeds.append(discord.Embed(title=f"The Greatest Leader Day {sr.stage} Guide", description="\n".join(lines)[:4096], color=GUIDE_COLOR))
+        embeds.append(discord.Embed(title=f"{content.get('stage_label', content['name'])} Day {sr.stage} Guide", description="\n".join(lines)[:4096], color=GUIDE_COLOR))
 
     if embeds:
         embeds[-1].set_footer(text="Event data is community-sourced and may not be 100% accurate.")

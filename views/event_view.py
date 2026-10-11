@@ -10,6 +10,7 @@ import discord
 
 import database
 from events.data import EVENTS, SERVERS, EventDef
+from events.reminders import SVS_EVENT_ID, current_stage, stage_title
 from views.event_info_view import EventInfoView
 from events.schedule import (
     Server,
@@ -18,6 +19,7 @@ from events.schedule import (
     get_missing_pool_servers,
     get_server_pool,
     sort_events,
+    svs_phase_windows,
 )
 from views.stats_view import VIEW_TIMEOUT_SECONDS
 
@@ -49,6 +51,19 @@ def _pad_last_field(embed: discord.Embed) -> None:
     i = len(embed.fields) - 1
     field = embed.fields[i]
     embed.set_field_at(i, name=field.name, value=f"{field.value}\n{chr(0x200B)}", inline=field.inline)
+
+
+def _svs_phase_line(event: EventDef, server: Server, round_end_ms: int, now_ms: int) -> str | None:
+    """The SvS sub-event running now (with the Prelude's current mission day) and when it ends, or None."""
+    round_start = round_end_ms - event["duration"] * 86_400_000
+    for name, start, end in svs_phase_windows(round_start):
+        if start <= now_ms < end:
+            line = f"▶️ **{name}** — ends {_ts(end)}"
+            stage = current_stage(event, server, now_ms)
+            if stage is not None:
+                line += f"\n└ {stage_title(stage)}"
+            return line
+    return None
 
 
 def _resolve_server(guild_id: int, server_number: int | None) -> Server | None:
@@ -132,6 +147,10 @@ async def build_event_embed(guild_id: int) -> discord.Embed:
         for event, status in active[:MAX_ACTIVE_SHOWN]:
             end_ts = ctx.now + status.remaining_time
             lines.append(f"• **{event['name']}** — ends {_ts(end_ts)}\n*{event.get('description', '')}*")
+            if event["id"] == SVS_EVENT_ID:
+                phase_line = _svs_phase_line(event, server, end_ts, ctx.now)
+                if phase_line:
+                    lines.append(phase_line)
         if len(active) > MAX_ACTIVE_SHOWN:
             lines.append(f"…and {len(active) - MAX_ACTIVE_SHOWN} more")
         active_value = _field_value(lines)

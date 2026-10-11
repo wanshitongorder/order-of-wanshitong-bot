@@ -14,8 +14,8 @@ from discord.ext import tasks
 
 import database
 from events.content import EVENT_CONTENT
-from events.data import EVENTS, SERVERS, EventDef
-from events.schedule import DAY_MS, Server, create_context, get_event_status, now_ms
+from events.data import EVENTS, PRELUDE_OFFSET_DAYS, SERVERS, EventDef
+from events.schedule import DAY_MS, Server, create_context, get_event_status, now_ms, svs_phase_windows
 
 logger = logging.getLogger("wan-shi-tong-bot.event_reminders")
 
@@ -33,8 +33,12 @@ KIND_START = "start"
 KIND_ENDING = "ending"
 KIND_ENDED = "ended"
 ENDING_SOON_MS = DAY_MS
-# Events whose tasks change stage every day (tasks[i] is day i+1). Each stage gets its own message.
-STAGE_EVENT_IDS = ("tgl-single", "tgl-crossserver")
+SVS_EVENT_ID = "glowworms-ruse"
+# Events whose tasks change stage every day (tasks[i] is day i+1), with the day the first stage starts after the
+# event start (the SvS Prelude's missions begin partway into the round). Each stage gets its own message.
+STAGE_EVENTS = {"tgl-single": 0, "tgl-crossserver": 0, SVS_EVENT_ID: PRELUDE_OFFSET_DAYS}
+# SvS phases get their own reminder, except those the event start and the Prelude's daily stages already announce.
+SVS_PHASES_WITHOUT_REMINDER = ("Preview", "Glowworm Prelude")
 
 def _duration_ms(event: EventDef) -> int:
     d = event.get("duration")
@@ -141,7 +145,7 @@ class StageReminder:
 
 def current_stage(event: EventDef, server: Server, now: int | None = None, ctx=None) -> StageReminder | None:
     """Today's stage of a daily-stage event that is running for `server`, or None."""
-    if event["id"] not in STAGE_EVENT_IDS:
+    if event["id"] not in STAGE_EVENTS:
         return None
     stages = EVENT_CONTENT.get(event["id"], {}).get("tasks") or []
     ctx = ctx or create_context(server, now=now)
@@ -150,10 +154,11 @@ def current_stage(event: EventDef, server: Server, now: int | None = None, ctx=N
         return None
     end = ctx.now + status.remaining_time
     start = end - _duration_ms(event)
-    day = (ctx.now - start) // DAY_MS
+    first_stage = start + STAGE_EVENTS[event["id"]] * DAY_MS
+    day = (ctx.now - first_stage) // DAY_MS
     if not 0 <= day < len(stages):
         return None
-    return StageReminder(Reminder(event, start, end), day + 1, start + (day + 1) * DAY_MS)
+    return StageReminder(Reminder(event, start, end), day + 1, first_stage + (day + 1) * DAY_MS)
 
 
 def compute_stage_reminders(server: Server, now: int | None = None, disabled: frozenset[str] | set[str] = frozenset()) -> list[StageReminder]:
@@ -166,6 +171,36 @@ def compute_stage_reminders(server: Server, now: int | None = None, disabled: fr
         sr = current_stage(event, server, ctx=ctx)
         if sr is not None and 0 <= ctx.now - (sr.stage_end_ms - DAY_MS) <= START_GRACE_MS:
             due.append(sr)
+    return due
+
+
+@dataclass(frozen=True)
+class PhaseReminder:
+    name: str
+    index: int            # position in SVS_PHASES, part of the dedupe key
+    start_ms: int
+    end_ms: int
+    round_start_ms: int   # the SvS round, so a phase's dedupe key is (event, "phaseN", round_start_ms)
+
+    @property
+    def kind(self) -> str:
+        return f"phase{self.index}"
+
+
+def compute_phase_reminders(server: Server, now: int | None = None, disabled: frozenset[str] | set[str] = frozenset()) -> list[PhaseReminder]:
+    """SvS phases that began within START_GRACE_MS during a running round, ignoring which were already sent."""
+    event = next((e for e in REMINDABLE_EVENTS if e["id"] == SVS_EVENT_ID), None)
+    if event is None or event["id"] in disabled:
+        return []
+    ctx = create_context(server, now=now)
+    status = get_event_status(event, server, ctx=ctx)
+    if status.is_disabled or not status.is_active or status.remaining_time is None:
+        return []
+    round_start = ctx.now + status.remaining_time - _duration_ms(event)
+    due = []
+    for i, (name, start, end) in enumerate(svs_phase_windows(round_start)):
+        if name not in SVS_PHASES_WITHOUT_REMINDER and 0 <= ctx.now - start <= START_GRACE_MS:
+            due.append(PhaseReminder(name, i, start, end, round_start))
     return due
 
 
@@ -184,7 +219,7 @@ def _section(header: str, reminders: list[Reminder], limit: int, past: bool = Fa
     return text
 
 
-def _build_body(started: list[Reminder], ending: list[Reminder], ended: list[Reminder], stages: list[StageReminder]) -> str:
+def _build_body(started: list[Reminder], ending: list[Reminder], ended: list[Reminder], stages: list[StageReminder], phases: list[PhaseReminder]) -> str:
     parts = [
         ("📅 New Events Started", started, False),
         ("⏳ Ending Soon", ending, False),
@@ -194,17 +229,21 @@ def _build_body(started: list[Reminder], ending: list[Reminder], ended: list[Rem
     stage_lines = [
         f"• **{sr.reminder.event['name']}** — {stage_title(sr)}, ends <t:{sr.stage_end_ms // 1000}:R>" for sr in stages
     ]
-    limit = MAX_EMBED_DESCRIPTION // (len(parts) + bool(stage_lines))
+    phase_lines = [f"• **{p.name}** — ends <t:{p.end_ms // 1000}:R>" for p in phases]
+    limit = MAX_EMBED_DESCRIPTION // (len(parts) + bool(stage_lines) + bool(phase_lines))
     sections = [_section(h, r, limit, past) for h, r, past in parts]
     if stage_lines:
-        sections.append("**🏆 Today's TGL Stage**\n" + "\n".join(stage_lines))
+        tgl_only = all(sr.reminder.event["id"].startswith("tgl") for sr in stages)
+        sections.append(f"**🏆 Today's {'TGL ' if tgl_only else ''}Stage**\n" + "\n".join(stage_lines))
+    if phase_lines:
+        sections.append("**⚔️ SvS Phase Started**\n" + "\n".join(phase_lines))
     return "\n\n".join(sections)
 
 
-def _build_view(started, ending, ended, stages, prefix: str | None = None) -> discord.ui.LayoutView:
+def _build_view(started, ending, ended, stages, phases, prefix: str | None = None) -> discord.ui.LayoutView:
     from views.reminder_actions import ReminderActionsView  # deferred: that module imports this one
     icon = f"attachment://{ICON_PATH.name}" if ICON_PATH.is_file() else None
-    return ReminderActionsView(_build_body(started, ending, ended, stages), prefix=prefix, icon=icon)
+    return ReminderActionsView(_build_body(started, ending, ended, stages, phases), prefix=prefix, icon=icon)
 
 
 def _icon_files() -> list[discord.File]:
@@ -226,6 +265,7 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
         (KIND_ENDED, compute_ended_reminders(server, now, disabled)),
     ]
     stage_candidates = compute_stage_reminders(server, now, disabled)
+    phase_candidates = compute_phase_reminders(server, now, disabled)
 
     # Claim before sending so a restart or overlapping tick can never post the same reminder twice.
     claimed: dict[str, list[Reminder]] = {KIND_START: [], KIND_ENDING: [], KIND_ENDED: []}
@@ -237,7 +277,11 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
         sr for sr in stage_candidates
         if await database.claim_event_reminder(guild_id, sr.reminder.event["id"], sr.kind, sr.reminder.start_ms)
     ]
-    if not (any(claimed.values()) or claimed_stages):
+    claimed_phases = [
+        p for p in phase_candidates
+        if await database.claim_event_reminder(guild_id, SVS_EVENT_ID, p.kind, p.round_start_ms)
+    ]
+    if not (any(claimed.values()) or claimed_stages or claimed_phases):
         return
 
     async def unclaim_all():
@@ -246,6 +290,8 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
                 await database.release_event_reminder(guild_id, r.event["id"], kind, r.start_ms)
         for sr in claimed_stages:
             await database.release_event_reminder(guild_id, sr.reminder.event["id"], sr.kind, sr.reminder.start_ms)
+        for p in claimed_phases:
+            await database.release_event_reminder(guild_id, SVS_EVENT_ID, p.kind, p.round_start_ms)
 
     channel = bot.get_channel(target["channel_id"])
     if not isinstance(channel, discord.abc.Messageable):
@@ -259,7 +305,7 @@ async def _send_guild_reminders(bot: discord.Client, target: dict, now: int) -> 
 
     try:
         await channel.send(
-            view=_build_view(claimed[KIND_START], claimed[KIND_ENDING], claimed[KIND_ENDED], claimed_stages, prefix=role.mention if role else None),
+            view=_build_view(claimed[KIND_START], claimed[KIND_ENDING], claimed[KIND_ENDED], claimed_stages, claimed_phases, prefix=role.mention if role else None),
             files=_icon_files(),
             allowed_mentions=discord.AllowedMentions(roles=True, everyone=False, users=False),
         )
@@ -291,14 +337,15 @@ async def send_test_reminders(bot: discord.Client, guild_id: int, offset_hours: 
     ending = compute_ending_soon_reminders(server, now, disabled)
     ended = compute_ended_reminders(server, now, disabled)
     stages = compute_stage_reminders(server, now, disabled)
-    if not (started or ending or ended or stages):
+    phases = compute_phase_reminders(server, now, disabled)
+    if not (started or ending or ended or stages or phases):
         return "ℹ️ Nothing would be reminded at that time. Try a different `offset_hours`."
 
     channel = bot.get_channel(target["channel_id"])
     if not isinstance(channel, discord.abc.Messageable):
         return "❌ Event channel not found."
-    await channel.send(view=_build_view(started, ending, ended, stages, prefix="🧪 **Test reminder**"), files=_icon_files())
-    return f"✅ Sent test reminder ({len(started)} started, {len(ending)} ending, {len(ended)} ended, {len(stages)} stage)."
+    await channel.send(view=_build_view(started, ending, ended, stages, phases, prefix="🧪 **Test reminder**"), files=_icon_files())
+    return f"✅ Sent test reminder ({len(started)} started, {len(ending)} ending, {len(ended)} ended, {len(stages)} stage, {len(phases)} phase)."
 
 
 def start_reminder_loop(bot: discord.Client) -> None:

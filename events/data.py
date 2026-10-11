@@ -100,6 +100,19 @@ class EventDef(TypedDict, total=False):
     keywords: list[str]                # extra search terms for /eventinfo autocomplete
 
 
+# SvS round phases: days after the round's start (glowworms-ruse start_date). The Prelude's 4 days of missions start
+# on the first day of its window; the 5th day is probably idle (not confirmed by the game yet).
+PRELUDE_OFFSET_DAYS = 6
+PRELUDE_MISSION_DAYS = 4
+SVS_PHASES = [
+    {"name": "Preview", "offset": 0, "duration": 5},
+    {"name": "World Grouping", "offset": 5, "duration": 1},
+    {"name": "Glowworm Prelude", "offset": PRELUDE_OFFSET_DAYS, "duration": 5},
+    {"name": "Land of the Abyss", "offset": 11, "duration": 14},
+    {"name": "Conclusion", "offset": 25, "duration": 3},
+]
+
+
 # --- Events --------------------------------------------------------------
 EVENTS: list[EventDef] = [
     # -- Minor (weekly/biweekly-ish alliance quests) --
