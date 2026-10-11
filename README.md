@@ -33,8 +33,8 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/iroh <question>` | Ask Uncle Iroh a question, 8-ball style; he answers with a GIF. | **Public** |
 | `/benderquiz` | Take a six-question quiz to find out whether you're a Waterbender, Earthbender, Firebender or Airbender. | **Public** |
 | `/help [command]` | Show the available commands in a menu (admins also see the admin commands and first-time setup steps), or give a command name for detailed help on it. | **Public** |
-| `/stats` | View interactive leaderboards and alliance metrics. | **Public** (or a role chosen in `/rolesettings`) |
-| `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or a role chosen in `/rolesettings`) |
+| `/stats` | View interactive leaderboards and alliance metrics. | **Public** (or roles chosen in `/rolesettings`) |
+| `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or roles chosen in `/rolesettings`) |
 | `/events` | View the events running now and coming up in the next 7 days for your alliance's server. Requires `/setserver`. | **Public** |
 | `/eventinfo <event>` | Look up full details (tasks, rewards, tips) for a specific event. | **Public** |
 | `/gathertimer [resource] [hours] [minutes] [seconds] [rarity]` | Set manual food, wood, stone and gold gatherer timers and timers for your two airship slots (3h-4.5h by slot rarity); get a DM or channel ping when each is done. Without options it opens a panel; with a resource it starts that timer directly (no time/rarity reuses the last one). | **Public** |
@@ -46,7 +46,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/setupsyncpanel [channel]` | Registers a channel as an automated sync listener with an embedded info panel. | **Administrator** |
 | `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |
-| `/rolesettings` | Restrict `/stats` and `/playerstats` to a role each (default: everyone; administrators always keep access) and change the role event reminders ping. | **Administrator** |
+| `/rolesettings` | Restrict `/stats` and `/playerstats` to one or more roles each (default: everyone; administrators always keep access) and change the role event reminders ping. | **Administrator** |
 
 ---
 
