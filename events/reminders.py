@@ -233,8 +233,7 @@ def _build_body(started: list[Reminder], ending: list[Reminder], ended: list[Rem
     limit = MAX_EMBED_DESCRIPTION // (len(parts) + bool(stage_lines) + bool(phase_lines))
     sections = [_section(h, r, limit, past) for h, r, past in parts]
     if stage_lines:
-        tgl_only = all(sr.reminder.event["id"].startswith("tgl") for sr in stages)
-        sections.append(f"**🏆 Today's {'TGL ' if tgl_only else ''}Stage**\n" + "\n".join(stage_lines))
+        sections.append("**🏆 Today's TGL/SVS Stage**\n" + "\n".join(stage_lines))
     if phase_lines:
         sections.append("**⚔️ SvS Phase Started**\n" + "\n".join(phase_lines))
     return "\n\n".join(sections)

@@ -18,8 +18,8 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 # The free-tier models, tried in order. Each model has its own free quota, so a model that is overloaded (5xx), out of quota (429)
 # or unavailable to the key (404) hands over to the next one. GEMINI_MODEL overrides (comma-separated).
 DEFAULT_MODELS = (
-    "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview,"
-    "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash,gemini-2.5-flash-lite"
+    "gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash-preview,"
+    "gemini-3.1-flash-lite,gemini-2.5-flash,gemini-2.5-flash-lite"
 )
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=60)
 MAX_ATTEMPTS = 2  # per model

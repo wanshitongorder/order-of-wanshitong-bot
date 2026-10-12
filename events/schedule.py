@@ -285,7 +285,12 @@ def _chronicle(event: EventDef, ctx: EventContext) -> EventStatus:
     return _compute_event_status(ctx, start, duration, 0)
 
 
+TEMPLE_WAR_DISABLED = True  # Temple War is being reworked since SvS (renamed Guardian's Trial); flip once it returns
+
+
 def _temple_war(event: EventDef, ctx: EventContext) -> EventStatus:
+    if TEMPLE_WAR_DISABLED:
+        return _default_status(is_disabled=True)
     duration, repeat = _timing(event)
     TEMPLE_UNLOCK = 61
     CHRONICLE_END = 67
