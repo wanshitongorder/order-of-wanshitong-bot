@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import os
+import re
 import time
 from typing import Iterable, Optional
 
@@ -1055,6 +1056,78 @@ async def get_invasion_ranking(guild_id: int, invasion_id: str) -> list[dict]:
             (str(guild_id), invasion_id),
         ) as cur:
             return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_invasion_attendance(guild_id: int, alliance: Optional[str], n: int = 5) -> dict:
+    """
+    Who joined the alliance's last `n` invasions.
+
+    Returns {"invasions": [...newest first, as get_invasion_list...], "players": [{"name", "flags"}]} where flags has one
+    entry per invasion: True = dealt damage, False = missed, None = not yet in the alliance (join_date, or else first tracked week, after it).
+    The roster is the alliance's current swept members; with `alliance` None (a guild fed by /sync, not the sweep) it is
+    the guild's current members and every stored invasion counts.
+    """
+    invasions = await get_invasion_list(guild_id, alliance, n)
+    if not invasions:
+        return {"invasions": [], "players": []}
+    ids = [i["invasion_id"] for i in invasions]
+    marks = ",".join("?" for _ in ids)
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT player_id, player_name, join_date FROM players
+            WHERE guild_id = ? AND active != 'Historical'
+              AND (CASE WHEN ? IS NULL THEN COALESCE(source, '') != 'sweep' ELSE source = 'sweep' AND alliance = ? END)
+            """,
+            (str(guild_id), alliance, alliance),
+        ) as cur:
+            roster = [dict(r) for r in await cur.fetchall()]
+        # Sweeps store no join_date, so a player's first tracked week stands in for it; players already there in the
+        # guild's very first week were not seen arriving, so they get no cut-off.
+        async with db.execute(
+            """
+            SELECT wp.player_id, MIN(w.start_date) FROM weekly_players wp
+            JOIN weeks w ON w.guild_id = wp.guild_id AND w.week_id = wp.week_id
+            WHERE wp.guild_id = ? AND w.start_date IS NOT NULL
+            GROUP BY wp.player_id
+            """,
+            (str(guild_id),),
+        ) as cur:
+            first_seen = {r[0]: r[1] for r in await cur.fetchall()}
+        tracking_start = min(first_seen.values(), default=None)
+        async with db.execute(
+            f"SELECT invasion_id, player_id FROM invasion_players "
+            f"WHERE guild_id = ? AND invasion_id IN ({marks}) AND COALESCE(damage, 0) > 0",
+            (str(guild_id), *ids),
+        ) as cur:
+            attended = {(r[0], r[1]) for r in await cur.fetchall()}
+    players = []
+    for p in roster:
+        joined = (p["join_date"] or "")[:10]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", joined):
+            joined = ""  # unknown or odd format
+        if not joined:
+            seen = first_seen.get(p["player_id"])
+            joined = seen if seen and seen != tracking_start else ""
+        flags = []
+        for inv in invasions:
+            if (inv["invasion_id"], p["player_id"]) in attended:
+                flags.append(True)
+            elif joined and joined > (inv["date_utc"] or "")[:10]:
+                flags.append(None)
+            else:
+                flags.append(False)
+        players.append({"name": p["player_name"], "flags": flags})
+    return {"invasions": invasions, "players": players}
+
+
+async def get_own_alliance_name(guild_id: int) -> Optional[str]:
+    """Name of the alliance a /sync export described for this guild, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT name FROM alliances WHERE guild_id = ? LIMIT 1", (str(guild_id),)) as cur:
+            row = await cur.fetchone()
+    return row[0] if row else None
 
 
 async def get_alliance_overview(guild_id: int) -> Optional[dict]:

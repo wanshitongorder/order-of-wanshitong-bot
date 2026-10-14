@@ -14,7 +14,7 @@ from discord import app_commands
 
 # Ordered: (emoji, label, root command names). ADMIN_GROUPS are only shown to administrators.
 PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
-    ("📊", "Stats", ("stats", "alliancestats", "invasions", "playerstats")),
+    ("📊", "Stats", ("stats", "alliancestats", "invasions", "invasionattendance", "playerstats")),
     ("📅", "Events", ("events", "eventinfo")),
     ("⏱️", "Timers", ("gathertimer",)),
     ("🎉", "Fun", ("iroh", "benderquiz")),
@@ -134,6 +134,7 @@ def welcome_channel(guild: discord.Guild) -> discord.abc.Messageable | None:
 # Keyed by qualified command name; commands without an entry still get their description and options.
 DETAILS: dict[str, str] = {
     "stats": "Opens interactive leaderboards. Use the menu and buttons to switch between overview, power, resources, growth and invasion damage, and to pick a week or date.",
+    "invasionattendance": "Shows who joined each of the last invasions (up to 10; pick an alliance on servers that track several, otherwise it covers your own members) and who missed them: the invasions with how many members joined, then the players who missed at least one, most misses first. Only damage above zero counts as joining; members who arrived after an invasion are not counted as missing it.",
     "invasions": "Lists the stored invasions of the server's alliances, newest first, with the boss, difficulty, time (UTC) and total damage. Pick an alliance to narrow the list, or an invasion to see its damage ranking.",
     "playerstats": "Shows one player's profile and a week-by-week history. Leave `player` empty to use the player an admin linked to your Discord account. If you have several linked players, pick one from the list.",
     "events": "Shows what's running now and what starts in the next 7 days for your alliance's server, plus the Cross-World Pool. During a server's first 67 days it also shows Chronicle of Harmony progress. Needs an admin to run `/setserver` first.",

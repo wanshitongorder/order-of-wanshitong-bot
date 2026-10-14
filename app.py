@@ -31,6 +31,7 @@ from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
 from views.invasion_upload_view import InvasionUploadView
+from views.invasion_attendance_view import AttendanceView
 from views.invasions_view import InvasionsView
 from views.player_stats_upload_view import PlayerStatsUploadView
 from utils import invasion_reader
@@ -311,6 +312,8 @@ async def stats(interaction: discord.Interaction):
 
 
 async def swept_alliance_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    if interaction.guild_id not in SPECIAL_GUILD_IDS:
+        return []
     names = await alliance_choices(interaction.guild_id)
     return [app_commands.Choice(name=n, value=n) for n in names if current.lower() in n.lower()][:25]
 
@@ -318,6 +321,52 @@ async def swept_alliance_autocomplete(interaction: discord.Interaction, current:
 async def alliance_choices(guild_id: int) -> list[str]:
     """Alliances with stored data; before the first sweep has stored any, the current top alliances."""
     return await database.get_swept_alliances(guild_id) or await top_alliance_names(guild_id)
+
+
+@bot.tree.command(
+    name="invasionattendance",
+    description="See who joined each of the last invasions and who missed them.",
+)
+@app_commands.describe(
+    alliance="The alliance (servers with several alliances; default: the strongest)",
+    count="How many invasions to look at (1-10, default 5)",
+)
+@app_commands.autocomplete(alliance=swept_alliance_autocomplete)
+async def invasionattendance(
+    interaction: discord.Interaction, alliance: str | None = None,
+    count: app_commands.Range[int, 1, 10] = 5,
+):
+    """Attendance of the last invasions per player, missers first. The special guilds pick an alliance; others use their own."""
+    if not await can_view(interaction, "stats"):
+        await deny(interaction, "stats")
+        return
+    if interaction.guild_id in SPECIAL_GUILD_IDS:
+        known = await alliance_choices(interaction.guild_id)
+        if not known:
+            await interaction.response.send_message("❌ No alliances are stored for this server yet.", ephemeral=True)
+            return
+        match = known[0]
+        if alliance:
+            match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
+            if match is None:
+                await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
+                return
+        label = match
+    else:  # a /sync guild: its own members and every stored invasion
+        known, match = [], None
+        label = await database.get_own_alliance_name(interaction.guild_id) or "Alliance"
+    await interaction.response.defer(thinking=True)
+    view = AttendanceView(interaction.guild_id, known, match, count, label)
+    try:
+        await view.load()
+        embed = view.embed()
+    except Exception:
+        logger.exception("Unexpected error building /invasionattendance")
+        await interaction.followup.send("❌ Something went wrong loading attendance. This has been logged.")
+        return
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
 
 
 if SPECIAL_GUILD_IDS:
