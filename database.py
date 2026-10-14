@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import os
+import re
 import time
 from typing import Iterable, Optional
 
@@ -249,6 +250,18 @@ CREATE TABLE IF NOT EXISTS player_stat_floors (
     resources INTEGER,
     updated_at INTEGER NOT NULL,  -- unix seconds
     PRIMARY KEY (guild_id, player_id)
+);
+
+-- The stored flags of an earlier version; recovering/inactive players are now computed live (compute_player_watch).
+DROP TABLE IF EXISTS player_watch;
+
+-- Where each alliance's weekly report of recovering/inactive players is posted (/inactivepanel); last_post_week is 'YYYY-Www'.
+CREATE TABLE IF NOT EXISTS observed_channels (
+    guild_id TEXT NOT NULL,
+    alliance TEXT NOT NULL,
+    channel_id INTEGER NOT NULL,
+    last_post_week TEXT,
+    PRIMARY KEY (guild_id, alliance)
 );
 
 CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
@@ -1055,6 +1068,214 @@ async def get_invasion_ranking(guild_id: int, invasion_id: str) -> list[dict]:
             (str(guild_id), invasion_id),
         ) as cur:
             return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_invasion_attendance(guild_id: int, alliance: Optional[str], n: int = 5) -> dict:
+    """
+    Who joined the alliance's last `n` invasions.
+
+    Returns {"invasions": [...newest first, as get_invasion_list...], "players": [{"name", "flags"}]} where flags has one
+    entry per invasion: True = dealt damage, False = missed, None = not yet in the alliance (join_date, or else first tracked week, after it).
+    The roster is the alliance's current swept members; with `alliance` None (a guild fed by /sync, not the sweep) it is
+    the guild's current members and every stored invasion counts.
+    """
+    invasions = await get_invasion_list(guild_id, alliance, n)
+    if not invasions:
+        return {"invasions": [], "players": []}
+    ids = [i["invasion_id"] for i in invasions]
+    marks = ",".join("?" for _ in ids)
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT player_id, player_name, join_date FROM players
+            WHERE guild_id = ? AND active != 'Historical'
+              AND (CASE WHEN ? IS NULL THEN COALESCE(source, '') != 'sweep' ELSE source = 'sweep' AND alliance = ? END)
+            """,
+            (str(guild_id), alliance, alliance),
+        ) as cur:
+            roster = [dict(r) for r in await cur.fetchall()]
+        # Sweeps store no join_date, so a player's first tracked week stands in for it; players already there in the
+        # guild's very first week were not seen arriving, so they get no cut-off.
+        async with db.execute(
+            """
+            SELECT wp.player_id, MIN(w.start_date) FROM weekly_players wp
+            JOIN weeks w ON w.guild_id = wp.guild_id AND w.week_id = wp.week_id
+            WHERE wp.guild_id = ? AND w.start_date IS NOT NULL
+            GROUP BY wp.player_id
+            """,
+            (str(guild_id),),
+        ) as cur:
+            first_seen = {r[0]: r[1] for r in await cur.fetchall()}
+        tracking_start = min(first_seen.values(), default=None)
+        async with db.execute(
+            f"SELECT invasion_id, player_id FROM invasion_players "
+            f"WHERE guild_id = ? AND invasion_id IN ({marks}) AND COALESCE(damage, 0) > 0",
+            (str(guild_id), *ids),
+        ) as cur:
+            attended = {(r[0], r[1]) for r in await cur.fetchall()}
+    players = []
+    for p in roster:
+        joined = (p["join_date"] or "")[:10]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", joined):
+            joined = ""  # unknown or odd format
+        if not joined:
+            seen = first_seen.get(p["player_id"])
+            joined = seen if seen and seen != tracking_start else ""
+        flags = []
+        for inv in invasions:
+            if (inv["invasion_id"], p["player_id"]) in attended:
+                flags.append(True)
+            elif joined and joined > (inv["date_utc"] or "")[:10]:
+                flags.append(None)
+            else:
+                flags.append(False)
+        players.append({"name": p["player_name"], "flags": flags})
+    return {"invasions": invasions, "players": players}
+
+
+INACTIVE_WEEKS = 2  # weeks without any change in power, resources and PVP points before a player counts as inactive
+RECOVERING_WINDOW = 4  # recorded weeks looked back at for the power peak a recovering player is measured against
+
+
+def _iso_monday(year: int, week: int) -> datetime.date:
+    return datetime.date.fromisocalendar(year, week, 1)
+
+
+def _same_stats(a: tuple, b: tuple) -> bool:
+    """True if two weekly records (date, power, resources, pvp_points) have equal power and equal numbers where both have one."""
+    if a[1] is None or b[1] is None:
+        return False
+    return all(x == y for x, y in zip(a[1:], b[1:]) if x is not None and y is not None)
+
+
+async def compute_player_watch(
+    guild_id: int, alliance: Optional[str] = None, player_id: Optional[int] = None, swept: Optional[bool] = None,
+) -> list[dict]:
+    """
+    Recovering and inactive players, computed from the stored weekly records (nothing is saved).
+
+    Entries are {player_id, name, alliance, kind, since, peak_power, power}, recovering first, then by name.
+    - recovering: current power is below its highest value in the previous RECOVERING_WINDOW recorded weeks (peak_power);
+      it clears by itself once power is back at that peak.
+    - inactive: the latest INACTIVE_WEEKS + 1 consecutive ISO weeks hold the same power, resources and PVP points
+      (`since` = Monday of the first of them).
+    History is every weekly record except weeks without a snapshot, so a swept alliance's /sync history counts too.
+    `swept` picks the members: the sweep's (special guilds, optionally only `alliance`) or a /sync guild's own; it
+    defaults to swept when an alliance is given. `player_id` limits the result to one player.
+    """
+    if swept is None:
+        swept = alliance is not None
+    guild_id_str = str(guild_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        if swept:
+            member_sql = "source = 'sweep' AND COALESCE(alliance, '') != '' AND (? IS NULL OR alliance = ?)"
+            member_args: tuple = (alliance, alliance)
+        else:
+            member_sql = "COALESCE(source, '') != 'sweep'"
+            member_args = ()
+        async with db.execute(
+            f"""
+            SELECT player_id, player_name, alliance FROM players
+            WHERE guild_id = ? AND active != 'Historical' AND (? IS NULL OR player_id = ?) AND {member_sql}
+            """,
+            (guild_id_str, player_id, player_id, *member_args),
+        ) as cur:
+            members = {r["player_id"]: dict(r) for r in await cur.fetchall()}
+        if not members:
+            return []
+        async with db.execute(
+            """
+            SELECT wp.player_id, w.year, w.week_number, wp.power, wp.resources, wp.pvp_points
+            FROM weekly_players wp
+            JOIN weeks w ON w.guild_id = wp.guild_id AND w.week_id = wp.week_id
+            WHERE wp.guild_id = ? AND (? IS NULL OR wp.player_id = ?) AND wp.record_status != 'No Snapshot'
+              AND w.year IS NOT NULL AND w.week_number IS NOT NULL
+            ORDER BY w.year, w.week_number
+            """,
+            (guild_id_str, player_id, player_id),
+        ) as cur:
+            by_week: dict[int, dict] = {}  # one record per player and ISO week, even if /sync wrote the week twice
+            for r in await cur.fetchall():
+                monday = _iso_monday(r["year"], r["week_number"])
+                by_week.setdefault(r["player_id"], {})[monday] = (monday, r["power"], r["resources"], r["pvp_points"])
+    entries = []
+    for pid, member in members.items():
+        weeks = by_week.get(pid) or {}
+        rows = [weeks[m] for m in sorted(weeks)]
+        if not rows or rows[-1][1] is None:
+            continue
+        power = rows[-1][1]
+        base = {"player_id": pid, "name": member["player_name"], "alliance": member["alliance"], "power": power}
+        earlier = [r[1] for r in rows[-1 - RECOVERING_WINDOW:-1] if r[1] is not None]
+        if earlier and power < max(earlier):
+            entries.append({**base, "kind": "recovering", "since": None, "peak_power": max(earlier)})
+        run = 1  # walk back while the weeks are consecutive and match the latest one
+        while (
+            run < len(rows)
+            and rows[-1 - run][0] == rows[-run][0] - datetime.timedelta(weeks=1)
+            and _same_stats(rows[-1 - run], rows[-1])
+        ):
+            run += 1
+        if run > INACTIVE_WEEKS:
+            entries.append({**base, "kind": "inactive", "since": rows[-run][0].isoformat(), "peak_power": None})
+    entries.sort(key=lambda e: (e["kind"] != "recovering", e["name"].lower()))
+    return entries
+
+
+async def set_observed_channel(guild_id: int, alliance: str, channel_id: Optional[int]) -> None:
+    """Set the channel an alliance's weekly report goes to; None clears it."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        if channel_id is None:
+            await db.execute("DELETE FROM observed_channels WHERE guild_id = ? AND alliance = ?", (str(guild_id), alliance))
+        else:
+            await db.execute(
+                """
+                INSERT INTO observed_channels (guild_id, alliance, channel_id) VALUES (?, ?, ?)
+                ON CONFLICT(guild_id, alliance) DO UPDATE SET channel_id = excluded.channel_id
+                """,
+                (str(guild_id), alliance, channel_id),
+            )
+        await db.commit()
+
+
+async def get_observed_channels(guild_id: int) -> dict[str, dict]:
+    """alliance -> {channel_id, last_post_week} for every alliance that has a report channel."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT alliance, channel_id, last_post_week FROM observed_channels WHERE guild_id = ?", (str(guild_id),)
+        ) as cur:
+            return {
+                r["alliance"]: {"channel_id": r["channel_id"], "last_post_week": r["last_post_week"]}
+                for r in await cur.fetchall()
+            }
+
+
+async def list_single_observed_guilds() -> list[int]:
+    """Guilds with one guild-wide report channel (stored under the empty alliance name), the ones the sweep doesn't cover."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT guild_id FROM observed_channels WHERE alliance = ''") as cur:
+            return [int(r[0]) for r in await cur.fetchall()]
+
+
+async def mark_observed_posted(guild_id: int, alliance: str, week: str) -> None:
+    """Remember that the alliance's report for this ISO week ('YYYY-Www') went out."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE observed_channels SET last_post_week = ? WHERE guild_id = ? AND alliance = ?",
+            (week, str(guild_id), alliance),
+        )
+        await db.commit()
+
+
+async def get_own_alliance_name(guild_id: int) -> Optional[str]:
+    """Name of the alliance a /sync export described for this guild, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT name FROM alliances WHERE guild_id = ? LIMIT 1", (str(guild_id),)) as cur:
+            row = await cur.fetchone()
+    return row[0] if row else None
 
 
 async def get_alliance_overview(guild_id: int) -> Optional[dict]:

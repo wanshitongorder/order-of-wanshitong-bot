@@ -21,6 +21,8 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
         [
             ("/stats", "Interactive leaderboards and alliance metrics: power, resources, growth, and invasion damage.", False),
             ("/playerstats [player]", "One player's power, resource, and invasion history. Leave player empty to use the player linked to you.", False),
+            ("/invasionattendance [alliance] [count]", "Who joined each of the last invasions (up to 10) and who missed them. By default it lists the players who missed every one, with a switch to show everyone. Pick an alliance on servers that track several.", False),
+            ("/inactives [alliance]", "Players who haven't moved for 2+ weeks (power, resources and PVP points unchanged) and players recovering from a power drop. Pick an alliance on servers that track several.", False),
         ],
     ),
     (
@@ -59,6 +61,7 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
             ("/setupeventpanel <role> [channel]", "Choose the channel and role for automatic event reminders.", True),
             ("/eventreminders", "Choose which events are included in start reminders.", True),
             ("/rolesettings", "Restrict /stats and /playerstats to chosen roles, and change the role reminders ping.", True),
+            ("/inactivepanel", "Choose the channel for the weekly report of inactive and recovering players. Reports are posted once a week, and only when someone is on the list.", True),
         ],
     ),
     (

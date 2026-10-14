@@ -126,7 +126,17 @@ async def _render_embed(state: PlayerStatsState, player: dict | None, history: l
     # if player.get("avatar_url"):
     #     embed.set_thumbnail(url=player["avatar_url"])
 
-    embed.add_field(name="Status", value=f"{status_label}\n*{status_desc}*", inline=True)
+    status_value = f"{status_label}\n*{status_desc}*"
+    if player["active"] != "Historical":
+        swept = player.get("source") == "sweep"
+        for flag in await database.compute_player_watch(state.guild_id, player_id=state.player_id, swept=swept):
+            if flag["kind"] == "recovering":
+                peak = f" (was {flag['peak_power']:,})" if flag.get("peak_power") else ""
+                status_value += f"\n🩹 Recovering: power dropped{peak}"
+            else:
+                since = f" since {flag['since']}" if flag.get("since") else " for 2+ weeks"
+                status_value += f"\n⚠️ Inactive: no change{since}"
+    embed.add_field(name="Status", value=status_value, inline=True)
 
     linked_user_id = await database.get_player_link_user(state.guild_id, state.player_id)
     # Swept players come with no Discord info, so the field only appears once an admin has run /linkplayer.
