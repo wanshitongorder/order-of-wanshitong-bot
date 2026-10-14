@@ -92,7 +92,7 @@ def _add_multi_field(embed: discord.Embed, name: str, lines: list[str], max_char
 class EventInfoState:
     def __init__(self, event_id: str):
         self.event_id = event_id
-        self.section = "overview"  # "overview" | "tasks" | "rewards" | "guide"
+        self.section = "overview"  # "overview" | "tasks" | "rewards" | "guide" | "page:<key>" (content["pages"])
         self.table_index = 0
         self.chunk_index = 0
 
@@ -156,7 +156,14 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
     from views.reminder_actions import has_guide as event_has_guide  # lazy: circular import
 
     has_guide = event_has_guide(state.event_id, await database.get_server_number(guild_id))
-    layout = {"has_tasks": has_tasks, "has_rewards": has_rewards, "has_guide": has_guide, "tables": []}
+    pages = content.get("pages") or []
+    layout = {
+        "has_tasks": has_tasks,
+        "has_rewards": has_rewards,
+        "has_guide": has_guide,
+        "pages": [(f"page:{pg['key']}", pg["label"]) for pg in pages],
+        "tables": [],
+    }
 
     if state.section == "tasks" and not has_tasks:
         state.set_section("overview")
@@ -165,7 +172,19 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
     if state.section == "guide" and not has_guide:
         state.set_section("overview")
 
-    if state.section == "guide":
+    page = next((pg for pg in pages if f"page:{pg['key']}" == state.section), None)
+    if state.section.startswith("page:") and page is None:
+        state.set_section("overview")
+
+    if page is not None:
+        # Extra sections for events whose overview would be too long (e.g. the SvS rules): one block per page.
+        block = f"**{page['title']}**\n" + "\n".join(page["lines"])
+        if len(block) <= DESCRIPTION_LIMIT:
+            embed.description = block
+        else:
+            _add_multi_field(embed, page["title"], page["lines"])
+
+    elif state.section == "guide":
         # Imported lazily: event_reminder_actions imports EventInfoView from this module.
         from views.reminder_actions import build_guide_embeds
 
@@ -268,7 +287,9 @@ async def build_event_info_embed(guild_id: int, state: EventInfoState) -> tuple[
 
 class SectionSelect(discord.ui.Select):
     def __init__(self, state: EventInfoState, has_tasks: bool, has_rewards: bool, has_guide: bool):
-        options = [discord.SelectOption(label="📖 Overview", value="overview", default=(state.section == "overview"))]
+        # Overview stays selected while one of its child pages (content["pages"]) is shown.
+        in_overview = state.section == "overview" or state.section.startswith("page:")
+        options = [discord.SelectOption(label="📖 Overview", value="overview", default=in_overview)]
         if has_tasks:
             options.append(discord.SelectOption(label="📋 Tasks", value="tasks", default=(state.section == "tasks")))
         if has_rewards:
@@ -276,6 +297,21 @@ class SectionSelect(discord.ui.Select):
         if has_guide:
             options.append(discord.SelectOption(label="🧭 Guide", value="guide", default=(state.section == "guide")))
         super().__init__(placeholder="Section...", options=options, min_values=1, max_values=1, row=0)
+
+    async def callback(self, interaction: discord.Interaction):
+        view: EventInfoView = self.view
+        view.state.set_section(self.values[0])
+        await view.refresh(interaction)
+
+
+class PageSelect(discord.ui.Select):
+    """Child pages of the Overview: the summary itself plus each of the event's content["pages"]."""
+
+    def __init__(self, state: EventInfoState, pages: list[tuple[str, str]]):
+        options = [discord.SelectOption(label="📖 Summary", value="overview", default=(state.section == "overview"))]
+        for value, label in pages:
+            options.append(discord.SelectOption(label=label[:100], value=value, default=(state.section == value)))
+        super().__init__(placeholder="Overview part...", options=options, min_values=1, max_values=1, row=1)
 
     async def callback(self, interaction: discord.Interaction):
         view: EventInfoView = self.view
@@ -330,6 +366,8 @@ class EventInfoView(discord.ui.View):
         self.clear_items()
         if layout:
             self.add_item(SectionSelect(self.state, layout["has_tasks"], layout["has_rewards"], layout["has_guide"]))
+            if layout["pages"] and (self.state.section == "overview" or self.state.section.startswith("page:")):
+                self.add_item(PageSelect(self.state, layout["pages"]))
             if len(layout["tables"]) > 1:
                 self.add_item(TableSelect(self.state, layout["tables"]))
             if layout.get("chunk_count", 1) > 1:

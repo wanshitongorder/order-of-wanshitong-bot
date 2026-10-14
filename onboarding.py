@@ -14,16 +14,16 @@ from discord import app_commands
 
 # Ordered: (emoji, label, root command names). ADMIN_GROUPS are only shown to administrators.
 PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
-    ("📊", "Stats", ("stats", "alliancestats", "playerstats")),
+    ("📊", "Stats", ("stats", "alliancestats", "invasions", "playerstats")),
     ("📅", "Events", ("events", "eventinfo")),
     ("⏱️", "Timers", ("gathertimer",)),
     ("🎉", "Fun", ("iroh", "benderquiz")),
+    ("📥", "Data uploads", ("uploadinvasion", "uploadplayerstats")),
     ("🛠️", "General", ("ping", "help")),
 ]
 ADMIN_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings")),
     ("👥", "Player links", ("linkplayer", "unlinkplayer", "playerlinks")),
-    ("📥", "Data uploads", ("uploadinvasion", "uploadplayerstats")),
     ("🛡️", "Server admin", ("addserver", "customservers", "matchavatar", "rematch", "avatarskins")),
 ]
 HIDDEN_PREFIX = "[Dev]"  # dev-only commands are left out of /help
@@ -134,6 +134,7 @@ def welcome_channel(guild: discord.Guild) -> discord.abc.Messageable | None:
 # Keyed by qualified command name; commands without an entry still get their description and options.
 DETAILS: dict[str, str] = {
     "stats": "Opens interactive leaderboards. Use the menu and buttons to switch between overview, power, resources, growth and invasion damage, and to pick a week or date.",
+    "invasions": "Lists the stored invasions of the server's alliances, newest first, with the boss, difficulty, time (UTC) and total damage. Pick an alliance to narrow the list, or an invasion to see its damage ranking.",
     "playerstats": "Shows one player's profile and a week-by-week history. Leave `player` empty to use the player an admin linked to your Discord account. If you have several linked players, pick one from the list.",
     "events": "Shows what's running now and what starts in the next 7 days for your alliance's server, plus the Cross-World Pool. During a server's first 67 days it also shows Chronicle of Harmony progress. Needs an admin to run `/setserver` first.",
     "eventinfo": "Full details for one event: tasks, rewards and tips, with a live badge showing whether it's running for your server.",
@@ -147,7 +148,7 @@ DETAILS: dict[str, str] = {
     "sync": "Manually import an alliance export. Re-uploading an identical file does nothing.",
     "setupeventpanel": "Registers where event reminders are posted and which role is pinged. Requires `/setserver` first, and the bot needs permission to send messages, embed links and mention that role there.",
     "eventreminders": "Choose which events are included in reminders. Everything is on by default; newly added events are on automatically.",
-    "rolesettings": "Use the buttons to pick a role for `/stats` and a role for `/playerstats`; only members with that role (and administrators) can then use the command. Leave the role empty in the popup to open a command back up to everyone. Both start open to everyone. A third button changes the role event reminders ping (needs `/setupeventpanel` first).",
+    "rolesettings": "Use the buttons to pick the roles for `/stats` and for `/playerstats`; only members with one of the chosen roles (and administrators) can then use the command. Leave the popup empty to open a command back up to everyone; both start open to everyone. In the special servers a third button picks the roles allowed to use the uploads (`/uploadinvasion` and `/uploadplayerstats`), which are for administrators only until a role is chosen. The last button changes the role event reminders ping (needs `/setupeventpanel` first).",
     "linkplayer": "Links an in-game player to a Discord member so `/playerstats` can default to them and profiles show who they are. A member can have several players (alts); a player has one owner, and re-linking replaces the old owner.",
     "unlinkplayer": "Removes a player's Discord link.",
     "alliancestats": "The same leaderboards as `/stats`, limited to one of the server's top alliances; pick the alliance from the list. The overview shows its tag and avatar. Growth compares weeks collected by the daily update, except for this server's own alliance, whose older synced weeks are used too.",

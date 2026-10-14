@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS guild_settings (
     playerstats_role_id INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS command_roles (
+    guild_id TEXT NOT NULL,
+    command TEXT NOT NULL,
+    role_id INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, command, role_id)
+);
+
 CREATE TABLE IF NOT EXISTS event_reminders_sent (
     guild_id TEXT NOT NULL,
     event_id TEXT NOT NULL,
@@ -232,8 +239,9 @@ CREATE TABLE IF NOT EXISTS player_aliases (
     PRIMARY KEY (guild_id, alias_key)
 );
 
--- Numbers an admin read off a profile screenshot (/uploadplayerstats) for values the source gets wrong. Both are lifetime
--- totals, so they act as a floor: a sweep keeps the larger of the source's number and this one.
+-- Numbers an admin read off a profile screenshot (/uploadplayerstats), or the newest week of a /sync export, for values
+-- the source gets wrong. Both are lifetime totals, so they act as a floor: a sweep keeps the larger of the source's
+-- number and this one, and a sync only ever raises it.
 CREATE TABLE IF NOT EXISTS player_stat_floors (
     guild_id TEXT NOT NULL,
     player_id INTEGER NOT NULL,
@@ -247,8 +255,11 @@ CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
 
-# Commands whose use an admin can restrict to a role (/rolesettings), mapped to their guild_settings column.
-VIEW_ROLE_COLUMNS = {"stats": "stats_role_id", "playerstats": "playerstats_role_id"}
+# Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /uploadinvasion and /uploadplayerstats.
+# Roles live in command_roles; guild_settings.stats_role_id / playerstats_role_id are the old single-role columns, only
+# read once to fill command_roles.
+COMMAND_ROLE_KEYS = ("stats", "playerstats", "upload")
+LEGACY_VIEW_ROLE_COLUMNS = {"stats": "stats_role_id", "playerstats": "playerstats_role_id"}
 
 
 def _import_status(player) -> Optional[str]:
@@ -266,6 +277,8 @@ async def init_db() -> None:
     """Create tables if they don't exist. Call once on bot startup."""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("PRAGMA foreign_keys = ON;")
+        async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'command_roles'") as cur:
+            had_command_roles = await cur.fetchone() is not None
         await db.executescript(SCHEMA)
 
         # Migration: guild_settings.server_number was added after initial release.
@@ -279,9 +292,17 @@ async def init_db() -> None:
         if "event_role_id" not in columns:
             await db.execute("ALTER TABLE guild_settings ADD COLUMN event_role_id INTEGER")
         # Migration: /rolesettings viewer roles for /stats and /playerstats.
-        for column in VIEW_ROLE_COLUMNS.values():
+        for column in LEGACY_VIEW_ROLE_COLUMNS.values():
             if column not in columns:
                 await db.execute(f"ALTER TABLE guild_settings ADD COLUMN {column} INTEGER")
+        # Migration: viewer roles became a list per command (command_roles); carry the old single roles over once.
+        if not had_command_roles:
+            for command, column in LEGACY_VIEW_ROLE_COLUMNS.items():
+                await db.execute(
+                    f"INSERT OR IGNORE INTO command_roles (guild_id, command, role_id) "
+                    f"SELECT guild_id, ?, {column} FROM guild_settings WHERE {column} IS NOT NULL",
+                    (command,),
+                )
 
         # Migration: players.inactive_since was added for follow-up tracking.
         async with db.execute("PRAGMA table_info(players)") as cur:
@@ -423,7 +444,8 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(guild_id, week_id, player_id) DO UPDATE SET
                 player_name_snapshot = excluded.player_name_snapshot, power = excluded.power,
-                resources = excluded.resources, pvp_points = excluded.pvp_points,
+                resources = MAX(COALESCE(excluded.resources, weekly_players.resources), COALESCE(weekly_players.resources, excluded.resources)),
+                pvp_points = MAX(COALESCE(excluded.pvp_points, weekly_players.pvp_points), COALESCE(weekly_players.pvp_points, excluded.pvp_points)),
                 record_status = excluded.record_status
             """,
             [
@@ -432,6 +454,28 @@ async def store_parsed_archive(guild_id: int, uploaded_by: int, parsed: ParsedAr
                 for wp in parsed.weekly_players
             ],
         )
+
+        # PVP points / resources are lifetime totals, so a larger number in the export must survive later sweeps whose
+        # source reports less: raise the floors from the export's newest week.
+        if parsed.weeks:
+            newest = max(parsed.weeks, key=lambda w: (w.year, w.week_number)).week_id
+            await db.executemany(
+                """
+                INSERT INTO player_stat_floors (guild_id, player_id, pvp_points, resources, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(guild_id, player_id) DO UPDATE SET
+                    pvp_points = MAX(COALESCE(excluded.pvp_points, player_stat_floors.pvp_points),
+                                     COALESCE(player_stat_floors.pvp_points, excluded.pvp_points)),
+                    resources = MAX(COALESCE(excluded.resources, player_stat_floors.resources),
+                                    COALESCE(player_stat_floors.resources, excluded.resources)),
+                    updated_at = excluded.updated_at
+                """,
+                [
+                    (guild_id_str, wp.player_id, wp.pvp_points, wp.resources, now)
+                    for wp in parsed.weekly_players
+                    if wp.week_id == newest and (wp.pvp_points is not None or wp.resources is not None)
+                ],
+            )
 
         await db.executemany(
             """
@@ -967,6 +1011,52 @@ async def get_available_invasion_dates(guild_id: int, limit: int = 25) -> list[s
             return [row[0] for row in await cur.fetchall()]
 
 
+async def get_invasion_list(guild_id: int, alliance: Optional[str] = None, limit: int = 25) -> list[dict]:
+    """
+    Invasions newest first, each with the `alliance` most of its participants belong to (None when they are unknown).
+    `alliance` keeps only that alliance's invasions.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT * FROM (
+                SELECT i.invasion_id, i.date_utc, i.boss, i.difficulty, i.level, i.participants, i.total_damage,
+                       i.mvp_name_snapshot,
+                       (SELECT p.alliance FROM invasion_players ip
+                        JOIN players p ON p.guild_id = ip.guild_id AND p.player_id = ip.player_id
+                        WHERE ip.guild_id = i.guild_id AND ip.invasion_id = i.invasion_id
+                          AND p.alliance IS NOT NULL AND p.alliance != ''
+                        GROUP BY p.alliance ORDER BY COUNT(*) DESC LIMIT 1) AS alliance
+                FROM invasions i
+                WHERE i.guild_id = ?
+            )
+            WHERE (? IS NULL OR alliance = ?)
+            ORDER BY date_utc DESC
+            LIMIT ?
+            """,
+            (str(guild_id), alliance, alliance, limit),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_invasion_ranking(guild_id: int, invasion_id: str) -> list[dict]:
+    """One invasion's players by damage, highest first, with their current name."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT COALESCE(p.player_name, ip.player_name_snapshot) AS name, ip.damage
+            FROM invasion_players ip
+            LEFT JOIN players p ON p.guild_id = ip.guild_id AND p.player_id = ip.player_id
+            WHERE ip.guild_id = ? AND ip.invasion_id = ?
+            ORDER BY ip.damage DESC, ip.rank
+            """,
+            (str(guild_id), invasion_id),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
 async def get_alliance_overview(guild_id: int) -> Optional[dict]:
     """
     Player status semantics (confirmed with the alliance, not inferred):
@@ -1291,26 +1381,27 @@ async def get_server_number(guild_id: int) -> Optional[int]:
             return row[0] if row else None
 
 
-async def get_view_roles(guild_id: int) -> dict[str, Optional[int]]:
-    """Viewer role id per restrictable command (see VIEW_ROLE_COLUMNS); None means everyone may use it."""
-    columns = ", ".join(VIEW_ROLE_COLUMNS.values())
+async def get_command_roles(guild_id: int) -> dict[str, list[int]]:
+    """Role ids allowed per restrictable command (see COMMAND_ROLE_KEYS); an empty list means no role was chosen."""
+    roles: dict[str, list[int]] = {command: [] for command in COMMAND_ROLE_KEYS}
     async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute(f"SELECT {columns} FROM guild_settings WHERE guild_id = ?", (str(guild_id),)) as cur:
-            row = await cur.fetchone()
-    return {command: (row[i] if row else None) for i, command in enumerate(VIEW_ROLE_COLUMNS)}
+        async with db.execute("SELECT command, role_id FROM command_roles WHERE guild_id = ?", (str(guild_id),)) as cur:
+            for command, role_id in await cur.fetchall():
+                if command in roles:
+                    roles[command].append(role_id)
+    return roles
 
 
-async def set_view_role(guild_id: int, command: str, role_id: Optional[int]) -> None:
-    """Restrict `command` to a role, or pass None to open it to everyone again."""
-    column = VIEW_ROLE_COLUMNS[command]  # KeyError on unknown commands; also keeps the f-string below to fixed names
+async def set_command_roles(guild_id: int, command: str, role_ids: list[int]) -> None:
+    """Replace the roles allowed to use `command`; an empty list clears them."""
+    if command not in COMMAND_ROLE_KEYS:
+        raise KeyError(command)
+    gid = str(guild_id)
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(
-            f"""
-            INSERT INTO guild_settings (guild_id, {column})
-            VALUES (?, ?)
-            ON CONFLICT(guild_id) DO UPDATE SET {column} = excluded.{column}
-            """,
-            (str(guild_id), role_id),
+        await db.execute("DELETE FROM command_roles WHERE guild_id = ? AND command = ?", (gid, command))
+        await db.executemany(
+            "INSERT OR IGNORE INTO command_roles (guild_id, command, role_id) VALUES (?, ?, ?)",
+            [(gid, command, role_id) for role_id in role_ids],
         )
         await db.commit()
 

@@ -21,7 +21,8 @@ VIEW_TIMEOUT_SECONDS = 900
 FIELD_LIMIT = 1024  # Discord's embed field value limit
 SELECT_LIMIT = 25  # Discord's select menu limit
 MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
-BOSSES = ("Dragon Eel", "Hei Bai", "Wan Shi Tong", "General Old Iron")
+BOSSES = ("Dragon Eel", "Hei Bai", "Wan Shi Tong", "General Old Iron", "Goat Gorilla")
+BOSS_NOTES = {"Goat Gorilla": "SvS only"}  # shown beside the boss in the dropdown; the stored name stays plain
 DIFFICULTIES = ("Normal", "Hard", "Very Hard", "Expert")
 LEVELS = tuple(range(1, 11))
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
@@ -306,7 +307,12 @@ class InvasionUploadView(discord.ui.View):
     def _select(self, placeholder: str, values, current, on_pick, row: int) -> discord.ui.Select:
         select = discord.ui.Select(
             placeholder=placeholder, row=row,
-            options=[discord.SelectOption(label=str(v), value=str(v), default=(v == current)) for v in values],
+            options=[
+                discord.SelectOption(
+                    label=f"{v} ({BOSS_NOTES[v]})" if v in BOSS_NOTES else str(v), value=str(v), default=(v == current)
+                )
+                for v in values
+            ],
         )
 
         async def callback(interaction: discord.Interaction) -> None:

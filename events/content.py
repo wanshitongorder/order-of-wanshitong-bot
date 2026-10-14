@@ -2081,7 +2081,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'start_date': '2026-10-03',
         'seed_start_date': None,
         'image': 'svs.png',
-        'disclaimer': 'All details are subject to change upon official launch.',
+        'disclaimer': None,
         'tips': [],
         'informations': [
             'Each round lasts 28 days and returns every 8 weeks. The first round starts on October 3, 2026.',
@@ -2091,50 +2091,22 @@ EVENT_CONTENT: dict[str, dict] = {
             'The Temple War is being revamped and renamed Guardian\'s Trial; details will follow in a separate announcement.'
         ],
         'details_lines': [
-            '**[Schedule]** (round starting Oct 3)',
-            '1. **Preview** (5 days, 10/03 ~ 10/07): participating Worlds are confirmed and Migration runs at the same time.',
-            '2. **World Grouping** (1 day, 10/08): Worlds are sorted into groups.',
-            '3. **Grouping Results & Glowworm Prelude** (5 days, 10/09 ~ 10/13): groups are revealed and the Prelude begins.',
-            '4. **Main War** (14 days, 10/14 ~ 10/27): the Land of the Abyss opens.',
-            '5. **Conclusion & Settlement** (3 days, 10/28 ~ 10/30): everyone returns to their original World and rewards can be claimed.',
+            '**[Schedule]** (round of Oct 3)',
+            '1. **Preview** (5 days, 10/03 ~ 10/07): participating Worlds are confirmed; Migration runs at the same time.',
+            '2. **Grouping** (1 day, 10/08): groups are set, usually 4 Worlds each.',
+            '3. **Grouping Results & Glowworm Prelude** (5 days, 10/09 ~ 10/13): results are revealed and the Prelude begins.',
+            '4. **Land of the Abyss** (14 days, 10/14 ~ 10/27): relocate your City there to thwart the Ruse.',
+            '5. **Conclusion** (3 days, 10/28 ~ 10/30): Leaders return to their original Worlds with rewards for their achievements. All exclusive research and buffs are reset.',
             '',
             '**[World Grouping]**',
-            '1. Worlds are split into five Eras by World Age and matched against evenly matched opponents. Era by first World Group: Frontier 85~96, Clash 73~84, Conquest 61~72, Dominance 49~60, Mythic 1~48.',
-            '2. 4 Worlds are grouped by World Power (combined Power of the Active Top 100 Leaders). The highest Power group in an Era is the Ultimate Group with increased main rewards.',
-            '3. Worlds only face others in their own Era, so a new World never meets a veteran Mythic Era World.',
-            '4. Lower Power Worlds may be grouped in 2 or 3, with some main rewards reduced.',
-            '5. Within a group, high Power Worlds become Upper Ring Worlds for Migration, decided on the first Migration day.',
+            'Worlds aged 78+ days join automatically when the Preview begins and are split into Eras by World Age: Frontier (days 78~161), Clash (162~245), Conquest (246~329), Dominance (330~420), Mythic (421+).',
+            'Within an Era, 4 Worlds are grouped by World Power (total Power of the top active Leaders). The highest Power group is the Ultimate Group with increased main rewards. Lower Power Worlds may form groups of 2 or 3 with reduced main rewards.',
+            'High Power Worlds in a group become Upper Ring Worlds for Migration, decided on the first Migration day.',
             '',
             '**[Glowworm Prelude]**',
-            'Defeat Shattered Skulls, train troops and destroy Shattered Skulls\' Fortresses. Your ranking gives a buff for the Main War:',
-            '• 1st: Total Damage +3% & Healing Cost Reduction +3%',
-            '• 2nd: Total Damage +2% & Healing Cost Reduction +2%',
-            '• 3rd: Total Damage +1% & Healing Cost Reduction +1%',
-            '• 4th: Troop Marching Speed +20%',
-            'For 3 days after the Main War begins, the **Faded Light** event lets you exchange leftover Spirit Shards for Spirit Tokens.',
+            'Four days of missions (10/09 ~ 10/12); day 5 is probably idle. Defeating Shattered Skulls and destroying Fortresses grants Prelude Supply and Reserve Boxes. Your World\'s ranking gives buffs in the Abyss (up to Total Damage +3% & Healing Cost Reduction +3%). See Tasks and Rewards.',
             '',
-            '**[Main War]**',
-            'Build your Alliance Fortress II in the Start Area (a second one can be built there too), then capture Strongholds to unlock new objectives every day or two:',
-            '1. Preparing for War: Starting Area posts (22h), Bastions, Plagued Great Tree, Temples (24h each).',
-            '2. Zone 2: Lv.1 Passes & Posts, Grand Bazaars (24h each).',
-            '3. Zone 3: Lv.2 Passes, Restorative Sites, Corrupted Great Tree, Pantheons, Lv.3 Passes (24h each).',
-            '4. Zone 4: Lv.4 Passes (24h), then the Ziggurat of Corruption (51h).',
-            'The World that captures and fully restores the Ziggurat of Corruption by the end of the war wins.',
-            '',
-            '**[Darkstone]**',
-            '1. Darkstone can only be mined in the Land of the Abyss and vanishes if it leaves. Refine it at the Darkstone Refinery into Lightstone (50%) or Lightcore (50%).',
-            '2. Lightcores fuel Lightcore Research; Lightstones power alliance Lightstone Research and restoring Strongholds.',
-            '3. The Refinery stays usable in your original World while the event is open. It, the research and all Darkstone, Lightstone and Lightcore disappear when the event ends.',
-            '',
-            '**[Great Trees & Grand Bazaar]**',
-            '1. Every 12 hours, 10 Crab Spiders awaken at a captured Great Tree. An officer of the capturing alliance summons them and everyone in the World can attack. Each Leader who joins a defeat gets a Bounty Chest.',
-            '2. Capturing and restoring the Grand Bazaar opens Rua and Tuya\'s Bazaar to all alliance Leaders in that World, restocked at 00:00 and 12:00 UTC.',
-            '',
-            '**[Achievements]**',
-            'Valor (War Points), Devotion (Lightstone Donation), Mastery (Lightcore Research) and Domination (Stronghold Capture) earn Honor Points to spend in the Honor Shop. Domination rewards can be claimed for 71 hours after the event and depend on your alliance when it ends.',
-            '',
-            '**[After the War]**',
-            'At least 25% of Benders retired in the Land of the Abyss return automatically (up to 50% with the Abyssal Pass). Returning to your original World early costs 1 Random City Relocation.'
+            'Use the Section menu for the Land of the Abyss, Strongholds & Invasion, Darkstone and Achievements & Rankings rules.'
         ],
         'tasks': [],
         'rewards': []
@@ -2887,3 +2859,390 @@ TGL_STAGE_TIPS: dict[int, list[str]] = {
 }
 for _event_id in ('tgl-single', 'tgl-crossserver'):
     EVENT_CONTENT[_event_id]['stage_tips'] = TGL_STAGE_TIPS
+
+
+# Glowworm Prelude: 4 daily missions plus a world ranking (buffs in the Land of the Abyss) and an individual ranking.
+# An empty value falls back to the plain item name (Prelude Supply Box has no emoji yet).
+PRELUDE_EMOJI = {
+    'gem': '<:gem:1552242012663586866>',
+    'anima': '<:anima_crystal:1558723363516711023>',
+    'companion_chest': '<:companion_chest:1558723709961769001>',
+    'healing': '<:HealingAccelerator:1552248439260315729>',
+    'resource_chest': '<:resource_chest:1558724958585229374>',
+    'supply_box': '<:box_svs_common:1558725801531285565>',     # Prelude Supply Box (Shattered Skulls)
+    'reserve_box': '<:box_svs_advanced:1558725571033309224>',  # Prelude Reserve Box (Fortresses)
+    'verdant': '<:VerdantSplinter:1552248305029742604>',
+    'essence': '<:PurifiedEssence:1552248318329884732>',
+    'construction': '<:ConstructionAccelerator:1552242714815373353>',
+    'recruitment': '<:RecruitmentAccelerator:1552242719181639692>',
+    'research': '<:ResearchAccelerator:1552242731085201408>',
+    'food': '<:cab:1552248868576698368>',
+    'wood': '<:wood:1552248876176637993>',
+    'stone': '<:stone:1552248885311832064>',
+    'gold': '<:coin:1552248845210091522>',
+    'sacred_fruit': '<:sacred_fruit:1554451440427212812>',
+    'sacred_dew': '<:sacred_dew:1554451438497832990>',
+    'sacred_glyph': '<:sacred_glyph:1554451442427891722>',
+}
+
+
+def _prelude_emoji(key: str) -> str:
+    emoji = PRELUDE_EMOJI[key]
+    return f'{emoji} ' if emoji else ''
+
+
+# Prelude Supply Box drop pool (item key, label, amount, chance %). The listed chances add up to 100%.
+PRELUDE_SUPPLY_BOX = [
+    ('anima', 'Anima Crystal', 5, 10),
+    ('sacred_fruit', 'Sacred Fruit', 1, 5),
+    ('sacred_dew', 'Sacred Dew', 1, 1),
+    ('sacred_glyph', 'Sacred Glyph', 1, 1),
+    ('verdant', 'Verdant Splinter', 50, 5),
+    ('essence', 'Purified Essence', 1, 1),
+    ('construction', 'Construction Speedup 5m', 2, 7),
+    ('recruitment', 'Recruitment Speedup 5m', 2, 10),
+    ('research', 'Research Speedup 5m', 2, 10),
+    ('healing', 'Healing Speedup 5m', 2, 10),
+    ('food', '50,000 Food', 1, 10),
+    ('wood', '50,000 Wood', 1, 10),
+    ('stone', '50,000 Stone', 1, 10),
+    ('gold', '25,000 Gold', 1, 10),
+]
+
+
+def _prelude_box_line(key: str, label: str, amount: int, chance: int) -> str:
+    return f"• **{amount}x** {_prelude_emoji(key)}{label} ➔ **{chance}%**"
+
+
+# Prelude Reserve Box drop pool (Fortresses), same item order as the Supply Box. The chances add up to 100%.
+PRELUDE_RESERVE_BOX = [
+    ('anima', 'Anima Crystal', 10, 15),
+    ('sacred_fruit', 'Sacred Fruit', 2, 10),
+    ('sacred_dew', 'Sacred Dew', 1, 3),
+    ('sacred_glyph', 'Sacred Glyph', 1, 3),
+    ('verdant', 'Verdant Splinter', 100, 12),
+    ('essence', 'Purified Essence', 1, 3),
+    ('construction', 'Construction Speedup 5m', 5, 5),
+    ('recruitment', 'Recruitment Speedup 5m', 5, 7),
+    ('research', 'Research Speedup 5m', 5, 7),
+    ('healing', 'Healing Speedup 5m', 5, 7),
+    ('food', '150K Food', 1, 7),
+    ('wood', '150K Wood', 1, 7),
+    ('stone', '150K Stone', 1, 7),
+    ('gold', '75,000 Gold', 1, 7),
+]
+
+
+# (rank, gems, anima crystals, companion material chests, 1h healing speedups, Lv.5 resource chests)
+PRELUDE_INDIVIDUAL_REWARDS = [
+    ('1', 2500, 1000, 200, 150, 150),
+    ('2', 2000, 800, 150, 100, 100),
+    ('3', 1500, 600, 120, 80, 80),
+    ('4-5', 1000, 500, 100, 60, 60),
+    ('6-10', 700, 400, 70, 50, 50),
+    ('11-15', 500, 300, 50, 40, 40),
+    ('16-20', 300, 200, 30, 30, 30),
+    ('21-25', 200, 100, 20, 20, 20),
+    ('26-50', 100, 50, 10, 10, 10),
+    ('51-100', 50, 30, 5, 5, 5),
+    ('101-200', 20, 20, 2, 2, 2),
+]
+
+
+def _prelude_reward_line(rank: str, gems: int, anima: int, chest: int, healing: int, resources: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{gems:,}x** {_prelude_emoji('gem')}Gem, "
+        f"**{anima:,}x** {_prelude_emoji('anima')}Anima Crystal, "
+        f"**{chest:,}x** {_prelude_emoji('companion_chest')}Companion Material Custom Chest, "
+        f"**{healing:,}x** {_prelude_emoji('healing')}1h Healing Speedup, "
+        f"**{resources:,}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
+_PRELUDE = {
+    'id': 'glowworm-prelude',
+    'name': 'Glowworm Prelude',
+    'description': "Recruit Benders and grow your city to prepare for the massive battle of Glowworm's Ruse.",
+    'duration': 4,
+    'repeat': 56,
+    'start_date': '2026-10-03',
+    'seed_start_date': None,
+    'image': 'svs.png',
+    'disclaimer': 'Day 5 of the Grouping Results window is probably idle (not confirmed yet).',
+    'tips': [],
+    'guide': [
+        '🏆 **Strategy is key**, especially for free-to-play and low spenders!',
+        '└ Your points count twice: for your Individual Ranking and, added to every Leader in your World, for the World Ranking buffs you take into the Land of the Abyss.',
+        '└ You need at least 1,000,000 points for any ranking rewards.',
+        '└ Start your research, recruitment and construction ahead of time.',
+        '└ Save big upgrades for the Prelude.',
+        '🏆 **Save up your items for this event:** speedups (excluding healing), resources for bender training, and your Shattered Skull and Fortress attacks.',
+        '🏆 Each day has a different mission, so save the matching actions for that day.',
+        '└ Day 1: Shattered Skulls, Day 2: bender recruitment, Day 3: Fortresses, Day 4: Power.',
+        '🏆 Skulls drop Prelude Supply Boxes and Fortresses drop Prelude Reserve Boxes. Open them for Anima Crystals, Sacred items and speedups.',
+        '🏆 Power gained from Construction only counts while you are online.',
+    ],
+    'informations': [
+        'Missions unlock each day for 4 days. Rewards can be claimed when the Land of the Abyss opens.',
+        "You compete against Leaders from other Worlds in the same group. Each World's ranking points are based on "
+        'the cumulative points of all its Leaders.',
+        'Anyone can join the Prelude regardless of level. The supplies earned (Prelude Supply Boxes and Prelude '
+        "Reserve Boxes) prepare you for Glowworm's Ruse.",
+    ],
+    'details_lines': [
+        'Recruit Benders and grow your city to prepare for the massive battle!',
+        "Defeat Shattered Skulls or destroy Shattered Skulls' Fortress during the event to earn Prelude Supply Boxes "
+        "and Prelude Reserve Boxes needed to prepare for Glowworm's Ruse.",
+        'Your cumulative points throughout the event decide your individual ranking against Leaders from other '
+        'Worlds in the same group. Each World also gets World Ranking Points from the cumulative points of all '
+        'its Leaders.',
+        'You must earn at least 1,000,000 points to receive ranking rewards.',
+        'Power gained from Construction is only applied while the Leader is online.',
+        '',
+        '**Event Rules:**',
+        '**Day 1 - Ember of Resolve**',
+        '- Defeat Shattered Skull Levels 1-5: 6,000 Points',
+        '- Defeat Shattered Skull Levels 6-10: 7,200 Points',
+        '- Defeat Shattered Skull Levels 11-15: 8,400 Points',
+        '- Defeat Shattered Skull Levels 16-20: 9,600 Points',
+        '- Defeat Shattered Skull Levels 21-25: 10,800 Points',
+        '- Defeat Shattered Skull Levels 26-30: 12,000 Points',
+        '- Defeat Shattered Skull Levels 31-35: 13,200 Points',
+        '- Defeat Shattered Skull Levels 36-40: 14,400 Points',
+        '',
+        '**Day 2 - Thorough Preparation**',
+        '- Per recruiting 1 bender (Tier-1): 20 Points',
+        '- Per recruiting 1 bender (Tier-2): 40 Points',
+        '- Per recruiting 1 bender (Tier-3): 65 Points',
+        '- Per recruiting 1 bender (Tier-4): 80 Points',
+        '- Per recruiting 1 bender (Tier-5): 120 Points',
+        '- Per recruiting 1 bender (Tier-6): 200 Points',
+        '- Per recruiting 1 bender (Tier-7): 400 Points',
+        '',
+        '**Day 3 - United Power**',
+        "- Destroy Shattered Skulls' Fortress Level 1: 40,000 Points",
+        "- Destroy Shattered Skulls' Fortress Level 2: 48,000 Points",
+        "- Destroy Shattered Skulls' Fortress Level 3: 56,000 Points",
+        "- Destroy Shattered Skulls' Fortress Level 4: 64,000 Points",
+        "- Destroy Shattered Skulls' Fortress Level 5: 72,000 Points",
+        "- Destroy Shattered Skulls' Fortress Level 6: 80,000 Points",
+        "- Destroy Shattered Skulls' Fortress Level 7: 88,000 Points",
+        "- Destroy Shattered Skulls' Fortress Level 8: 96,000 Points",
+        '',
+        '**Day 4 - Final Check**',
+        '- Increase Power by 1: 20 Points',
+    ],
+    'tasks': [
+        {
+            'title': 'Prelude Day 1: Ember of Resolve',
+            'description': '🏆 **Defeat Shattered Skulls** (points per kill by level)\n'
+                           f"{_prelude_emoji('supply_box')}Every kill also drops a **Prelude Supply Box** (see Rewards for its drops)",
+            'lines': [
+                '• **Levels 1-5** ➔ 6,000 pts',
+                '• **Levels 6-10** ➔ 7,200 pts',
+                '• **Levels 11-15** ➔ 8,400 pts',
+                '• **Levels 16-20** ➔ 9,600 pts',
+                '• **Levels 21-25** ➔ 10,800 pts',
+                '• **Levels 26-30** ➔ 12,000 pts',
+                '• **Levels 31-35** ➔ 13,200 pts',
+                '• **Levels 36-40** ➔ 14,400 pts',
+            ],
+        },
+        {
+            'title': 'Prelude Day 2: Thorough Preparation',
+            'description': '🏆 **Recruit Benders (pts per bender):** T1 20, T2 40, T3 65, T4 80, T5 120, T6 200, T7 400',
+            'lines': [
+                '• **Tier 1** ➔ 20 pts',
+                '• **Tier 2** ➔ 40 pts',
+                '• **Tier 3** ➔ 65 pts',
+                '• **Tier 4** ➔ 80 pts',
+                '• **Tier 5** ➔ 120 pts',
+                '• **Tier 6** ➔ 200 pts',
+                '• **Tier 7** ➔ 400 pts',
+            ],
+        },
+        {
+            'title': 'Prelude Day 3: United Power',
+            'description': "🏆 **Destroy Shattered Skulls' Fortresses** (points per Fortress by level)\n"
+                           f"{_prelude_emoji('reserve_box')}Every Fortress also drops a **Prelude Reserve Box** (see Rewards for its drops)",
+            'lines': [
+                '• **Level 1** ➔ 40,000 pts',
+                '• **Level 2** ➔ 48,000 pts',
+                '• **Level 3** ➔ 56,000 pts',
+                '• **Level 4** ➔ 64,000 pts',
+                '• **Level 5** ➔ 72,000 pts',
+                '• **Level 6** ➔ 80,000 pts',
+                '• **Level 7** ➔ 88,000 pts',
+                '• **Level 8** ➔ 96,000 pts',
+            ],
+        },
+        {
+            'title': 'Prelude Day 4: Final Check',
+            'description': '🏆 Upgrade buildings, do research and recruit benders for overall power increase: '
+                           '20pts per 1 power increase',
+            'lines': [
+                '• **Increase Power by 1** ➔ 20 pts',
+            ],
+        },
+    ],
+    'rewards': [
+        {
+            'title': 'Prelude World Ranking',
+            'description': "Buffs are applied according to your World's Ranking when you enter the Land of the Abyss "
+                           "and last for the duration of Glowworm's Ruse.",
+            'lines': [
+                '• **1** ➔ **Total Damage +3%**, **Healing Cost Reduction +3%**',
+                '• **2** ➔ **Total Damage +2%**, **Healing Cost Reduction +2%**',
+                '• **3** ➔ **Total Damage +1%**, **Healing Cost Reduction +1%**',
+                '• **4** ➔ **Troop Marching Speed +20%**',
+            ],
+        },
+        {
+            'title': 'Prelude Supply Box',
+            'description': f"{_prelude_emoji('supply_box')}Dropped by Shattered Skulls. Opening one gives a random "
+                           'reward with these chances.',
+            'lines': [_prelude_box_line(*row) for row in PRELUDE_SUPPLY_BOX],
+        },
+        {
+            'title': 'Prelude Reserve Box',
+            'description': f"{_prelude_emoji('reserve_box')}Dropped by Shattered Skulls' Fortresses. Opening one gives a "
+                           'random reward with these chances.',
+            'lines': [_prelude_box_line(*row) for row in PRELUDE_RESERVE_BOX],
+        },
+        {
+            'title': 'Prelude Individual Ranking',
+            'description': 'Requires at least 1,000,000 points. Claimed when the Land of the Abyss opens.',
+            'lines': [_prelude_reward_line(*row) for row in PRELUDE_INDIVIDUAL_REWARDS],
+        },
+    ],
+}
+
+# Per-day tips for the Glowworm Prelude, shown in the daily stage reminder (day number -> lines).
+PRELUDE_STAGE_TIPS: dict[int, list[str]] = {
+    1: [
+        '🏆 Target the highest level Shattered Skulls you can beat. Points scale with level, from 6,000 (Lv.1-5) to 14,400 (Lv.36-40).',
+        '└ Hitting one Shattered Skull with multiple troops counts as one hit per troop.',
+        '🏆 Every kill drops a Prelude Supply Box.',
+        '🏆 Save your action points and Shattered Skull attack items for today.',
+    ],
+    2: [
+        '🏆 Always train your highest available bender tier to maximise points! Tier 7 gives 400 points, Tier 1 only 20.',
+        '└ Upgrading benders to a higher tier can be done in larger batches, which is more time and cost effective.',
+        '└ However, if you can only finish one batch, a new one gives more points!',
+        '🏆 Start training benders before the day begins so you can collect them as soon as it starts.',
+    ],
+    3: [
+        "🏆 Target the highest available level Fortress for maximum points, up to 96,000 for Level 8.",
+        '└ Coordinate rally times with your alliance members to take down Fortresses effectively.',
+        '🏆 Every Fortress drops a Prelude Reserve Box.',
+        '🏆 Save your action points and rally items for today.',
+    ],
+    4: [
+        '🏆 Start 2 builds ahead of time so they finish right when this day starts.',
+        '└ Pay 100 gems to open the second construction queue if you don\'t have the construction bundle.',
+        '└ Best upgrades: Town Hall, walls, healing centres and refineries.',
+        '└ Power from Construction only counts while you are online.',
+        '🏆 Start research ahead of time so it finishes right when this day starts.',
+        '└ Best research: level 4/5 on 5-level research, level 8/9/10 on 10-level research, and bender tier upgrades.',
+        '🏆 Always train your highest available bender tier to maximise points!',
+        '└ Upgrading benders to a higher tier can be done in larger batches, which is more time and cost effective.',
+        '└ However, if you can only finish one batch, a new one gives more points!',
+        '🏆 Start training benders before the day begins so you can collect them as soon as it starts.',
+        '🏆 Always save your companion upgrades for a power-up event!',
+    ],
+}
+
+# The Prelude is a phase of Glowworm's Ruse, not a separate event: its daily missions, rewards and guide live in the
+# Ruse entry (tasks[i] is Prelude mission day i+1, see events/reminders.py STAGE_EVENTS).
+# Extra /eventinfo sections for the SvS entry (the overview would be too long). key -> select value "page:<key>".
+SVS_PAGES = [
+    {
+        'key': 'abyss',
+        'label': '🌀 Land of the Abyss',
+        'title': 'Land of the Abyss',
+        'lines': [
+            '**Timeline** (14 days)',
+            '• **Days 1~4:** gather at your Start Areas. Collect and refine Darkstone and defeat the Gnawed Skulls to capture key Strongholds.',
+            '• **Days 5~6:** the Lv.1 Pass opens a new Area with the Grand Bazaar at its center. Alliances compete against other Worlds for First Capture Rewards and territories.',
+            '• **Days 7~10:** a new Area opens with the Lv.2 Pass and stays a Safe Area until the Lv.3 Pass opens. Beat stronger Gnawed Skulls and capture Strongholds.',
+            '• **Days 11~14:** the Lv.3 and Lv.4 Passes open in turn and the Ziggurat of Corruption, held by Awakened Father Glowworm, becomes accessible. The World and Alliance with the final capture claim ultimate glory.',
+            'For 3 days after it opens, **Faded Light** lets you exchange leftover Spirit Shards for Spirit Tokens.',
+            '',
+            '**Entry & Return**',
+            '• Leaders with Town Hall Lv.20+ can relocate their City to the Land of the Abyss once it opens.',
+            '• Your City leaves the World and lands randomly in your Start Area.',
+            '• You can enter or return at any time. Returning costs 1 Random City Relocation and puts your City on the outskirts of the World.',
+            '• At least 25% of Benders retired in the Land of the Abyss return automatically (up to 50% with the Abyssal Pass).',
+            '',
+            '**Layout**',
+            '• 13 Areas, with the 4 Worlds starting in the Start Areas at the corners.',
+            '• The Start Area is a Safe Area, and Passes connected to it cannot be captured by Alliances from other Worlds.',
+            '• Resource sites go up to Lv.11, and Darkstone Veins occasionally appear for gathering Darkstone.',
+            '• Gnawed Skulls (a special Shattered Skull) and Gnawed Skulls\' Fortresses appear.',
+        ],
+    },
+    {
+        'key': 'strongholds',
+        'label': '🏰 Strongholds & Invasion',
+        'title': 'Strongholds & Invasion',
+        'lines': [
+            '**Territory Expansion**',
+            '• Alliance Fortress II can only be built in the Start Area (a second one can be built there too). After that, capture Strongholds to expand your territory.',
+            '• Restoring a Stronghold needs Alliance Lightstones, and more the more Strongholds you hold. Members donate them.',
+            '• First Capture Rewards are granted once a Stronghold is restored.',
+            '',
+            '**Ally**',
+            '• Alliances from your World show as Allies with similar territory colors, but you can still attack them at any time.',
+            '',
+            '**Special Strongholds**',
+            '• **Plagued / Corrupted Great Tree:** once captured and restored, officers can search for 10 Crab Spiders every 12 hours. Defeat them with a rally; every Leader who joins gets a Bounty Chest.',
+            '• **Grand Bazaar:** once captured and restored, all Leaders in the World can buy from it (Rua and Tuya\'s Bazaar). Items refresh daily at 00:00 and 12:00 UTC. There are two types of Bazaar with different items.',
+            '',
+            '**Alliance Invasion**',
+            '• Build a Front Line II in the Land of the Abyss. An Invasion started or scheduled by an officer whose City is in the Abyss takes place there.',
+            '• It summons a powerful Giant Goat Gorilla and gives better rewards.',
+            '• Only one Alliance Invasion every 48 hours, wherever it is held.',
+        ],
+    },
+    {
+        'key': 'darkstone',
+        'label': '💎 Darkstone',
+        'title': 'Darkstone',
+        'lines': [
+            '1. Darkstone can only be mined in the Land of the Abyss (from Darkstone Veins that occasionally appear) and vanishes if it leaves. Refine it at the Darkstone Refinery into Lightstone (50%) or Lightcore (50%).',
+            '2. Lightcores fuel Lightcore Research; Lightstones power alliance Lightstone Research and restoring Strongholds.',
+            '3. The Refinery stays usable in your original World while the event is open. It, the research and all Darkstone, Lightstone and Lightcore disappear when the event ends.',
+        ],
+    },
+    {
+        'key': 'achievements',
+        'label': '🏅 Achievements & Rankings',
+        'title': 'Achievements & Rankings',
+        'lines': [
+            '4 Achievements unlock when the Land of the Abyss opens, with rewards (incl. Honor Points) by completion level:',
+            '1. **Valor**: War Points, only from battles against other Worlds.',
+            '2. **Devotion**: Lightstone Donation.',
+            '3. **Mastery**: Lightcore Research.',
+            '4. **Domination**: an Alliance or World captures Strongholds. Decided when the Abyss Chronicles end; claimable for 71 hours after the event and depends on your alliance when it ends.',
+            '',
+            'Valor, Devotion and Mastery also pay out by final ranking when the Abyss Chronicles end. Minimum points to qualify: Valor 10,000,000, Devotion 200,000, Mastery 50.',
+            '',
+            '**Ultimate Victory**',
+            'When the Abyss Chronicles end, the Alliance and World that capture the final Stronghold, the Ziggurat of Corruption, claim the glory.',
+            '',
+            '**Honor Shop**',
+            'Honor Points come from Abyss Chronicles, Achievements, Rankings and more, and buy items in the Honor Shop. New items will keep being added.',
+            '',
+            'Reward and ranking details are not known yet.',
+        ],
+    },
+]
+
+EVENT_CONTENT['glowworms-ruse'].update(
+    guide=_PRELUDE['guide'],
+    pages=SVS_PAGES,
+    tasks=_PRELUDE['tasks'],
+    rewards=_PRELUDE['rewards'],
+    stage_tips=PRELUDE_STAGE_TIPS,
+    stage_label='Glowworm Prelude',
+)

@@ -1,7 +1,7 @@
 """
-/rolesettings: lets an admin restrict /stats and /playerstats to a role, and change the role event reminders ping. Unset
-means everyone can use the command. Administrators always pass the check, so a deleted or mistaken role can never lock
-them out.
+/rolesettings: lets an admin choose which roles may use /stats, /playerstats and (special guilds) the uploads, and change the
+role event reminders ping. /stats and /playerstats stay open to everyone until a role is chosen; the uploads are for
+administrators only until then. Administrators always pass the check, so a deleted or mistaken role can never lock them out.
 """
 from __future__ import annotations
 
@@ -10,54 +10,63 @@ import discord
 import database
 from views.stats_view import VIEW_TIMEOUT_SECONDS
 
-COMMAND_LABELS = {"stats": "/stats", "playerstats": "/playerstats"}
-DENIED_MESSAGE = "❌ You need the {role} role to use `/{command}`. Ask an admin if you think you should have access."
+COMMAND_LABELS = {"stats": "/stats", "playerstats": "/playerstats", "upload": "uploads"}
+COMMAND_DETAILS = {"upload": " (`/uploadinvasion`, `/uploadplayerstats`)"}
+OPEN_BY_DEFAULT = {"stats", "playerstats"}  # with no role chosen: everyone may use these; the uploads need an administrator
+MAX_ROLES = 25  # a role select menu holds at most 25 roles
 
 
 async def can_view(interaction: discord.Interaction, command: str) -> bool:
-    """True if this member may use `command`. Fails closed if the configured role no longer exists."""
+    """True if this member may use `command`. Fails closed if every configured role no longer exists."""
     user = interaction.user
     if not isinstance(user, discord.Member):
         return False
     if user.guild_permissions.administrator:
         return True
-    role_id = (await database.get_view_roles(interaction.guild_id))[command]
-    return role_id is None or any(r.id == role_id for r in user.roles)
+    role_ids = (await database.get_command_roles(interaction.guild_id))[command]
+    if not role_ids:
+        return command in OPEN_BY_DEFAULT
+    return any(r.id in role_ids for r in user.roles)
 
 
 async def deny(interaction: discord.Interaction, command: str) -> None:
-    role_id = (await database.get_view_roles(interaction.guild_id))[command]
-    role = interaction.guild.get_role(role_id) if role_id else None
+    role_ids = (await database.get_command_roles(interaction.guild_id))[command]
+    roles = [r for r in (interaction.guild.get_role(i) for i in role_ids) if r is not None]
+    if roles:
+        needed = "one of these roles: " + ", ".join(r.mention for r in roles)
+    else:
+        needed = "an administrator"
+    names = "/uploadinvasion and /uploadplayerstats" if command == "upload" else f"/{command}"
     await interaction.response.send_message(
-        DENIED_MESSAGE.format(role=role.mention if role else "required", command=command),
+        f"❌ You need {needed} to use `{names}`. Ask an admin if you think you should have access.",
         ephemeral=True,
         allowed_mentions=discord.AllowedMentions.none(),
     )
 
 
 class ViewerRoleModal(discord.ui.Modal):
-    """Popup with one role picker. Leaving it empty opens the command to everyone."""
+    """Popup with a role picker (several roles allowed). Leaving it empty clears the choice."""
 
-    def __init__(self, view: SettingsView, command: str, current: discord.Role | None):
+    def __init__(self, view: SettingsView, command: str, current: list[discord.Role]):
         super().__init__(title=f"Who can use {COMMAND_LABELS[command]}?")
         self.settings_view = view
         self.command = command
+        everyone = "allow everyone" if command in OPEN_BY_DEFAULT else "allow administrators only"
         self.select = discord.ui.RoleSelect(
-            placeholder="Leave empty to allow everyone",
+            placeholder=f"Leave empty to {everyone}",
             min_values=0,
-            max_values=1,
+            max_values=MAX_ROLES,
             required=False,
-            default_values=[current] if current else [],
+            default_values=current,
         )
         self.add_item(discord.ui.Label(
-            text="Allowed role",
-            description="Members without it can't use the command. Administrators always can.",
+            text="Allowed roles",
+            description="Members with any of these roles can use it. Administrators always can.",
             component=self.select,
         ))
 
     async def on_submit(self, interaction: discord.Interaction):
-        role = self.select.values[0] if self.select.values else None
-        await database.set_view_role(self.settings_view.guild_id, self.command, role.id if role else None)
+        await database.set_command_roles(self.settings_view.guild_id, self.command, [r.id for r in self.select.values])
         await self.settings_view.refresh(interaction)
 
 
@@ -68,8 +77,9 @@ class ChangeAccessButton(discord.ui.Button):
 
     async def callback(self, interaction: discord.Interaction):
         view: SettingsView = self.view
-        role_id = (await database.get_view_roles(view.guild_id))[self.command]
-        await interaction.response.send_modal(ViewerRoleModal(view, self.command, view.guild.get_role(role_id) if role_id else None))
+        role_ids = (await database.get_command_roles(view.guild_id))[self.command]
+        current = [r for r in (view.guild.get_role(i) for i in role_ids) if r is not None]
+        await interaction.response.send_modal(ViewerRoleModal(view, self.command, current[:MAX_ROLES]))
 
 
 class PingRoleModal(discord.ui.Modal):
@@ -117,27 +127,30 @@ class ChangePingRoleButton(discord.ui.Button):
 
 
 class SettingsView(discord.ui.View):
-    def __init__(self, guild: discord.Guild):
+    def __init__(self, guild: discord.Guild, uploads: bool = False):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
         self.guild = guild
         self.guild_id = guild.id
+        self.uploads = uploads  # True in the special guilds, where the upload commands exist
         self.message: discord.Message | None = None
-        self.add_item(ChangeAccessButton("stats"))
-        self.add_item(ChangeAccessButton("playerstats"))
+        self.commands = [c for c in COMMAND_LABELS if uploads or c != "upload"]
+        for command in self.commands:
+            self.add_item(ChangeAccessButton(command))
         self.add_item(ChangePingRoleButton())
 
     async def build_embed(self) -> discord.Embed:
-        roles = await database.get_view_roles(self.guild_id)
+        roles = await database.get_command_roles(self.guild_id)
         lines = []
-        for command, label in COMMAND_LABELS.items():
-            role_id = roles[command]
-            if role_id is None:
-                who = "everyone"
-            elif (role := self.guild.get_role(role_id)) is None:
-                who = "⚠️ a role that no longer exists (only administrators can use it) — pick a new one"
+        for command in self.commands:
+            label = COMMAND_LABELS[command] if command != "upload" else "Uploads"
+            existing = [r for r in (self.guild.get_role(i) for i in roles[command]) if r is not None]
+            if not roles[command]:
+                who = "everyone" if command in OPEN_BY_DEFAULT else "administrators only"
+            elif not existing:
+                who = "⚠️ roles that no longer exist (only administrators can use it) — pick new ones"
             else:
-                who = f"members with {role.mention} (and administrators)"
-            lines.append(f"**{label}** — {who}")
+                who = f"members with {' or '.join(r.mention for r in existing)} (and administrators)"
+            lines.append(f"**{label}**{COMMAND_DETAILS.get(command, '')} — {who}")
         events = await database.get_event_channel(self.guild_id)
         if events is None:
             ping = "not set up yet, run `/setupeventpanel` first"

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional, Union
 
-from events.data import CHRONICLE_OF_HARMONY, EventDef, SERVERS
+from events.data import CHRONICLE_OF_HARMONY, SVS_PHASES, EventDef, SERVERS
 
 DAY_MS = 86_400_000
 
@@ -285,7 +285,12 @@ def _chronicle(event: EventDef, ctx: EventContext) -> EventStatus:
     return _compute_event_status(ctx, start, duration, 0)
 
 
+TEMPLE_WAR_DISABLED = True  # Temple War is being reworked since SvS (renamed Guardian's Trial); flip once it returns
+
+
 def _temple_war(event: EventDef, ctx: EventContext) -> EventStatus:
+    if TEMPLE_WAR_DISABLED:
+        return _default_status(is_disabled=True)
     duration, repeat = _timing(event)
     TEMPLE_UNLOCK = 61
     CHRONICLE_END = 67
@@ -393,6 +398,14 @@ def _glowworms_ruse(event: EventDef, ctx: EventContext) -> EventStatus:
         start += _day_to_ms(repeat)
 
     return _compute_event_status(ctx, start, duration, repeat)
+
+
+def svs_phase_windows(round_start_ms: int) -> list[tuple[str, int, int]]:
+    """Return (name, start_ms, end_ms) for each SvS phase of the round starting at round_start_ms."""
+    return [
+        (p["name"], round_start_ms + _day_to_ms(p["offset"]), round_start_ms + _day_to_ms(p["offset"] + p["duration"]))
+        for p in SVS_PHASES
+    ]
 
 
 _HANDLERS = {

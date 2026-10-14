@@ -58,7 +58,7 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
             ("/sync [file]", "Upload a .owstcanonical export manually to store a new snapshot.", True),
             ("/setupeventpanel <role> [channel]", "Choose the channel and role for automatic event reminders.", True),
             ("/eventreminders", "Choose which events are included in start reminders.", True),
-            ("/rolesettings", "Restrict /stats and /playerstats to a role, and change the role reminders ping.", True),
+            ("/rolesettings", "Restrict /stats and /playerstats to chosen roles, and change the role reminders ping.", True),
         ],
     ),
     (

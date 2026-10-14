@@ -31,6 +31,7 @@ from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
 from views.invasion_upload_view import InvasionUploadView
+from views.invasions_view import InvasionsView
 from views.player_stats_upload_view import PlayerStatsUploadView
 from utils import invasion_reader
 from views.settings_view import SettingsView, can_view, deny
@@ -349,6 +350,40 @@ if SPECIAL_GUILD_IDS:
             await interaction.followup.send("❌ Something went wrong loading stats. This has been logged.")
             return
         await interaction.followup.send(embed=embed, view=view, files=view.avatar_file())
+        view.message = await interaction.original_response()
+
+    @bot.tree.command(
+        name="invasions",
+        description="View the invasions of each alliance of the server, with their times and damage rankings.",
+        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
+    )
+    @app_commands.describe(alliance="Only this alliance's invasions (default: all)")
+    @app_commands.autocomplete(alliance=swept_alliance_autocomplete)
+    async def invasions(interaction: discord.Interaction, alliance: str | None = None):
+        """Lists the stored invasions newest first; a dropdown opens one invasion's ranking. Only registered in the special guilds."""
+        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        if not await can_view(interaction, "stats"):
+            await deny(interaction, "stats")
+            return
+        known = await alliance_choices(interaction.guild_id)
+        match = None
+        if alliance:
+            match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
+            if match is None:
+                await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
+                return
+        await interaction.response.defer(thinking=True)
+        view = InvasionsView(interaction.guild_id, known, match)
+        try:
+            await view.load()
+            embed = await view.list_embed()
+        except Exception:
+            logger.exception("Unexpected error building /invasions")
+            await interaction.followup.send("❌ Something went wrong loading invasions. This has been logged.")
+            return
+        await interaction.followup.send(embed=embed, view=view)
         view.message = await interaction.original_response()
 
 
@@ -828,49 +863,37 @@ async def setserver(interaction: discord.Interaction, number: int):
 if SPECIAL_GUILD_IDS:
     @bot.tree.command(
         name="uploadinvasion",
-        description="Upload an invasion from Invasion Rankings screenshots (admins, special servers only).",
+        description="Upload an invasion from Invasion Rankings screenshots (special servers only).",
         guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
     )
-    @app_commands.default_permissions(administrator=True)
-    @app_commands.checks.has_permissions(administrator=True)
     async def uploadinvasion(interaction: discord.Interaction):
         """Opens the invasion form (boss, difficulty, level, date, time); screenshots are added with its button, as many as needed."""
         if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
             await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
             return
+        if not await can_view(interaction, "upload"):
+            await deny(interaction, "upload")
+            return
         await interaction.response.defer(thinking=True, ephemeral=True)
         view = InvasionUploadView(interaction.user.id, interaction.guild_id)
         await view.start(interaction)
 
-    @uploadinvasion.error
-    async def uploadinvasion_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
-        if isinstance(error, app_commands.MissingPermissions):
-            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/uploadinvasion`.", ephemeral=True)
-        else:
-            logger.exception("Unhandled error in /uploadinvasion", exc_info=error)
-
     @bot.tree.command(
         name="uploadplayerstats",
-        description="Correct a player's PVP points and resources from profile screenshots (admins, special servers only).",
+        description="Correct a player's PVP points and resources from profile screenshots (special servers only).",
         guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
     )
-    @app_commands.default_permissions(administrator=True)
-    @app_commands.checks.has_permissions(administrator=True)
     async def uploadplayerstats(interaction: discord.Interaction):
         """Opens the form; profile screenshots are added with its button, matched to players and confirmed before saving."""
         if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
             await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
             return
+        if not await can_view(interaction, "upload"):
+            await deny(interaction, "upload")
+            return
         await interaction.response.defer(thinking=True, ephemeral=True)
         view = PlayerStatsUploadView(interaction.user.id, interaction.guild_id)
         await view.start(interaction)
-
-    @uploadplayerstats.error
-    async def uploadplayerstats_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
-        if isinstance(error, app_commands.MissingPermissions):
-            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/uploadplayerstats`.", ephemeral=True)
-        else:
-            logger.exception("Unhandled error in /uploadplayerstats", exc_info=error)
 
 
 if ADMIN_GUILD_ID:
@@ -1027,12 +1050,12 @@ if ADMIN_GUILD_ID:
             logger.exception("Unhandled error in /customservers", exc_info=error)
 
 
-@bot.tree.command(name="rolesettings", description="Choose which roles can use /stats and /playerstats, and which role event reminders ping.")
+@bot.tree.command(name="rolesettings", description="Choose the roles allowed to use /stats, /playerstats and uploads, and the reminder ping role.")
 @app_commands.default_permissions(administrator=True)
 @app_commands.checks.has_permissions(administrator=True)
 async def rolesettings(interaction: discord.Interaction):
-    """Admin-only: restrict /stats and /playerstats to a role (default: everyone)."""
-    view = SettingsView(interaction.guild)
+    """Admin-only: choose the roles allowed to use /stats and /playerstats (default: everyone) and the uploads (default: admins)."""
+    view = SettingsView(interaction.guild, uploads=interaction.guild_id in SPECIAL_GUILD_IDS)
     await interaction.response.send_message(embed=await view.build_embed(), view=view, ephemeral=True)
     view.message = await interaction.original_response()
 

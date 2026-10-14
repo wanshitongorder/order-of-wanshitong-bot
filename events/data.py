@@ -38,7 +38,7 @@ INITIAL_SERVERS: dict[int, str] = {
     1093: "2026-06-26", 1094: "2026-07-03", 1095: "2026-07-10", 1096: "2026-07-17",
     1097: "2026-07-24", 1098: "2026-07-31", 1099: "2026-08-07", 1100: "2026-08-14",
     1101: "2026-08-21", 1102: "2026-08-28", 1103: "2026-09-04", 1104: "2026-09-11",
-    1105: "2026-09-18", 1106: "2026-09-25", 1107: "2026-10-02"
+    1105: "2026-09-18", 1106: "2026-09-25", 1107: "2026-10-02", 1108: "2026-10-09"
 }
 
 # id -> release date for every known server. Filled from the database at startup (see database.get_server_releases)
@@ -98,6 +98,19 @@ class EventDef(TypedDict, total=False):
     start_date: Optional[str]          # "YYYY-MM-DD"
     seed_start_date: Optional[dict]    # {"SEED_A": "YYYY-MM-DD", ...}
     keywords: list[str]                # extra search terms for /eventinfo autocomplete
+
+
+# SvS round phases: days after the round's start (glowworms-ruse start_date). The Prelude's 4 days of missions start
+# on the first day of its window; the 5th day is probably idle (not confirmed by the game yet).
+PRELUDE_OFFSET_DAYS = 6
+PRELUDE_MISSION_DAYS = 4
+SVS_PHASES = [
+    {"name": "Preview", "offset": 0, "duration": 5},
+    {"name": "World Grouping", "offset": 5, "duration": 1},
+    {"name": "Glowworm Prelude", "offset": PRELUDE_OFFSET_DAYS, "duration": 5},
+    {"name": "Land of the Abyss", "offset": 11, "duration": 14},
+    {"name": "Conclusion", "offset": 25, "duration": 3},
+]
 
 
 # --- Events --------------------------------------------------------------
