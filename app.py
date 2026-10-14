@@ -24,6 +24,7 @@ from views.reminder_actions import ReminderActionsView
 from events.reminders import start_reminder_loop, send_test_reminders
 from events.data import INITIAL_SERVERS, SERVERS, add_server, min_server, max_server
 from events.sweep import start_sweep_loop, top_alliance_names
+from events.observed import start_observed_loop
 from events.avatars import existing_avatar, start_avatar_loop
 from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
 from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
@@ -33,6 +34,8 @@ from views.skin_gallery_view import SkinGalleryView
 from views.invasion_upload_view import InvasionUploadView
 from views.invasion_attendance_view import AttendanceView
 from views.invasions_view import InvasionsView
+from views.inactives_view import InactivesView
+from views.observed_settings_view import ObservedSettingsView
 from views.player_stats_upload_view import PlayerStatsUploadView
 from utils import invasion_reader
 from views.settings_view import SettingsView, can_view, deny
@@ -86,6 +89,7 @@ class AllianceBot(commands.Bot):
         start_reminder_loop(self)
         start_gather_loop(self)
         start_sweep_loop(self, SPECIAL_GUILD_IDS)
+        start_observed_loop(self, SPECIAL_GUILD_IDS)
         start_avatar_loop(self)
         start_web_api(self)
 
@@ -367,6 +371,62 @@ async def invasionattendance(
     await interaction.followup.send(embed=embed, view=view)
     view.message = await interaction.original_response()
 
+
+
+@bot.tree.command(
+    name="inactivepanel",
+    description="Choose the channel for the weekly report of recovering and inactive players.",
+)
+@app_commands.default_permissions(administrator=True)
+async def inactivepanel(interaction: discord.Interaction):
+    """Admin-only panel: one report channel per alliance in the special guilds, one for the whole guild elsewhere."""
+    if not interaction.user.guild_permissions.administrator:
+        await interaction.response.send_message("❌ You need **Administrator** permissions to use this.", ephemeral=True)
+        return
+    special = interaction.guild_id in SPECIAL_GUILD_IDS
+    view = ObservedSettingsView(interaction.guild, await alliance_choices(interaction.guild_id) if special else [])
+    await view.load()
+    await interaction.response.send_message(embed=await view.build_embed(), view=view, ephemeral=True)
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(
+    name="inactives",
+    description="See the players who are recovering (power dropped) or inactive (no movement for 2+ weeks).",
+)
+@app_commands.describe(alliance="The alliance (servers with several alliances; default: the strongest)")
+@app_commands.autocomplete(alliance=swept_alliance_autocomplete)
+async def inactives(interaction: discord.Interaction, alliance: str | None = None):
+    """Lists the flagged players. The special guilds pick an alliance; other servers see their own members."""
+    if not await can_view(interaction, "stats"):
+        await deny(interaction, "stats")
+        return
+    if interaction.guild_id in SPECIAL_GUILD_IDS:
+        known = await alliance_choices(interaction.guild_id)
+        if not known:
+            await interaction.response.send_message("❌ No alliances are stored for this server yet.", ephemeral=True)
+            return
+        match = known[0]
+        if alliance:
+            match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
+            if match is None:
+                await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
+                return
+        label = match
+    else:  # a /sync guild: its own members
+        known, match = [], None
+        label = await database.get_own_alliance_name(interaction.guild_id) or "Alliance"
+    await interaction.response.defer(thinking=True)
+    view = InactivesView(interaction.guild_id, known, match, label)
+    try:
+        await view.load()
+        embed = view.embed()
+    except Exception:
+        logger.exception("Unexpected error building /inactives")
+        await interaction.followup.send("❌ Something went wrong loading inactives. This has been logged.")
+        return
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
 
 
 if SPECIAL_GUILD_IDS:

@@ -14,6 +14,7 @@ import aiohttp
 from discord.ext import tasks
 
 import database
+from events.observed import post_weekly_reports
 
 logger = logging.getLogger("wan-shi-tong-bot.sweep")
 
@@ -273,6 +274,11 @@ def start_sweep_loop(bot, guild_ids: list[int]) -> None:
                     logger.info("Sweep stored %s players for guild %s", stored, guild_id)
                 except Exception:
                     logger.exception("Sweep failed for guild %s", guild_id)
+                    continue
+                try:
+                    await post_weekly_reports(bot, guild_id)
+                except Exception:
+                    logger.exception("Weekly inactives report failed for guild %s", guild_id)
 
         # Data is current but some columns are empty: fetch only what those need, not every player's profile.
         for server, per_guild in backfill.items():
