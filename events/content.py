@@ -2883,6 +2883,12 @@ PRELUDE_EMOJI = {
     'sacred_fruit': '<:sacred_fruit:1554451440427212812>',
     'sacred_dew': '<:sacred_dew:1554451438497832990>',
     'sacred_glyph': '<:sacred_glyph:1554451442427891722>',
+    'honor': '<:honor_point:1559845319729217546>',
+    'svs_point': '<:svs_daily_point:1559862241430478909>',
+    'darkstone': '<:darkstone:1559841684932788355>',
+    'gear_chest': '<:gear_custom_chest:1559847979563749456>',
+    'spirit_shard': '<:SpiritFragment:1552242006871376002>',      # Legendary Spirit Shard
+    'spirit_badge': '<:LegendarySpiritBadge:1552240437727731826>',  # Legendary Spirit Badge
 }
 
 
@@ -3152,6 +3158,248 @@ PRELUDE_STAGE_TIPS: dict[int, list[str]] = {
     ],
 }
 
+# Valor achievement levels (all 20 in the game): (War Points needed, Honor Points, Anima Crystals, 1h Speedups, Lv.5
+# Custom Resource Chests).
+VALOR_ACHIEVEMENTS = [
+    (1_000_000, 10, 20, 5, 5),
+    (5_000_000, 15, 30, 5, 5),
+    (10_000_000, 20, 40, 5, 5),
+    (20_000_000, 25, 50, 5, 5),
+    (30_000_000, 30, 60, 5, 5),
+    (40_000_000, 40, 70, 10, 10),
+    (60_000_000, 50, 80, 10, 10),
+    (80_000_000, 60, 90, 10, 10),
+    (100_000_000, 70, 100, 10, 10),
+    (150_000_000, 80, 120, 10, 10),
+    (200_000_000, 100, 150, 15, 15),
+    (300_000_000, 120, 200, 15, 15),
+    (400_000_000, 140, 250, 15, 15),
+    (600_000_000, 160, 300, 15, 15),
+    (800_000_000, 180, 350, 15, 15),
+    (1_000_000_000, 200, 400, 20, 20),
+    (1_500_000_000, 250, 450, 20, 20),
+    (2_000_000_000, 300, 500, 20, 20),
+    (2_500_000_000, 350, 550, 20, 20),
+    (3_000_000_000, 400, 600, 20, 20),
+]
+
+
+def _short_points(points: int) -> str:
+    for size, suffix in ((1_000_000_000, 'B'), (1_000_000, 'M'), (1_000, 'K')):
+        if points >= size:
+            return f"{points / size:g}{suffix}"
+    return str(points)
+
+
+def _achievement_line(level: int, points: int, *rewards: tuple[str, int]) -> str:
+    """One achievement level, compact on purpose: all 20 must fit one embed description or Discord shows gaps."""
+    parts = " ".join(f"**{amount}** {_prelude_emoji(key)}".rstrip() for key, amount in rewards)
+    return f"**Lv.{level}** {_short_points(points)} ➔ {parts}"
+
+
+def _valor_line(level: int, points: int, honor: int, anima: int, speedups: int, chests: int) -> str:
+    return _achievement_line(level, points, ('honor', honor), ('anima', anima), ('healing', speedups),
+                             ('resource_chest', chests))
+
+
+# Devotion achievement levels (all 20): (Lightstones donated, Honor Points, Gear Material Custom Chests, 1h Speedups,
+# Lv.5 Custom Resource Chests).
+DEVOTION_ACHIEVEMENTS = [
+    (10_000, 5, 5, 5, 5),
+    (50_000, 10, 5, 5, 5),
+    (100_000, 15, 10, 5, 5),
+    (200_000, 20, 10, 5, 5),
+    (300_000, 25, 15, 5, 5),
+    (400_000, 30, 15, 10, 10),
+    (500_000, 35, 20, 10, 10),
+    (600_000, 40, 20, 10, 10),
+    (800_000, 45, 25, 10, 10),
+    (1_000_000, 50, 25, 10, 10),
+    (1_200_000, 55, 30, 15, 15),
+    (1_500_000, 60, 30, 15, 15),
+    (2_000_000, 70, 35, 15, 15),
+    (2_500_000, 80, 35, 15, 15),
+    (3_000_000, 90, 40, 15, 15),
+    (4_000_000, 100, 40, 20, 20),
+    (5_000_000, 120, 45, 20, 20),
+    (7_000_000, 140, 45, 20, 20),
+    (9_000_000, 160, 50, 20, 20),
+    (12_000_000, 200, 50, 20, 20),
+]
+
+
+def _devotion_line(level: int, points: int, honor: int, gear: int, speedups: int, chests: int) -> str:
+    return _achievement_line(level, points, ('honor', honor), ('gear_chest', gear), ('healing', speedups),
+                             ('resource_chest', chests))
+
+
+# Mastery achievement levels (all 20): (Lightcore Researches completed, Honor Points, Companion Material Custom Chests,
+# 1h Speedups, Lv.5 Custom Resource Chests).
+MASTERY_ACHIEVEMENTS = [
+    (5, 5, 5, 5, 5),
+    (10, 10, 10, 5, 5),
+    (30, 15, 15, 5, 5),
+    (50, 20, 20, 5, 5),
+    (70, 25, 25, 5, 5),
+    (90, 30, 30, 10, 10),
+    (100, 35, 35, 10, 10),
+    (110, 40, 40, 10, 10),
+    (120, 45, 45, 10, 10),
+    (130, 50, 50, 10, 10),
+    (140, 55, 55, 15, 15),
+    (150, 60, 60, 15, 15),
+    (160, 70, 65, 15, 15),
+    (180, 80, 70, 15, 15),
+    (200, 90, 75, 15, 15),
+    (220, 100, 80, 20, 20),
+    (240, 120, 85, 20, 20),
+    (260, 140, 90, 20, 20),
+    (280, 160, 95, 20, 20),
+    (300, 200, 100, 20, 20),
+]
+
+
+# Valor ranking rewards: (rank, Honor Points, Anima Crystals, 1h Speedups, Lv.6 Custom Resource Chests).
+VALOR_RANKING = [
+    ('1', 2_500, 4_000, 200, 50),
+    ('2', 2_000, 3_000, 150, 45),
+    ('3', 1_500, 2_000, 100, 40),
+    ('4-5', 1_000, 1_500, 80, 35),
+    ('6-10', 500, 1_000, 60, 30),
+    ('11-15', 400, 800, 50, 25),
+    ('16-20', 300, 600, 40, 20),
+    ('21-25', 200, 500, 30, 10),
+    ('26-50', 100, 400, 20, 5),
+    ('51-100', 50, 300, 10, 3),
+    ('101-200', 20, 200, 5, 2),
+]
+
+
+def _valor_ranking_line(rank: str, honor: int, anima: int, speedups: int, chests: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{honor:,}x** {_prelude_emoji('honor')}Honor Points, "
+        f"**{anima:,}x** {_prelude_emoji('anima')}Anima Crystal, **{speedups}x** {_prelude_emoji('healing')}1h Speedup, "
+        f"**{chests}x** Lv.6 Custom Resource Chest"
+    )
+
+
+# Devotion ranking rewards: (rank, Honor Points, Gear Material Custom Chests, 1h Speedups, Lv.6 Custom Resource Chests).
+DEVOTION_RANKING = [
+    ('1', 2_500, 400, 200, 50),
+    ('2', 2_000, 300, 150, 45),
+    ('3', 1_500, 200, 100, 40),
+    ('4-5', 1_000, 150, 80, 35),
+    ('6-10', 500, 100, 60, 30),
+    ('11-15', 400, 80, 50, 25),
+    ('16-20', 300, 60, 40, 20),
+    ('21-25', 200, 50, 30, 10),
+    ('26-50', 100, 40, 20, 5),
+    ('51-100', 50, 30, 10, 3),
+    ('101-200', 20, 20, 5, 2),
+]
+
+
+def _devotion_ranking_line(rank: str, honor: int, gear: int, speedups: int, chests: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{honor:,}x** {_prelude_emoji('honor')}Honor Points, "
+        f"**{gear:,}x** {_prelude_emoji('gear_chest')}Gear Material Custom Chest, "
+        f"**{speedups}x** {_prelude_emoji('healing')}1h Speedup, **{chests}x** Lv.6 Custom Resource Chest"
+    )
+
+
+# Mastery ranking rewards: (rank, Honor Points, Companion Material Custom Chests, 1h Speedups, Lv.6 Custom Resource Chests).
+MASTERY_RANKING = [
+    ('1', 2_500, 700, 200, 50),
+    ('2', 2_000, 500, 150, 45),
+    ('3', 1_500, 400, 100, 40),
+    ('4-5', 1_000, 300, 80, 35),
+    ('6-10', 500, 200, 60, 30),
+    ('11-15', 400, 100, 50, 25),
+    ('16-20', 300, 80, 40, 20),
+    ('21-25', 200, 60, 30, 10),
+    ('26-50', 100, 50, 20, 5),
+    ('51-100', 50, 30, 10, 3),
+    ('101-200', 20, 20, 5, 2),
+]
+
+
+def _mastery_ranking_line(rank: str, honor: int, companion: int, speedups: int, chests: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{honor:,}x** {_prelude_emoji('honor')}Honor Points, "
+        f"**{companion:,}x** {_prelude_emoji('companion_chest')}Companion Material Custom Chest, "
+        f"**{speedups}x** {_prelude_emoji('healing')}1h Speedup, **{chests}x** Lv.6 Custom Resource Chest"
+    )
+
+
+# Abyss Chronicles: 13 chapters, one mission each: (chapter start in UTC, Alliance or World mission, mission, Honor
+# Points, Darkstone, 5m Healing Speedups, Lv.5 Custom Resource Chests). A chapter ends when the next one starts (the last
+# one at ABYSS_CHAPTERS_END); rewards are claimable at the chapter's end.
+ABYSS_CHAPTERS_END = '2026-10-27 00:00'
+ABYSS_CHAPTERS = [
+    ('2026-10-14 00:00', 'Alliance', 'Capture 1 Lv.1 Post', 10, 2_000, 5, 5),
+    ('2026-10-14 22:00', 'Alliance', 'Capture 1 Bastion', 10, 3_000, 5, 5),
+    ('2026-10-15 22:00', 'Alliance', 'Capture 1 Plagued Great Tree', 20, 3_000, 5, 5),
+    ('2026-10-16 22:00', 'Alliance', 'Capture 1 Temple', 20, 3_000, 5, 5),
+    ('2026-10-17 22:00', 'Alliance', 'Capture 1 Oracle', 50, 6_000, 10, 10),
+    ('2026-10-18 22:00', 'World', 'Capture 1 Grand Bazaar', 80, 10_000, 20, 20),
+    ('2026-10-19 22:00', 'Alliance', 'Capture 1 Lv.2 Pass', 10, 3_000, 5, 5),
+    ('2026-10-20 22:00', 'Alliance', 'Capture 1 Restorative Site', 10, 3_000, 5, 5),
+    ('2026-10-21 22:00', 'Alliance', 'Capture 1 Corrupted Great Tree', 20, 3_000, 5, 5),
+    ('2026-10-22 22:00', 'Alliance', 'Capture 1 Pantheon', 20, 3_000, 5, 5),
+    ('2026-10-23 22:00', 'Alliance', 'Capture 1 Lv.3 Pass', 60, 10_000, 20, 20),
+    ('2026-10-24 22:00', 'Alliance', 'Capture 1 Lv.4 Pass', 60, 5_000, 20, 20),
+    ('2026-10-25 22:00', 'World', 'Capture the Ziggurat of Corruption', 100, 20_000, 30, 30),
+]
+
+
+def _utc_timestamp(when: str) -> int:
+    from datetime import datetime, timezone
+    return int(datetime.strptime(when, '%Y-%m-%d %H:%M').replace(tzinfo=timezone.utc).timestamp())
+
+
+def _chapter_line(number: int, start: str, scope: str, mission: str, honor: int, darkstone: int,
+                  speedups: int, chests: int) -> str:
+    when = f"starts <t:{_utc_timestamp(start)}:f>"
+    if number == len(ABYSS_CHAPTERS):
+        when += f", ends <t:{_utc_timestamp(ABYSS_CHAPTERS_END)}:f>"
+    rewards = " ".join(f"**{n:,}** {_prelude_emoji(k)}".rstrip() for k, n in (
+        ('honor', honor), ('darkstone', darkstone), ('healing', speedups), ('resource_chest', chests)))
+    return f"• **Ch.{number}** {mission} ({scope}, {when})\n└ {rewards}"
+
+
+# Domination missions: (Alliance or World mission, task, Honor Points, Legendary Spirit Shard or Badge, how many of it,
+# 1h Speedups, Lv.5 Custom Resource Chests, required achievement levels).
+DOMINATION_MISSIONS = [
+    ('Alliance', 'Capture 10 Territories', 20, 'spirit_shard', 5, 5, 5, 'Lv.1 Valor'),
+    ('Alliance', 'Capture 30 Territories', 40, 'spirit_badge', 5, 5, 5, 'Lv.3 Valor'),
+    ('Alliance', 'Capture 50 Territories', 60, 'spirit_shard', 10, 10, 10, 'Lv.5 Valor, Lv.5 Devotion'),
+    ('Alliance', 'Capture 1 Bastion', 40, 'spirit_badge', 10, 10, 10, 'Lv.7 Valor, Lv.7 Mastery'),
+    ('Alliance', 'Capture 2 Great Trees', 40, 'spirit_shard', 10, 10, 10, 'Lv.10 Valor, Lv.10 Devotion'),
+    ('Alliance', 'Capture 2 Temples', 40, 'spirit_badge', 10, 10, 10, 'Lv.12 Valor'),
+    ('World', 'Capture 4 Lv.1 Passes', 60, 'spirit_shard', 10, 10, 10, 'Lv.14 Valor, Lv.8 Mastery'),
+    ('Alliance', 'Capture 2 Oracles', 60, 'spirit_badge', 10, 10, 10, 'Lv.10 Valor, Lv.10 Devotion'),
+    ('Alliance', 'Capture 1 Grand Bazaar', 60, 'spirit_shard', 15, 15, 15, 'Lv.10 Valor, Lv.10 Mastery'),
+    ('World', 'Capture 2 Grand Bazaars', 100, 'spirit_badge', 15, 15, 15, 'Lv.12 Valor'),
+    ('World', 'Capture 4 Lv.2 Passes', 60, 'spirit_shard', 15, 15, 15, 'Lv.16 Valor'),
+    ('World', 'Capture 4 Lv.3 Passes', 60, 'spirit_badge', 15, 15, 15, 'Lv.12 Valor'),
+    ('Alliance', 'Capture 3 Pantheons', 60, 'spirit_shard', 15, 15, 15, 'Lv.14 Valor, Lv.8 Mastery'),
+    ('World', 'Capture 6 Lv.4 Passes', 60, 'spirit_badge', 15, 15, 15, 'Lv.16 Valor'),
+    ('World', 'Capture the Ziggurat of Corruption', 150, 'spirit_shard', 20, 20, 20, 'Lv.10 Valor, Lv.10 Devotion'),
+]
+
+
+def _domination_line(scope: str, task: str, honor: int, item: str, amount: int, speedups: int, chests: int,
+                     requirements: str) -> str:
+    rewards = " ".join(f"**{n}** {_prelude_emoji(k)}".rstrip() for k, n in (
+        ('honor', honor), (item, amount), ('healing', speedups), ('resource_chest', chests)))
+    return f"• **{task}** ({scope})\n└ {rewards} ┃ Needs {requirements}"
+
+
+def _mastery_line(level: int, points: int, honor: int, companion: int, speedups: int, chests: int) -> str:
+    return _achievement_line(level, points, ('honor', honor), ('companion_chest', companion), ('healing', speedups),
+                             ('resource_chest', chests))
+
+
 # The Prelude is a phase of Glowworm's Ruse, not a separate event: its daily missions, rewards and guide live in the
 # Ruse entry (tasks[i] is Prelude mission day i+1, see events/reminders.py STAGE_EVENTS).
 # Extra /eventinfo sections for the SvS entry (the overview would be too long). key -> select value "page:<key>".
@@ -3172,7 +3420,7 @@ SVS_PAGES = [
             '• Leaders with Town Hall Lv.20+ can relocate their City to the Land of the Abyss once it opens.',
             '• Your City leaves the World and lands randomly in your Start Area.',
             '• You can enter or return at any time. Returning costs 1 Random City Relocation and puts your City on the outskirts of the World.',
-            '• At least 25% of Benders retired in the Land of the Abyss return automatically (up to 50% with the Abyssal Pass).',
+            '• Bender Redemption: 25% to 50% of the Benders retired in the Land of the Abyss return to your City after it closes (at least 25% automatically, up to 50% with the Abyssal Pass).',
             '',
             '**Layout**',
             '• 13 Areas, with the 4 Worlds starting in the Start Areas at the corners.',
@@ -3233,7 +3481,162 @@ SVS_PAGES = [
             '**Honor Shop**',
             'Honor Points come from Abyss Chronicles, Achievements, Rankings and more, and buy items in the Honor Shop. New items will keep being added.',
             '',
-            'Reward and ranking details are not known yet.',
+            'Valor, Devotion and Mastery achievements are in the Tasks tab (the War Points rules are on the Valor page). '
+            'The Domination missions are in the Tasks tab too, and the chapter missions on the Abyss Chronicles page. The Valor, Devotion and Mastery ranking rewards are in the Rewards tab.',
+        ],
+    },
+    {
+        'key': 'chronicles',
+        'label': '📜 Abyss Chronicles',
+        'title': 'Abyss Chronicles',
+        'lines': [
+            'When the Land of the Abyss opens, the Abyss Chronicles begin and run through 13 chapters. Other events (such '
+            'as Darkness to Light) also start according to the Chronicles.',
+            '',
+            'When an Alliance or World achieves a chapter objective by the end of the chapter, its Leaders can claim '
+            'the rewards, but only Leaders who joined that Alliance or World before the chapter ends.',
+            '',
+            'One chapter mission each. The mission must be captured and restored by the chapter end, and the rewards '
+            '(Honor, Darkstone, 5m Healing Speedups, Lv.5 Resource Chests) are claimable at the chapter end. Chapter 1 '
+            'starts when the Abyss opens (00:00 UTC), the rest at 22:00 UTC.',
+            '',
+            *[_chapter_line(n, *row) for n, row in enumerate(ABYSS_CHAPTERS, start=1)],
+        ],
+    },
+    {
+        'key': 'valor',
+        'label': '⚔️ Valor',
+        'title': 'Valor',
+        'lines': [
+            'War Points come from battles against troops of Leaders from other Worlds in the Land of the Abyss (not from '
+            'attacking Leaders of your own World).',
+            '',
+            '**Enemy benders wounded/retired by you (per bender)**',
+            '• Tier 1: 2, Tier 2: 4, Tier 3: 12, Tier 4: 32, Tier 5: 80, Tier 6: 200, Tier 7: 492',
+            '',
+            '**Your benders wounded/retired (per bender)**',
+            '• Tier 1: 1, Tier 2: 2, Tier 3: 6, Tier 4: 16, Tier 5: 40, Tier 6: 100, Tier 7: 246',
+            '',
+            'Valor achievement rewards are in the Tasks tab and the ranking rewards in the Rewards tab.',
+        ],
+    },
+]
+
+# Darkness to Light: the Land of the Abyss' opening event (its first 2 days). Cumulative Darkstone-refining tiers plus an
+# individual ranking.
+# Task tiers: (Darkstone to refine, Darkstone reward, AP Potion 200s, special item key, 5m Healing Speedups, Lv.5 resource
+# chests). The chest count of the first three tiers isn't readable in the screenshots and is assumed to be 1.
+DARKNESS_SPECIAL_ITEMS = {
+    'golden_scroll': ('Golden Scroll', 'GoldenParchment:1552241998931427349'),
+    'mystic_ore': ('Mystic Ore', 'mysticalore:1552242019248640043'),
+    'random_relocation': ('Random City Relocation', 'RandomTeleportation:1552957727125405766'),
+    'city_relocation': ('City Relocation', 'TerritorialTeleportation:1552248325250613292'),
+}
+DARKNESS_TASKS = [
+    (1_000, 500, 1, 'golden_scroll', 5, 1),
+    (5_000, 1_000, 1, 'mystic_ore', 10, 1),
+    (10_000, 1_500, 1, 'random_relocation', 20, 1),
+    (20_000, 2_000, 1, 'golden_scroll', 30, 2),
+    (40_000, 2_500, 2, 'mystic_ore', 40, 3),
+    (60_000, 3_000, 3, 'random_relocation', 50, 4),
+    (80_000, 3_500, 4, 'random_relocation', 60, 6),
+    (100_000, 4_000, 5, 'city_relocation', 70, 10),
+]
+
+# Ranking: (rank, Anima Crystals, 60m Speedups, count of each of 500K Food, Wood, Stone and 250K Gold).
+DARKNESS_RANKING = [
+    ('1', 500, 50, 50),
+    ('2', 400, 40, 40),
+    ('3', 300, 30, 30),
+    ('4-5', 200, 25, 25),
+    ('6-10', 150, 20, 20),
+    ('11-15', 100, 15, 15),
+    ('16-20', 80, 10, 10),
+    ('21-25', 60, 5, 8),
+    ('26-50', 40, 3, 6),
+    ('51-100', 30, 2, 4),
+    ('101-200', 20, 1, 2),
+]
+
+
+def _darkness_task_line(target: int, darkstone: int, potions: int, special: str, healing: int, chests: int) -> str:
+    label, emoji = DARKNESS_SPECIAL_ITEMS[special]
+    return (
+        f"• **Refine {target:,} Darkstone**\n└ **{darkstone:,}x** <:darkstone:1559841684932788355> Darkstone, "
+        f"**{potions}x** <:potion:1552249662960836678> AP Potion 200, **1x** <:{emoji}> {label}, "
+        f"**{healing}x** {_prelude_emoji('healing')}Healing Speedup 5m, "
+        f"**{chests}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
+def _darkness_ranking_line(rank: str, anima: int, speedups: int, resources: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{anima:,}x** {_prelude_emoji('anima')}Anima Crystal, "
+        f"**{speedups}x** {_prelude_emoji('healing')}Speedup 60m, "
+        f"**{resources}x** each of {_prelude_emoji('food')}500K Food, {_prelude_emoji('wood')}500K Wood, "
+        f"{_prelude_emoji('stone')}500K Stone and {_prelude_emoji('gold')}250K Gold"
+    )
+
+
+# Daily Goals of the Land of the Abyss: (goal, target). Every goal gives the same reward: 10 SvS Daily Points,
+# 200 Darkstone, 2 Healing Speedups 5m and 1 Lv.5 Custom Resource Chest. Chests at 30, 60 and 90 points (contents unknown).
+DAILY_GOALS = [
+    ('Recruit Tier 4 or Higher Benders', 10_000),
+    ('Use Speedup (minutes)', 3_000),
+    ('Construct the Darkstone Refinery', 1),
+    ('Refine Darkstone', 5_000),
+    ('Defeat Gnawed Skulls', 10),
+    ("Destroy Lv.9 or higher Gnawed Skulls' Fortresses", 3),
+    ('Complete Lightcore Research', 3),
+    ('Donate Lightstones', 5_000),
+    ('Complete Expeditions', 15),
+    ('Gather Darkstone from the Darkstone Vein', 300),
+    ('Gather Resources from the Field', 1_000_000),
+]
+
+# Darkness to Light, Daily Goals and the Darkness to Light ranking sit right after the Land of the Abyss page.
+SVS_PAGES[1:1] = [
+    {
+        'key': 'darkness',
+        'label': '🌑 Darkness to Light',
+        'title': 'Darkness to Light',
+        'lines': [
+            "A 2-day event in the Glowworm's Ruse menu that always runs on the first 2 days of the Land of the Abyss "
+            '(10/14 and 10/15 in the first round).',
+            '',
+            '1. Claim rewards based on the number of Darkstones refined.',
+            '2. Refine Darkstones during the event to earn Ranking Points.',
+            '3. Rankings are determined by the Ranking Points accumulated during the event, and individual rewards can '
+            'be claimed according to your rank.',
+            '4. You must earn at least 5,000 points to receive ranking rewards!',
+            '',
+            '**Refine Darkstone** (cumulative tiers, each claimed once you have refined that much)',
+            *[_darkness_task_line(*row) for row in DARKNESS_TASKS],
+        ],
+    },
+    {
+        'key': 'darkness_ranking',
+        'label': '🌑 Darkness to Light Ranking',
+        'title': 'Darkness to Light Ranking',
+        'lines': [
+            'Requires at least 5,000 points.',
+            '',
+            *[_darkness_ranking_line(*row) for row in DARKNESS_RANKING],
+        ],
+    },
+    {
+        'key': 'dailygoals',
+        'label': '📅 Daily Goals',
+        'title': 'Daily Goals',
+        'lines': [
+            'When the Land of the Abyss opens, Daily Goals are given every day according to the Abyss Chronicles and are '
+            'completed through activity in the Land of the Abyss. They reset daily at about 00:00 UTC.',
+            '',
+            f"Every goal gives **10** {_prelude_emoji('svs_point')}SvS Daily Points, **200** {_prelude_emoji('darkstone')}"
+            f"Darkstone, **2** {_prelude_emoji('healing')}Healing Speedup 5m and **1** {_prelude_emoji('resource_chest')}"
+            'Lv.5 Custom Resource Chest. Reach 30, 60 and 90 points for the milestone chests (contents not known yet).',
+            '',
+            *[f"• **{goal}** ({target:,})" for goal, target in DAILY_GOALS],
         ],
     },
 ]
@@ -3241,8 +3644,43 @@ SVS_PAGES = [
 EVENT_CONTENT['glowworms-ruse'].update(
     guide=_PRELUDE['guide'],
     pages=SVS_PAGES,
-    tasks=_PRELUDE['tasks'],
-    rewards=_PRELUDE['rewards'],
+    tasks=_PRELUDE['tasks'] + [{
+        'title': 'Valor Achievements',
+        'description': "War Points in Glowworm's Ruse. Rewards: Honor Points, Anima Crystals, 1h Speedups, Lv.5 "
+                       'Resource Chests.',
+        'stage': False,
+        'lines': [_valor_line(level, *row) for level, row in enumerate(VALOR_ACHIEVEMENTS, start=1)],
+    }, {
+        'title': 'Devotion Achievements',
+        'description': 'Lightstones donated. Rewards: Honor, Gear Chests, 1h Speedups, Resource Chests.',
+        'stage': False,
+        'lines': [_devotion_line(level, *row) for level, row in enumerate(DEVOTION_ACHIEVEMENTS, start=1)],
+    }, {
+        'title': 'Mastery Achievements',
+        'description': 'Lightcore Researches completed. Rewards: Honor, Companion Chests, 1h Speedups, Resource Chests.',
+        'stage': False,
+        'lines': [_mastery_line(level, *row) for level, row in enumerate(MASTERY_ACHIEVEMENTS, start=1)],
+    }, {
+        'title': 'Domination Missions',
+        'description': 'Alliance/World captures in the Land of the Abyss. Rewards: Honor, Legendary Spirit Shard or '
+                       'Badge, 1h Speedups, Resource Chests. Claimable for 71 hours after the event; each mission '
+                       'needs the listed achievement levels.',
+        'stage': False,
+        'lines': [_domination_line(*row) for row in DOMINATION_MISSIONS],
+    }],
+    rewards=_PRELUDE['rewards'] + [{
+        'title': 'Valor Ranking',
+        'description': 'Paid when the Abyss Chronicles end. Requires at least 10,000,000 War Points.',
+        'lines': [_valor_ranking_line(*row) for row in VALOR_RANKING],
+    }, {
+        'title': 'Devotion Ranking',
+        'description': 'Paid when the Abyss Chronicles end. Requires at least 200,000 Lightstones donated.',
+        'lines': [_devotion_ranking_line(*row) for row in DEVOTION_RANKING],
+    }, {
+        'title': 'Mastery Ranking',
+        'description': 'Paid when the Abyss Chronicles end. Requires at least 50 Lightcore Researches completed.',
+        'lines': [_mastery_ranking_line(*row) for row in MASTERY_RANKING],
+    }],
     stage_tips=PRELUDE_STAGE_TIPS,
     stage_label='Glowworm Prelude',
 )

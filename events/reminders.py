@@ -13,7 +13,7 @@ import discord
 from discord.ext import tasks
 
 import database
-from events.content import EVENT_CONTENT
+from events.content import ABYSS_CHAPTERS, ABYSS_CHAPTERS_END, EVENT_CONTENT, _utc_timestamp
 from events.data import EVENTS, PRELUDE_OFFSET_DAYS, SERVERS, EventDef
 from events.schedule import DAY_MS, Server, create_context, get_event_status, now_ms, svs_phase_windows
 
@@ -39,6 +39,7 @@ SVS_EVENT_ID = "glowworms-ruse"
 STAGE_EVENTS = {"tgl-single": 0, "tgl-crossserver": 0, SVS_EVENT_ID: PRELUDE_OFFSET_DAYS}
 # SvS phases get their own reminder, except those the event start and the Prelude's daily stages already announce.
 SVS_PHASES_WITHOUT_REMINDER = ("Preview", "Glowworm Prelude")
+DARKNESS_TO_LIGHT_DAYS = 2  # runs on the first days of the Land of the Abyss; shown as a child line of that phase
 
 def _duration_ms(event: EventDef) -> int:
     d = event.get("duration")
@@ -147,7 +148,8 @@ def current_stage(event: EventDef, server: Server, now: int | None = None, ctx=N
     """Today's stage of a daily-stage event that is running for `server`, or None."""
     if event["id"] not in STAGE_EVENTS:
         return None
-    stages = EVENT_CONTENT.get(event["id"], {}).get("tasks") or []
+    # Tables flagged "stage": False (e.g. the SvS Valor achievements) are extra Tasks tabs, not daily stages.
+    stages = [t for t in EVENT_CONTENT.get(event["id"], {}).get("tasks") or [] if t.get("stage", True)]
     ctx = ctx or create_context(server, now=now)
     status = get_event_status(event, server, ctx=ctx)
     if status.is_disabled or not status.is_active or status.remaining_time is None:
@@ -181,10 +183,28 @@ class PhaseReminder:
     start_ms: int
     end_ms: int
     round_start_ms: int   # the SvS round, so a phase's dedupe key is (event, "phaseN", round_start_ms)
+    children: tuple[tuple[str, int], ...] = ()  # (event name, end_ms) of events that start with the phase
 
     @property
     def kind(self) -> str:
         return f"phase{self.index}"
+
+
+CHRONICLE_INDEX_BASE = 100  # PhaseReminder.index of chapter n is this + n, so it never collides with an SVS_PHASES index
+
+
+def _chronicle_windows(abyss_start_ms: int) -> list[tuple[int, str, int, int]]:
+    """(chapter number, label, start_ms, end_ms) of each Abyss Chronicles chapter, relative to the Abyss opening.
+
+    A chapter ends when the next one starts; the last one ends at ABYSS_CHAPTERS_END.
+    """
+    first = _utc_timestamp(ABYSS_CHAPTERS[0][0])
+    starts = [abyss_start_ms + (_utc_timestamp(c[0]) - first) * 1000 for c in ABYSS_CHAPTERS]
+    ends = starts[1:] + [abyss_start_ms + (_utc_timestamp(ABYSS_CHAPTERS_END) - first) * 1000]
+    return [
+        (n, f"Abyss Chronicles Ch.{n} ({c[1]}): {c[2]}", start, end)
+        for n, (c, start, end) in enumerate(zip(ABYSS_CHAPTERS, starts, ends), start=1)
+    ]
 
 
 def compute_phase_reminders(server: Server, now: int | None = None, disabled: frozenset[str] | set[str] = frozenset()) -> list[PhaseReminder]:
@@ -200,7 +220,17 @@ def compute_phase_reminders(server: Server, now: int | None = None, disabled: fr
     due = []
     for i, (name, start, end) in enumerate(svs_phase_windows(round_start)):
         if name not in SVS_PHASES_WITHOUT_REMINDER and 0 <= ctx.now - start <= START_GRACE_MS:
-            due.append(PhaseReminder(name, i, start, end, round_start))
+            children = ()
+            if name == "Land of the Abyss":
+                # Darkness to Light and Chronicles chapter 1 open with the phase, so they are child lines; later
+                # chapters get their own reminder below.
+                _, label, _, chapter_end = _chronicle_windows(start)[0]
+                children = (("Darkness to Light", start + DARKNESS_TO_LIGHT_DAYS * DAY_MS), (label, chapter_end))
+            due.append(PhaseReminder(name, i, start, end, round_start, children))
+        if name == "Land of the Abyss":
+            for n, label, c_start, c_end in _chronicle_windows(start)[1:]:
+                if 0 <= ctx.now - c_start <= START_GRACE_MS:
+                    due.append(PhaseReminder(label, CHRONICLE_INDEX_BASE + n, c_start, c_end, round_start))
     return due
 
 
@@ -229,7 +259,10 @@ def _build_body(started: list[Reminder], ending: list[Reminder], ended: list[Rem
     stage_lines = [
         f"• **{sr.reminder.event['name']}** — {stage_title(sr)}, ends <t:{sr.stage_end_ms // 1000}:R>" for sr in stages
     ]
-    phase_lines = [f"• **{p.name}** — ends <t:{p.end_ms // 1000}:R>" for p in phases]
+    phase_lines = []
+    for p in phases:
+        phase_lines.append(f"• **{p.name}** — ends <t:{p.end_ms // 1000}:R>")
+        phase_lines.extend(f"└ **{name}** — ends <t:{end // 1000}:R>" for name, end in p.children)
     limit = MAX_EMBED_DESCRIPTION // (len(parts) + bool(stage_lines) + bool(phase_lines))
     sections = [_section(h, r, limit, past) for h, r, past in parts]
     if stage_lines:
