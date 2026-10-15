@@ -37,6 +37,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or roles chosen in `/rolesettings`) |
 | `/invasionattendance [alliance] [count]` | See who joined each of the last invasions (up to 10) and who missed them; shows the players who missed every one, with a switch to show everyone. Pick an alliance on servers that track several. | **Public** (or roles chosen in `/rolesettings`) |
 | `/inactives [alliance]` | See players with no movement in power, resources and PVP points for 2+ weeks, and players recovering from a power drop. Pick an alliance on servers that track several. | **Public** (or roles chosen in `/rolesettings`) |
+| `/mgmteams <alliance>` | Build an alliance's MGM teams (name, purpose, colour, leader, members picked from its roster; on servers that track several alliances you name the alliance) and export them as a JSON file that the MGM planner on the website opens (Share & Export → Open teams file), or import a teams or plan file saved by the planner. | **Administrator** (or roles chosen in `/rolesettings`) |
 | `/events` | View the events running now and coming up in the next 7 days for your alliance's server. Requires `/setserver`. | **Public** |
 | `/eventinfo <event>` | Look up full details (tasks, rewards, tips) for a specific event. | **Public** |
 | `/gathertimer [resource] [hours] [minutes] [seconds] [rarity]` | Set manual food, wood, stone and gold gatherer timers and timers for your two airship slots (3h-4.5h by slot rarity); get a DM or channel ping when each is done. Without options it opens a panel; with a resource it starts that timer directly (no time/rarity reuses the last one). | **Public** |
@@ -49,7 +50,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |
 | `/reportpanel` | Choose the channel for the weekly report of inactive and recovering players, plus joins and leaves with copy-name buttons on servers that track several alliances (once a week, only when there is something to list). | **Administrator** |
-| `/rolesettings` | Restrict `/stats` and `/playerstats` to one or more roles each (default: everyone; administrators always keep access) and change the role event reminders ping. | **Administrator** |
+| `/rolesettings` | Restrict `/stats` and `/playerstats` to one or more roles each (default: everyone), choose who may use `/mgmteams` (default: administrators), and change the role event reminders ping. Administrators always keep access. | **Administrator** |
 
 ---
 

@@ -256,6 +256,31 @@ CREATE TABLE IF NOT EXISTS player_stat_floors (
     PRIMARY KEY (guild_id, player_id)
 );
 
+-- MGM teams built with /mgmteams (name, purpose, colour, leader, members) and exported as a planner teams file. A team's
+-- members keep the player's name as the planner stores it; player_id lets an export follow a rename.
+CREATE TABLE IF NOT EXISTS mgm_teams (
+    guild_id TEXT NOT NULL,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    alliance TEXT NOT NULL DEFAULT '',  -- the swept alliance the teams belong to; '' on a /sync-only server
+    name TEXT NOT NULL,
+    purpose TEXT NOT NULL DEFAULT 'rally',  -- rally, defend, reinforce, attack, harass or custom (utils/mgm_teams.PURPOSES)
+    custom TEXT NOT NULL DEFAULT '',  -- the purpose's own wording when purpose = 'custom'
+    color TEXT NOT NULL,  -- '#rrggbb'
+    leader_name TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_mgm_teams_guild ON mgm_teams (guild_id, position);
+
+CREATE TABLE IF NOT EXISTS mgm_team_members (
+    team_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    player_name TEXT NOT NULL,
+    player_id INTEGER,
+    position INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (team_id, player_name)
+);
+
 -- The stored flags of an earlier version; recovering/inactive players are now computed live (compute_player_watch).
 DROP TABLE IF EXISTS player_watch;
 
@@ -297,7 +322,7 @@ CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 # Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /uploadinvasion and /uploadplayerstats.
 # Roles live in command_roles; guild_settings.stats_role_id / playerstats_role_id are the old single-role columns, only
 # read once to fill command_roles.
-COMMAND_ROLE_KEYS = ("stats", "playerstats", "upload")
+COMMAND_ROLE_KEYS = ("stats", "playerstats", "upload", "mgmteams")
 LEGACY_VIEW_ROLE_COLUMNS = {"stats": "stats_role_id", "playerstats": "playerstats_role_id"}
 
 
@@ -319,6 +344,12 @@ async def init_db() -> None:
         async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'command_roles'") as cur:
             had_command_roles = await cur.fetchone() is not None
         await db.executescript(SCHEMA)
+
+        # Migration: MGM teams became per alliance (a table made before that has no alliance column).
+        async with db.execute("PRAGMA table_info(mgm_teams)") as cur:
+            team_columns = {row[1] async for row in cur}
+        if "alliance" not in team_columns:
+            await db.execute("ALTER TABLE mgm_teams ADD COLUMN alliance TEXT NOT NULL DEFAULT ''")
 
         # Migration: guild_settings.server_number was added after initial release.
         async with db.execute("PRAGMA table_info(guild_settings)") as cur:
@@ -2019,6 +2050,247 @@ async def search_players(guild_id: int, query: str, limit: int = 25) -> list[dic
             (str(guild_id), f"%{escaped}%", f"{escaped}%", limit),
         ) as cur:
             return [dict(r) for r in await cur.fetchall()]
+
+
+async def search_roster(guild_id: int, query: str, alliance: Optional[str] = None, limit: int = 25) -> list[dict]:
+    """
+    Current members matching a name search, for picking MGM team members (/mgmteams). A member is any stored player who
+    has not left (active != 'Historical'), whether the sweep or a /sync export put them there, so a swept server and a
+    /sync-only server use the same query. `alliance` narrows to one swept alliance. The same name from both sources is
+    returned once (the sweep's row wins); names that start with the query come first.
+    """
+    escaped = _escape_like(query.strip())
+    params: list = [str(guild_id), f"%{escaped}%"]
+    alliance_sql = ""
+    if alliance:
+        alliance_sql = " AND p.alliance = ?"
+        params.append(alliance)
+    params += [f"{escaped}%", limit * 3]
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            f"""
+            SELECT p.player_id, p.player_name, p.active, p.alliance, sa.tag AS alliance_tag, p.source
+            FROM players p
+            LEFT JOIN swept_alliances sa ON sa.guild_id = p.guild_id AND sa.name = p.alliance
+            WHERE p.guild_id = ? AND p.active != 'Historical' AND p.player_name LIKE ? ESCAPE '\\'{alliance_sql}
+            ORDER BY
+                CASE WHEN p.player_name LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END,
+                p.player_name COLLATE NOCASE ASC,
+                CASE WHEN p.source = 'sweep' THEN 0 ELSE 1 END
+            LIMIT ?
+            """,
+            params,
+        ) as cur:
+            rows = [dict(r) for r in await cur.fetchall()]
+    seen: set[str] = set()
+    unique = []
+    for row in rows:
+        key = row["player_name"].strip().casefold()
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    return unique[:limit]
+
+
+async def lookup_roster_names(guild_id: int, names: list[str], alliance: Optional[str] = None) -> dict[str, tuple[int, str]]:
+    """
+    Which of these names are current members (active != 'Historical', in `alliance` when given). Returns
+    {casefolded name: (player_id, the name as stored)}; the sweep's row wins when a name is stored twice.
+    """
+    wanted = sorted({n for n in names if n})
+    if not wanted:
+        return {}
+    found: dict[str, tuple[int, str]] = {}
+    async with aiosqlite.connect(DB_PATH) as db:
+        for start in range(0, len(wanted), 400):  # stay under SQLite's variable limit
+            chunk = wanted[start:start + 400]
+            marks = ",".join("?" for _ in chunk)
+            params: list = [str(guild_id), *chunk, *[n.lower() for n in chunk]]
+            alliance_sql = ""
+            if alliance:
+                alliance_sql = " AND alliance = ?"
+                params.append(alliance)
+            async with db.execute(
+                f"""
+                SELECT player_id, player_name FROM players
+                WHERE guild_id = ? AND active != 'Historical' AND (player_name IN ({marks}) OR LOWER(player_name) IN ({marks})){alliance_sql}
+                ORDER BY CASE WHEN source = 'sweep' THEN 0 ELSE 1 END
+                """,
+                params,
+            ) as cur:
+                for player_id, player_name in await cur.fetchall():
+                    found.setdefault(player_name.casefold(), (player_id, player_name))
+    return found
+
+
+MGM_TEAMS_MAX = 12          # the planner's limits (web/static/mgm.js TEAMS_MAX / MEMBERS_MAX)
+MGM_TEAM_MEMBERS_MAX = 40
+
+
+async def list_mgm_teams(guild_id: int, alliance: str = "") -> list[dict]:
+    """
+    The MGM teams of one alliance of the guild ('' on a /sync-only server) in order, each with `members` (a list of
+    {player_name, player_id}). A member whose player_id is still stored shows the player's current name, and the leader
+    follows a rename.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT * FROM mgm_teams WHERE guild_id = ? AND alliance = ? ORDER BY position, id", (str(guild_id), alliance)
+        ) as cur:
+            teams = [dict(r) for r in await cur.fetchall()]
+        async with db.execute(
+            "SELECT team_id, player_name, player_id FROM mgm_team_members WHERE guild_id = ? ORDER BY position, rowid",
+            (str(guild_id),),
+        ) as cur:
+            members = [dict(r) for r in await cur.fetchall()]
+        ids = sorted({m["player_id"] for m in members if m["player_id"] is not None})
+        current: dict[int, str] = {}
+        if ids:
+            marks = ",".join("?" for _ in ids)
+            async with db.execute(
+                f"SELECT player_id, player_name FROM players WHERE guild_id = ? AND player_id IN ({marks})", (str(guild_id), *ids)
+            ) as cur:
+                current = {row[0]: row[1] for row in await cur.fetchall()}
+    by_team: dict[int, list[dict]] = {t["id"]: [] for t in teams}
+    renamed: dict[int, dict[str, str]] = {t["id"]: {} for t in teams}
+    for m in members:
+        if m["team_id"] not in by_team:
+            continue
+        name = current.get(m["player_id"], m["player_name"]) if m["player_id"] is not None else m["player_name"]
+        renamed[m["team_id"]][m["player_name"]] = name
+        by_team[m["team_id"]].append({"player_name": name, "player_id": m["player_id"]})
+    for t in teams:
+        t["members"] = by_team[t["id"]]
+        t["leader_name"] = renamed[t["id"]].get(t["leader_name"], t["leader_name"])
+    return teams
+
+
+async def get_mgm_team(guild_id: int, team_id: int, alliance: str = "") -> Optional[dict]:
+    """One team of the alliance with its members, or None."""
+    for team in await list_mgm_teams(guild_id, alliance):
+        if team["id"] == team_id:
+            return team
+    return None
+
+
+async def mgm_team_name_taken(guild_id: int, name: str, except_id: Optional[int] = None, alliance: str = "") -> bool:
+    """Whether another team of the alliance already has this name (ignoring case); the planner matches teams by name."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT id FROM mgm_teams WHERE guild_id = ? AND alliance = ? AND name = ? COLLATE NOCASE AND id != ?",
+            (str(guild_id), alliance, name, except_id if except_id is not None else -1),
+        ) as cur:
+            return await cur.fetchone() is not None
+
+
+async def create_mgm_team(guild_id: int, name: str, purpose: str, custom: str, color: str, note: str,
+                          alliance: str = "") -> Optional[int]:
+    """Adds a team at the end of the alliance's list and returns its id, or None when it already has MGM_TEAMS_MAX."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT COUNT(*), COALESCE(MAX(position), -1) FROM mgm_teams WHERE guild_id = ? AND alliance = ?", (str(guild_id), alliance)
+        ) as cur:
+            count, last = await cur.fetchone()
+        if count >= MGM_TEAMS_MAX:
+            return None
+        cursor = await db.execute(
+            "INSERT INTO mgm_teams (guild_id, alliance, name, purpose, custom, color, note, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (str(guild_id), alliance, name, purpose, custom, color, note, last + 1),
+        )
+        await db.commit()
+        return cursor.lastrowid
+
+
+async def update_mgm_team(guild_id: int, team_id: int, **fields) -> None:
+    """Changes any of name, purpose, custom, color, leader_name and note of a team."""
+    allowed = {"name", "purpose", "custom", "color", "leader_name", "note"}
+    changes = {k: v for k, v in fields.items() if k in allowed}
+    if not changes:
+        return
+    assignments = ", ".join(f"{k} = ?" for k in changes)
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(f"UPDATE mgm_teams SET {assignments} WHERE guild_id = ? AND id = ?", (*changes.values(), str(guild_id), team_id))
+        await db.commit()
+
+
+async def set_mgm_team_members(guild_id: int, team_id: int, members: list[tuple[str, Optional[int]]]) -> None:
+    """Replaces a team's members (name, player_id), in order, without repeats (ignoring case) and up to MGM_TEAM_MEMBERS_MAX."""
+    rows, seen = [], set()
+    for name, player_id in members:
+        key = name.strip().casefold()
+        if name.strip() and key not in seen and len(rows) < MGM_TEAM_MEMBERS_MAX:
+            seen.add(key)
+            rows.append((team_id, str(guild_id), name.strip(), player_id, len(rows)))
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM mgm_team_members WHERE guild_id = ? AND team_id = ?", (str(guild_id), team_id))
+        await db.executemany(
+            "INSERT INTO mgm_team_members (team_id, guild_id, player_name, player_id, position) VALUES (?, ?, ?, ?, ?)", rows
+        )
+        await db.commit()
+
+
+async def apply_mgm_import(guild_id: int, alliance: str, teams: list[dict], mode: str) -> dict:
+    """
+    Puts teams read from a planner file (utils/mgm_teams.parse_teams_file) into an alliance's list, matching by name
+    (ignoring case). mode 'merge' adds the file's members to teams that exist and adds the rest; 'replace' makes the list
+    match the file (teams that are not in it are deleted). Names that match a current member are linked to the player so
+    renames are followed; others are kept as typed. Returns counts: added, updated, removed, skipped (over the team
+    limit), plus outside: the names that are not in the roster as "name (team)", in file order.
+    """
+    existing = await list_mgm_teams(guild_id, alliance)
+    by_name = {t["name"].casefold(): t for t in existing}
+    known = await lookup_roster_names(guild_id, [n for t in teams for n in t["members"]], alliance or None)
+    result: dict = {"added": 0, "updated": 0, "removed": 0, "skipped": 0, "outside": []}
+    if mode == "replace":
+        keep = {t["name"].casefold() for t in teams}
+        for team in existing:
+            if team["name"].casefold() not in keep:
+                await delete_mgm_team(guild_id, team["id"])
+                result["removed"] += 1
+    for incoming in teams:
+        rows: list[tuple[str, Optional[int]]] = []
+        for name in incoming["members"]:
+            hit = known.get(name.casefold())
+            if hit:
+                rows.append((hit[1], hit[0]))
+            else:
+                rows.append((name, None))
+                result["outside"].append(f"{name} ({incoming['name']})")
+        leader = incoming["leader"]
+        if leader and leader.casefold() in known:
+            leader = known[leader.casefold()][1]
+        current = by_name.get(incoming["name"].casefold())
+        if current is None:
+            team_id = await create_mgm_team(guild_id, incoming["name"], incoming["purpose"], incoming["custom"],
+                                            incoming["color"], incoming["note"], alliance)
+            if team_id is None:
+                result["skipped"] += 1
+                continue
+            await update_mgm_team(guild_id, team_id, leader_name=leader)
+            await set_mgm_team_members(guild_id, team_id, rows)
+            result["added"] += 1
+            continue
+        members = rows
+        if mode == "merge":
+            members = [(m["player_name"], m["player_id"]) for m in current["members"]] + rows
+        await update_mgm_team(
+            guild_id, current["id"], purpose=incoming["purpose"], custom=incoming["custom"], color=incoming["color"],
+            leader_name=leader or (current["leader_name"] if mode == "merge" else ""),
+            note=incoming["note"] if incoming["note"] or mode == "replace" else current["note"],
+        )
+        await set_mgm_team_members(guild_id, current["id"], members)
+        result["updated"] += 1
+    return result
+
+
+async def delete_mgm_team(guild_id: int, team_id: int) -> None:
+    """Deletes a team and its members."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM mgm_team_members WHERE guild_id = ? AND team_id = ?", (str(guild_id), team_id))
+        await db.execute("DELETE FROM mgm_teams WHERE guild_id = ? AND id = ?", (str(guild_id), team_id))
+        await db.commit()
 
 
 async def list_guild_player_names(guild_id: int) -> list[dict]:

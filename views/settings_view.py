@@ -1,7 +1,8 @@
 """
-/rolesettings: lets an admin choose which roles may use /stats, /playerstats and (special guilds) the uploads, and change the
-role event reminders ping. /stats and /playerstats stay open to everyone until a role is chosen; the uploads are for
-administrators only until then. Administrators always pass the check, so a deleted or mistaken role can never lock them out.
+/rolesettings: lets an admin choose which roles may use /stats, /playerstats, /mgmteams and (special guilds) the
+uploads, and change the role event reminders ping. /stats and /playerstats stay open to everyone until a role is chosen;
+/mgmteams and the uploads are for administrators only until then. Administrators always pass the check, so a deleted or
+mistaken role can never lock them out.
 """
 from __future__ import annotations
 
@@ -10,9 +11,9 @@ import discord
 import database
 from views.stats_view import VIEW_TIMEOUT_SECONDS
 
-COMMAND_LABELS = {"stats": "/stats", "playerstats": "/playerstats", "upload": "uploads"}
+COMMAND_LABELS = {"stats": "/stats", "playerstats": "/playerstats", "mgmteams": "/mgmteams", "upload": "uploads"}
 COMMAND_DETAILS = {"upload": " (`/uploadinvasion`, `/uploadplayerstats`)"}
-OPEN_BY_DEFAULT = {"stats", "playerstats"}  # with no role chosen: everyone may use these; the uploads need an administrator
+OPEN_BY_DEFAULT = {"stats", "playerstats"}  # with no role chosen: everyone may use these; the rest need an administrator
 MAX_ROLES = 25  # a role select menu holds at most 25 roles
 
 

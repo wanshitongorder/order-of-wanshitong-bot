@@ -35,6 +35,7 @@ from views.invasion_upload_view import InvasionUploadView
 from views.invasion_attendance_view import AttendanceView
 from views.invasions_view import InvasionsView
 from views.inactives_view import InactivesView
+from views.mgm_teams_view import TeamsView
 from views.roster_copy import ROSTER_BUTTONS
 from views.observed_settings_view import ObservedSettingsView
 from views.player_stats_upload_view import PlayerStatsUploadView
@@ -388,6 +389,37 @@ async def reportpanel(interaction: discord.Interaction):
     view = ObservedSettingsView(interaction.guild, await alliance_choices(interaction.guild_id) if special else [])
     await view.load()
     await interaction.response.send_message(embed=await view.build_embed(), view=view, ephemeral=True)
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(
+    name="mgmteams",
+    description="Build an alliance's MGM teams (purpose, leader, members) and export them for the MGM planner.",
+)
+@app_commands.describe(alliance="The alliance whose teams to build (required on servers that track several alliances)")
+@app_commands.autocomplete(alliance=swept_alliance_autocomplete)
+async def mgmteams(interaction: discord.Interaction, alliance: str | None = None):
+    """Opens the private team builder; administrators and the roles chosen in /rolesettings may use it."""
+    if not await can_view(interaction, "mgmteams"):
+        await deny(interaction, "mgmteams")
+        return
+    match = None  # a /sync-only server has one alliance: its own members
+    if interaction.guild_id in SPECIAL_GUILD_IDS:
+        known = await alliance_choices(interaction.guild_id)
+        if not known:
+            await interaction.response.send_message("❌ No alliances are stored for this server yet.", ephemeral=True)
+            return
+        if not alliance:
+            await interaction.response.send_message(
+                "❌ Pick the alliance whose teams you want: `/mgmteams alliance:` and choose one from the list.", ephemeral=True)
+            return
+        match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
+        if match is None:
+            await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
+            return
+    view = TeamsView(interaction.guild, match)
+    await view.load()
+    await interaction.response.send_message(embed=view.embed(), view=view.rebuild(), ephemeral=True)
     view.message = await interaction.original_response()
 
 
