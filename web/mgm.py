@@ -1,5 +1,5 @@
 """
-Public demo of the desktop app's MGM war planner (`/mgm`): the battlefield map with its buildings and a marker
+Web version of the desktop app's MGM war planner (`/mgm`): the battlefield map with its buildings and a marker
 toolkit. Everything runs in the browser (web/static/mgm.js); nothing is sent to or saved on the server.
 """
 from __future__ import annotations
@@ -9,7 +9,7 @@ from web.homepage import _shell
 _MGM_BODY = """  <section class="mgm">
     <div class="mgm-head">
       <div>
-        <div class="section-eyebrow">MURONG'S GRAND MELEE &middot; MGM WAR &middot; DEMO</div>
+        <div class="section-eyebrow">MURONG'S GRAND MELEE &middot; MGM WAR</div>
         <h1 class="section-title">Plan the battle before the Vault opens.</h1>
       </div>
       <div class="mgm-fields">
@@ -131,7 +131,7 @@ _MGM_BODY = """  <section class="mgm">
 
 def render_mgm() -> str:
     return _shell(
-        title="MGM Planner Demo · Order of Wan Shi Tong",
-        description="Try a demo of the MGM war planner: pick your start zone, place markers on the Vault of Murong map and sketch your routes.",
+        title="MGM Planner · Order of Wan Shi Tong",
+        description="Try the MGM war planner: pick your start zone, place markers on the Vault of Murong map and sketch your routes.",
         body=_MGM_BODY,
     )

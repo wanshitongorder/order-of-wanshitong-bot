@@ -712,7 +712,7 @@ html.menu-open, html.menu-open body { overflow: hidden; }
   .fun-item--bender { margin: 56px 0 0 0; }
 }
 
-/* --- MGM planner demo (/mgm) --- */
+/* --- MGM planner (/mgm) --- */
 section.mgm { max-width: 1240px; }
 .mgm-head {
   display: grid; gap: 16px; margin-bottom: 14px; padding: 16px 22px;

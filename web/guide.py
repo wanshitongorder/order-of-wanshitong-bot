@@ -61,7 +61,7 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
             ("/setupeventpanel <role> [channel]", "Choose the channel and role for automatic event reminders.", True),
             ("/eventreminders", "Choose which events are included in start reminders.", True),
             ("/rolesettings", "Restrict /stats and /playerstats to chosen roles, and change the role reminders ping.", True),
-            ("/inactivepanel", "Choose the channel for the weekly report of inactive and recovering players. Reports are posted once a week, and only when someone is on the list.", True),
+            ("/reportpanel", "Choose the channel for the weekly report of inactive and recovering players, which on servers that track several alliances also lists who joined or left, with buttons to copy the names. Reports are posted once a week, and only when there is something to list.", True),
         ],
     ),
     (

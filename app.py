@@ -35,6 +35,7 @@ from views.invasion_upload_view import InvasionUploadView
 from views.invasion_attendance_view import AttendanceView
 from views.invasions_view import InvasionsView
 from views.inactives_view import InactivesView
+from views.roster_copy import ROSTER_BUTTONS
 from views.observed_settings_view import ObservedSettingsView
 from views.player_stats_upload_view import PlayerStatsUploadView
 from utils import invasion_reader
@@ -85,7 +86,7 @@ class AllianceBot(commands.Bot):
                     continue
                 logger.info(f"Synced {len(synced)} guild command(s) to guild {guild_id}.")
         self.add_view(ReminderActionsView())
-        self.add_dynamic_items(*PANEL_BUTTONS)
+        self.add_dynamic_items(*PANEL_BUTTONS, *ROSTER_BUTTONS)
         start_reminder_loop(self)
         start_gather_loop(self)
         start_sweep_loop(self, SPECIAL_GUILD_IDS)
@@ -374,11 +375,11 @@ async def invasionattendance(
 
 
 @bot.tree.command(
-    name="inactivepanel",
+    name="reportpanel",
     description="Choose the channel for the weekly report of recovering and inactive players.",
 )
 @app_commands.default_permissions(administrator=True)
-async def inactivepanel(interaction: discord.Interaction):
+async def reportpanel(interaction: discord.Interaction):
     """Admin-only panel: one report channel per alliance in the special guilds, one for the whole guild elsewhere."""
     if not interaction.user.guild_permissions.administrator:
         await interaction.response.send_message("❌ You need **Administrator** permissions to use this.", ephemeral=True)

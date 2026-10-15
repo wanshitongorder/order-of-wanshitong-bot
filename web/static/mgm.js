@@ -1,4 +1,4 @@
-/* MGM planner demo (/mgm): map, buildings and a marker toolkit. Client-only; the draft lives in localStorage. */
+/* MGM planner (/mgm): map, buildings and a marker toolkit. Client-only; the draft lives in localStorage. */
 (function () {
   'use strict';
 
@@ -73,7 +73,7 @@
       localStorage.setItem(DRAFT_KEY, JSON.stringify({
         title: ui.title.value, zoneChoice: zoneChoice, zone: zone, markers: markers, nextId: nextId
       }));
-    } catch (e) { /* storage unavailable: the demo still works */ }
+    } catch (e) { /* storage unavailable: the planner still works */ }
   }
   function loadDraft() {
     try {

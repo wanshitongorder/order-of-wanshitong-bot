@@ -6,7 +6,9 @@ Stores data extracted from .owstcanonical uploads, scoped per Discord guild
 """
 from __future__ import annotations
 
+from collections import Counter
 import datetime
+import logging
 import os
 import re
 import time
@@ -16,6 +18,8 @@ import aiosqlite
 
 from events.data import INITIAL_SERVERS
 from utils.parser import ParsedArchive
+
+logger = logging.getLogger("wan-shi-tong-bot.database")
 
 DB_PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(__file__), "alliance.db"))
 
@@ -255,7 +259,7 @@ CREATE TABLE IF NOT EXISTS player_stat_floors (
 -- The stored flags of an earlier version; recovering/inactive players are now computed live (compute_player_watch).
 DROP TABLE IF EXISTS player_watch;
 
--- Where each alliance's weekly report of recovering/inactive players is posted (/inactivepanel); last_post_week is 'YYYY-Www'.
+-- Where each alliance's weekly report of recovering/inactive players is posted (/reportpanel); last_post_week is 'YYYY-Www'.
 CREATE TABLE IF NOT EXISTS observed_channels (
     guild_id TEXT NOT NULL,
     alliance TEXT NOT NULL,
@@ -264,6 +268,28 @@ CREATE TABLE IF NOT EXISTS observed_channels (
     PRIMARY KEY (guild_id, alliance)
 );
 
+-- Joins and leaves the daily sweep noticed per alliance (a move between alliances is a leave plus a join). They wait here
+-- (report_id NULL) until the weekly report lists them; report_id then points at roster_reports, which the copy buttons read.
+CREATE TABLE IF NOT EXISTS roster_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    alliance TEXT NOT NULL,
+    created_at INTEGER NOT NULL  -- unix seconds
+);
+
+CREATE TABLE IF NOT EXISTS roster_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    player_id INTEGER NOT NULL,
+    player_name TEXT NOT NULL,
+    alliance TEXT NOT NULL,
+    kind TEXT NOT NULL,  -- 'joined' or 'left'
+    other_alliance TEXT,  -- where a joiner came from / a leaver went, when that is another tracked alliance
+    detected_at INTEGER NOT NULL,  -- unix seconds
+    report_id INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_roster_changes_pending ON roster_changes(guild_id, alliance, report_id);
 CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
@@ -653,6 +679,37 @@ async def backfill_sweep(
         await db.commit()
 
 
+ROSTER_KEEP_DAYS = 90
+
+
+def _roster_diff(old: dict[int, tuple[str, str]], players: list[dict], alliances: list[dict]) -> list[tuple]:
+    """
+    Joins and leaves between the previous sweep roster (player_id -> (name, alliance)) and the new one, as
+    (player_id, name, alliance, kind, other_alliance) rows. Only alliances in both rosters are compared, and one whose
+    new roster is empty or under half its old size is skipped (a partial fetch), so a reshuffled top 4 or a failed
+    request doesn't read as a mass exit.
+    """
+    new = {p["player_id"]: (p["name"], p["alliance"]) for p in players}
+    new_sizes = Counter(a for _, a in new.values())
+    old_sizes = Counter(a for _, a in old.values())
+    compared = set()
+    for name in {a["name"] for a in alliances} & set(old_sizes):
+        if new_sizes[name] * 2 < old_sizes[name]:
+            logger.warning("Roster diff skipped alliance %s: %s members now, %s before", name, new_sizes[name], old_sizes[name])
+        else:
+            compared.add(name)
+    rows = []
+    for pid, (name, alliance) in new.items():
+        before = old.get(pid)
+        if alliance in compared and (before is None or before[1] != alliance):
+            rows.append((pid, name, alliance, "joined", before[1] if before else None))
+    for pid, (name, alliance) in old.items():
+        after = new.get(pid)
+        if alliance in compared and (after is None or after[1] != alliance):
+            rows.append((pid, name, alliance, "left", after[1] if after else None))
+    return rows
+
+
 async def store_sweep(
     guild_id: int, collected_at: str, iso_year: int, iso_week: int, start_date: str, players: list[dict], alliances: list[dict],
     snapshot_at: int, fingerprint: str,
@@ -664,7 +721,7 @@ async def store_sweep(
     stored once in swept_alliances. Sweep players missing from this run are marked 'Historical'. The role is refreshed
     whenever the source gives one; the other /sync-only fields (Discord info) survive. `snapshot_at` and `fingerprint` are
     recorded in sweep_runs, and PVP points / resources never drop below a value saved by apply_stat_correction. Returns the
-    number of players stored.
+    number of players stored. Joins and leaves against the previous sweep are recorded in roster_changes (_roster_diff).
     """
     guild_id_str = str(guild_id)
     now = int(time.time())
@@ -681,6 +738,22 @@ async def store_sweep(
             for key, floor in zip(("pvp_points", "resources"), floors.get(p["player_id"], (None, None))):
                 if floor is not None and (p[key] is None or p[key] < floor):
                     p[key] = floor
+        # Who joined or left since the previous sweep (nothing on a guild's first sweep, which has no roster to compare).
+        async with db.execute(
+            "SELECT player_id, player_name, alliance FROM players "
+            "WHERE guild_id = ? AND source = 'sweep' AND active != 'Historical' AND COALESCE(alliance, '') != ''",
+            (guild_id_str,),
+        ) as cur:
+            previous = {r[0]: (r[1], r[2]) for r in await cur.fetchall()}
+        if previous:
+            await db.executemany(
+                "INSERT INTO roster_changes (guild_id, player_id, player_name, alliance, kind, other_alliance, detected_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [(guild_id_str, *row, now) for row in _roster_diff(previous, players, alliances)],
+            )
+        await db.execute(
+            "DELETE FROM roster_changes WHERE detected_at < ?", (now - ROSTER_KEEP_DAYS * 86400,)
+        )
         # Reuse the week row a /sync export may already have created for this ISO week.
         async with db.execute(
             "SELECT week_id FROM weeks WHERE guild_id = ? AND year = ? AND week_number = ?",
@@ -1268,6 +1341,59 @@ async def mark_observed_posted(guild_id: int, alliance: str, week: str) -> None:
             (week, str(guild_id), alliance),
         )
         await db.commit()
+
+
+async def get_pending_roster_changes(guild_id: int, alliance: str) -> list[dict]:
+    """The alliance's joins and leaves no report has listed yet, joins first, then by name."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT player_id, player_name, alliance, kind, other_alliance FROM roster_changes
+            WHERE guild_id = ? AND alliance = ? AND report_id IS NULL
+            ORDER BY kind = 'left', LOWER(player_name)
+            """,
+            (str(guild_id), alliance),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def claim_roster_changes(guild_id: int, alliance: str) -> int:
+    """Create a report for the alliance's pending changes and stamp them with its id (which the copy buttons carry)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "INSERT INTO roster_reports (guild_id, alliance, created_at) VALUES (?, ?, ?)",
+            (str(guild_id), alliance, int(time.time())),
+        )
+        report_id = cur.lastrowid
+        await db.execute(
+            "UPDATE roster_changes SET report_id = ? WHERE guild_id = ? AND alliance = ? AND report_id IS NULL",
+            (report_id, str(guild_id), alliance),
+        )
+        await db.commit()
+    return report_id
+
+
+async def release_roster_changes(report_id: int) -> None:
+    """Undo claim_roster_changes when the report couldn't be posted, so the changes go into the next one."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("UPDATE roster_changes SET report_id = NULL WHERE report_id = ?", (report_id,))
+        await db.execute("DELETE FROM roster_reports WHERE id = ?", (report_id,))
+        await db.commit()
+
+
+async def get_roster_report_changes(report_id: int) -> list[dict]:
+    """The joins and leaves a posted report listed, in the same order it showed them."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT player_id, player_name, alliance, kind, other_alliance FROM roster_changes
+            WHERE report_id = ? ORDER BY kind = 'left', LOWER(player_name)
+            """,
+            (report_id,),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
 
 
 async def get_own_alliance_name(guild_id: int) -> Optional[str]:

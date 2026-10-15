@@ -48,7 +48,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/setupsyncpanel [channel]` | Registers a channel as an automated sync listener with an embedded info panel. | **Administrator** |
 | `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |
-| `/inactivepanel` | Choose the channel for the weekly report of inactive and recovering players (once a week, only when someone is listed). | **Administrator** |
+| `/reportpanel` | Choose the channel for the weekly report of inactive and recovering players, plus joins and leaves with copy-name buttons on servers that track several alliances (once a week, only when there is something to list). | **Administrator** |
 | `/rolesettings` | Restrict `/stats` and `/playerstats` to one or more roles each (default: everyone; administrators always keep access) and change the role event reminders ping. | **Administrator** |
 
 ---

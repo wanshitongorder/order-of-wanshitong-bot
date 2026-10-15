@@ -10,7 +10,7 @@ web/
 ├── webapi.py       # aiohttp app, routes, static caching headers, /api/alliance (key-gated)
 ├── homepage.py     # /, /privacy, /terms; the shared page shell (_shell), nav, footer and ember background
 ├── guide.py        # /guide: Discord Bot / Desktop App tabs, Contents menu, command list
-├── mgm.py          # /mgm: markup for the MGM planner demo
+├── mgm.py          # /mgm: markup for the MGM planner
 └── static/         # served whole at /static/
     ├── style.css   # the single stylesheet for every page
     ├── home.js     # nav (scroll state, mobile menu), scroll reveals, hero parallax
@@ -30,7 +30,7 @@ Images the bot itself posts live in `assets/images/`, not here.
 | :--- | :--- | :--- |
 | `/` | `handle_home` | Homepage: hero, Features, Support call to action |
 | `/guide` | `handle_guide` | Setup guide and command list |
-| `/mgm` | `handle_mgm` | Interactive MGM planner demo |
+| `/mgm` | `handle_mgm` | Interactive MGM planner |
 | `/privacy`, `/terms` | `handle_privacy`, `handle_terms` | Legal pages |
 | `/api/alliance?alliance=<name-or-tag>` | `handle_alliance` | JSON: alliance overview plus players and Discord links. Needs `API_KEY` (sent as the `X-API-Key` header or `?key=`); 401 without it, 404 for an unknown alliance |
 | `/static/...` | `add_static` | Everything in `static/` |
@@ -110,7 +110,7 @@ Under 640 px the links collapse behind a hamburger button (`.nav-toggle`). It op
 4. *Need more help:* support card.
 
 **MGM planner `/mgm`**
-A client-only demo of the desktop app's war planner. Layout: a header with plan title and warzone picker, the map board with its toolbar (Add marker, Undo, Redo, zoom, Sample plan, Clear all, Full screen), a legend (Vault, Tower, Rally, Reinforce, Movement), and a side column (marker type, hovered territory, how to use). Markers can be dragged, and clicking one opens a dialog to rename, resize, duplicate or delete it. Shortcuts: Ctrl+Z / Ctrl+Y, Delete, Esc. The draft is kept only in the browser (`localStorage`, key `mgm-demo-draft-v1`); nothing is sent to the server.
+A client-only web version of the desktop app's war planner. Layout: a header with plan title and warzone picker, the map board with its toolbar (Add marker, Undo, Redo, zoom, Sample plan, Clear all, Full screen), a legend (Vault, Tower, Rally, Reinforce, Movement), and a side column (marker type, hovered territory, how to use). Markers can be dragged, and clicking one opens a dialog to rename, resize, duplicate or delete it. Shortcuts: Ctrl+Z / Ctrl+Y, Delete, Esc. The draft is kept only in the browser (`localStorage`, key `mgm-demo-draft-v1`); nothing is sent to the server.
 
 **Legal `/privacy`, `/terms`:** a narrow single column of text under a "LEGAL" eyebrow. `LAST_UPDATED` in `homepage.py` is the date shown.
 
