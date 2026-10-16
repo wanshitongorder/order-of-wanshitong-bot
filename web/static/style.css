@@ -781,6 +781,10 @@ section.mgm { max-width: 1240px; }
 .mgm-region { fill: transparent; transition: fill 0.15s; }
 .mgm-region-vault:hover, .mgm-region-post:hover, .mgm-region-tower:hover { fill: rgba(226, 192, 127, 0.22); cursor: pointer; } /* buildings open their team list */
 .mgm-region-start { fill: transparent; }
+.mgm-bname {
+  fill: #fff; font: 600 13px 'Inter', sans-serif; paint-order: stroke; stroke: rgba(0, 0, 0, 0.85); stroke-width: 3.5; stroke-linejoin: round;
+  pointer-events: none; user-select: none;
+}
 .mgm-start-fill { fill: rgba(226, 192, 127, 0.16); pointer-events: none; }
 .mgm-start-mine { fill: none; stroke: var(--gold-bright); stroke-width: 5; stroke-linecap: square; pointer-events: none; }
 .mgm-start-dim { fill: rgba(0, 0, 0, 0.38); pointer-events: none; }
@@ -849,7 +853,7 @@ section.mgm { max-width: 1240px; }
 /* full screen: the board and side panel fill the window, above the nav */
 .mgm-noscroll { overflow: hidden; }
 .mgm-layout.full { position: fixed; inset: 0; z-index: 1000; padding: 14px; overflow: auto; background: var(--bg); align-content: start; }
-.mgm-layout.full .mgm-stage { width: min(100%, max(340px, calc(100vh - 118px))); margin: 0 auto; }
+.mgm-layout.full .mgm-stage { width: min(97%, max(330px, calc((100vh - 118px) * 0.97))); margin: 0 auto; }
 .mgm-layout.full .mgm-hint { display: none; }
 .mgm-layout.full .mgm-board { padding-bottom: 10px; }
 .mgm-layout.full .mgm-side { max-height: calc(100vh - 28px); overflow: auto; }
@@ -928,6 +932,17 @@ section.mgm { max-width: 1240px; }
 .mgm-btn[hidden] { display: none; }
 .mgm-share { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mgm-share-note { margin-top: 10px; font-size: 12px; }
+.mgm-img-size { margin-bottom: 10px; }
+.mgm-list-card summary { cursor: pointer; margin-bottom: 0; }
+.mgm-list-card[open] summary { margin-bottom: 10px; }
+.mgm-list { list-style: decimal; margin: 10px 0 0; padding-left: 22px; font-size: 13px; color: var(--text); }
+.mgm-list li { margin: 2px 0; }
+.mgm-list-btn {
+  display: inline; padding: 4px 2px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--panel-border); text-underline-offset: 3px;
+}
+.mgm-list-btn:hover { color: var(--gold-bright); }
+.mgm-list-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-radius: 4px; }
 .mgm-toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 1100; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
   padding: 11px 16px; font-size: 14px; line-height: 1.5; color: var(--text); background: var(--panel); border: 1px solid var(--gold); border-radius: 10px;

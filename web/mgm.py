@@ -54,6 +54,7 @@ _MGM_BODY = """  <section class="mgm">
             <button class="mgm-btn mgm-btn-icon" id="mgm-snap" type="button" aria-pressed="true" aria-label="Snap to buildings" title="Snap to buildings: on (hold Alt to place freely)">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 11v3a9 9 0 0 0 18 0v-3h-5v3a4 4 0 0 1-8 0v-3zM3 4h5v5H3zm13 0h5v5h-5z" fill="currentColor"/></svg>
             </button>
+            <button class="mgm-btn" id="mgm-names" type="button" aria-pressed="false" title="Show the names of the Vault, Posts and Towers (on screen only)">Names</button>
             <button class="mgm-btn mgm-btn-icon" id="mgm-full" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen">
               <svg class="ic-expand" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" fill="currentColor"/></svg>
               <svg class="ic-compress" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" fill="currentColor"/></svg>
@@ -85,14 +86,6 @@ _MGM_BODY = """  <section class="mgm">
 
       <aside class="mgm-side" id="mgm-side">
         <div class="mgm-card">
-          <div class="mgm-eyebrow">PLAN NOTE</div>
-          <label class="mgm-field mgm-note-field">
-            <textarea id="mgm-note" rows="4" maxlength="500" placeholder="Timings, call signs, who opens and who holds..." spellcheck="false"></textarea>
-            <span class="mgm-note-count" id="mgm-note-count">0 / 500</span>
-          </label>
-          <p class="mgm-muted mgm-share-note">Shown beside the map in the exported image and in the Discord text.</p>
-        </div>
-        <div class="mgm-card">
           <div class="mgm-eyebrow">TEAMS</div>
           <div id="mgm-teams"></div>
           <div class="mgm-actions mgm-team-actions">
@@ -102,7 +95,21 @@ _MGM_BODY = """  <section class="mgm">
           </div>
         </div>
         <div class="mgm-card">
+          <div class="mgm-eyebrow">PLAN NOTE</div>
+          <label class="mgm-field mgm-note-field">
+            <textarea id="mgm-note" rows="4" maxlength="500" placeholder="Timings, call signs, who opens and who holds..." spellcheck="false"></textarea>
+            <span class="mgm-note-count" id="mgm-note-count">0 / 500</span>
+          </label>
+          <p class="mgm-muted mgm-share-note">Shown beside the map in the exported image and in the Discord text.</p>
+        </div>
+        <div class="mgm-card">
           <div class="mgm-eyebrow">SHARE &amp; EXPORT</div>
+          <label class="mgm-field mgm-img-size">IMAGE SIZE
+            <select id="mgm-img-scale">
+              <option value="2">2x (sharper, larger file)</option>
+              <option value="1">1x (smaller file)</option>
+            </select>
+          </label>
           <div class="mgm-share">
             <button class="mgm-btn" id="mgm-img-copy" type="button">Copy image</button>
             <button class="mgm-btn" id="mgm-img-save" type="button">Download PNG</button>
@@ -116,6 +123,11 @@ _MGM_BODY = """  <section class="mgm">
           <input id="mgm-file" type="file" accept=".json,application/json" hidden>
           <p class="mgm-muted mgm-share-note">The image, link and files hold your plan and names; nothing goes through our server.</p>
         </div>
+        <details class="mgm-card mgm-list-card" id="mgm-list-wrap">
+          <summary class="mgm-eyebrow">MARKER LIST (TEXT)</summary>
+          <p class="mgm-muted mgm-share-note" id="mgm-list-status" role="status" aria-live="polite"></p>
+          <ol class="mgm-list" id="mgm-list"></ol>
+        </details>
       </aside>
 
       <dialog class="mgm-dialog" id="mgm-editor" aria-labelledby="mgm-editor-title">
@@ -184,6 +196,7 @@ _MGM_BODY = """  <section class="mgm">
           <li><b>Drag</b> a marker to move it, or the empty map to pan. <b>Click</b> a marker to rename, resize, duplicate or delete it.</li>
           <li><b>Ctrl + wheel</b> or a pinch zooms around the cursor; double-click zooms in.</li>
           <li>The <b>magnet</b> button snaps markers and the ends of arrows to a nearby Vault, Tower or Post (hold <b>Alt</b> to place freely). <b>Arrow keys</b> nudge the selected marker, <b>Shift</b> for bigger steps.</li>
+          <li><b>Names</b> labels the Vault, Posts and Towers on screen (not in the exported image). The <b>Marker list</b> in the side panel is a text version of the map: pick an entry to edit it.</li>
           <li>Make <b>teams</b> (Alpha, Beta, Omega, Anklebiters...) with a purpose, a leader and members, then click a marker or a <b>Vault, Tower or Post</b> to assign them.</li>
           <li><b>Ctrl+Z</b> / <b>Ctrl+Y</b> undo and redo, <b>Delete</b> removes the selected marker, <b>Esc</b> cancels, <b>?</b> opens this help.</li>
         </ul>

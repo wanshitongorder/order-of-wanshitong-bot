@@ -4,7 +4,8 @@
 
   var FILE_MAX = 64 * 1024;        // largest plan or teams file / decoded share link we accept
   var HASH_MAX = 60000;            // longest share link payload we try to decode
-  var SCALE = 2;                   // the exported PNG is drawn at 2x so it stays sharp when pasted into Discord
+  var SCALE = 2;                   // the exported PNG is drawn at 2x by default so it stays sharp when pasted into Discord; the picker can drop it to 1x
+  var SCALE_KEY = 'mgm-img-scale';
   var HEAD = 84, LEGEND = 56, PAD = 28;
   var MOVE_COLOR = '#7cc4e8';
 
@@ -14,12 +15,19 @@
 
   var el = function (id) { return document.getElementById(id); };
   var ui = {
-    imgCopy: el('mgm-img-copy'), imgSave: el('mgm-img-save'), link: el('mgm-link'), text: el('mgm-text'),
+    imgScale: el('mgm-img-scale'), imgCopy: el('mgm-img-copy'), imgSave: el('mgm-img-save'), link: el('mgm-link'), text: el('mgm-text'),
     planSave: el('mgm-plan-save'), planOpen: el('mgm-plan-open'), teamsSave: el('mgm-teams-save'), teamsOpen: el('mgm-teams-open'),
     file: el('mgm-file'), toast: el('mgm-toast'),
     dlg: el('mgm-import'), dlgKind: el('mgm-import-kind'), dlgTitle: el('mgm-import-title'), dlgText: el('mgm-import-text'),
     dlgMerge: el('mgm-import-merge'), dlgReplace: el('mgm-import-replace'), dlgCancel: el('mgm-import-cancel')
   };
+
+  try { if (localStorage.getItem(SCALE_KEY) === '1') SCALE = 1; } catch (e) {}
+  ui.imgScale.value = String(SCALE);
+  ui.imgScale.addEventListener('change', function () {
+    SCALE = ui.imgScale.value === '1' ? 1 : 2;
+    try { localStorage.setItem(SCALE_KEY, String(SCALE)); } catch (e) {}
+  });
 
   /* ---------- small helpers ---------- */
   var toastTimer = 0;
@@ -588,15 +596,22 @@
     if (st.note) lines.push('', '**Notes**', st.note);
     if (st.markers.length) {
       lines.push('', '**Plan**');
-      st.markers.forEach(function (m, i) {
+      var tagOf = function (m) {
         var t = st.types[m.type], named = m.label && m.label !== t.label && !new RegExp('^' + t.label + ' \\d+$').test(m.label);
-        var tag = named ? ' "' + m.label + '"' : '';
-        if (m.type === 'move') {
-          var a = where(m.x, m.y), b = where(m.x2, m.y2);
-          lines.push((i + 1) + '. Move' + tag + (a || b ? ': ' + (a || 'open ground') + ' \u2192 ' + (b || 'open ground') : ''));
+        return named ? ' "' + m.label + '"' : '';
+      };
+      var spot = function (x, y) { return where(x, y) || 'open ground'; };
+      M.planSteps(st.markers, where).forEach(function (s, i) {
+        var n = (i + 1) + '. ', mv = s.move, ra = s.rally, who = ra ? names(ra.teams) : [];
+        var teamText = who.length ? ' [' + who.join(', ') + ']' : '';
+        if (mv && ra) { // a Movement that ends on a Rally reads as one line
+          lines.push(n + 'Move' + tagOf(mv) + ' and Rally from ' + spot(mv.x, mv.y) + ' to ' + spot(mv.x2, mv.y2) + teamText);
+        } else if (mv) {
+          var a = where(mv.x, mv.y), b = where(mv.x2, mv.y2);
+          lines.push(n + 'Move' + tagOf(mv) + (a || b ? ': ' + spot(mv.x, mv.y) + ' → ' + spot(mv.x2, mv.y2) : ''));
         } else {
-          var at = where(m.x, m.y), who = names(m.teams);
-          lines.push((i + 1) + '. ' + t.label + tag + (at ? ' at ' + at : '') + (who.length ? ' [' + who.join(', ') + ']' : ''));
+          var at = where(ra.x, ra.y);
+          lines.push(n + st.types[ra.type].label + tagOf(ra) + (at ? ' at ' + at : '') + teamText);
         }
       });
     }

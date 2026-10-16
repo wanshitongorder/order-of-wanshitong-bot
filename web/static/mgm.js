@@ -49,7 +49,7 @@
   var el = function (id) { return document.getElementById(id); };
   var ui = {
     title: el('mgm-title'), note: el('mgm-note'), noteCount: el('mgm-note-count'), zone: el('mgm-zone'), add: el('mgm-add'), undo: el('mgm-undo'), redo: el('mgm-redo'),
-    zoomIn: el('mgm-zoom-in'), zoomOut: el('mgm-zoom-out'), reset: el('mgm-reset'), snap: el('mgm-snap'), sample: el('mgm-sample'), clear: el('mgm-clear'), full: el('mgm-full'), layout: el('mgm-layout'), legend: el('mgm-legend'), side: el('mgm-side'),
+    zoomIn: el('mgm-zoom-in'), zoomOut: el('mgm-zoom-out'), reset: el('mgm-reset'), snap: el('mgm-snap'), names: el('mgm-names'), list: el('mgm-list'), listStatus: el('mgm-list-status'), sample: el('mgm-sample'), clear: el('mgm-clear'), full: el('mgm-full'), layout: el('mgm-layout'), legend: el('mgm-legend'), side: el('mgm-side'),
     hint: el('mgm-hint'), types: el('mgm-add-types'), addDlg: el('mgm-add-dlg'), addX: el('mgm-add-x'),
     dlg: el('mgm-editor'), form: el('mgm-editor-form'), edLabel: el('mgm-ed-label'), edSize: el('mgm-ed-size'), edSizeVal: el('mgm-ed-size-val'),
     edTypes: el('mgm-ed-types'), edDel: el('mgm-ed-del'), edDup: el('mgm-ed-dup'), edCancel: el('mgm-ed-cancel'), edX: el('mgm-editor-x'),
@@ -64,7 +64,8 @@
 
   var size = 1000;
   var regions = [], regionById = {};
-  var svg, gRegions, gStart, gBuildings, gMarkers, gDraft, gSnap;
+  var svg, gNames, gRegions, gStart, gBuildings, gMarkers, gDraft, gSnap;
+  var namesOn = false; // on-screen aid only: not part of the plan, the undo history or the exported image
   var snapOn = true, nudgeState = null, nudgeTimer = 0;
   var markers = [];
   var teams = [];          // { id, name, purpose, custom, color, members, note }
@@ -234,6 +235,7 @@
   function redo() { flushNudge(); if (!redoStack.length) return; undoStack.push(snap()); restore(redoStack.pop()); }
   function changed() {
     renderMarkers();
+    renderList();
     renderTeams();
     syncButtons();
     saveDraft();
@@ -253,11 +255,12 @@
     img.draggable = false;
     view.appendChild(img);
 
-    svg = svgEl('svg', { viewBox: '0 0 ' + size + ' ' + size, class: 'mgm-svg' }, view);
+    svg = svgEl('svg', { viewBox: '0 0 ' + size + ' ' + size, class: 'mgm-svg', role: 'img' }, view);
     var defs = svgEl('defs', {}, svg);
     var head = svgEl('marker', { id: 'mgm-arrow', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' }, defs);
     svgEl('path', { d: 'M0 0L10 5L0 10z', fill: TYPES.move.color }, head);
 
+    gNames = svgEl('g', { 'pointer-events': 'none' }, svg); // under the transparent hit areas, so clicking a building still works
     gRegions = svgEl('g', {}, svg);
     gStart = svgEl('g', { 'pointer-events': 'none' }, svg);
     gBuildings = svgEl('g', { 'pointer-events': 'none' }, svg);
@@ -283,7 +286,114 @@
     svg.addEventListener('pointermove', onSnapHover);
     svg.addEventListener('pointerleave', function () { drawSnap(null); });
     renderStart();
+    renderNames();
     renderMarkers();
+    renderList();
+  }
+
+  function renderNames() {
+    if (!gNames) return;
+    gNames.textContent = '';
+    if (!namesOn) return;
+    regions.forEach(function (g) {
+      if (!BUILDING_TYPES[g.type]) return;
+      var t = svgEl('text', { x: g.anchor[0], y: g.anchor[1] + ICON[g.type] * 0.5 + 12, 'text-anchor': 'middle', class: 'mgm-bname' }, gNames);
+      t.textContent = g.type === 'vault' ? 'Vault' : g.name;
+    });
+  }
+  function setNames(on) {
+    namesOn = on;
+    ui.names.setAttribute('aria-pressed', on ? 'true' : 'false');
+    try { localStorage.setItem('mgm-names', on ? '1' : '0'); } catch (err) { /* the toggle still works */ }
+    renderNames();
+  }
+
+  /* ---------- text version of the map (for screen readers and anyone who prefers a list) ---------- */
+  function compass(x, y) { // the map in thirds: "upper left", "centre", "lower right"...
+    var row = y < size / 3 ? 'upper' : y > size * 2 / 3 ? 'lower' : 'middle', col = x < size / 3 ? 'left' : x > size * 2 / 3 ? 'right' : 'centre';
+    return row === 'middle' && col === 'centre' ? 'centre' : row === 'middle' ? 'middle ' + col : col === 'centre' ? row + ' centre' : row + ' ' + col;
+  }
+  function buildingAt(x, y) { // the Vault, Tower or Post a marker sits on or near
+    var best = null, bestD = 40;
+    regions.forEach(function (g) {
+      if (!BUILDING_TYPES[g.type]) return;
+      var d = dist([x, y], g.anchor);
+      if (d <= bestD) { best = g; bestD = d; }
+    });
+    return best;
+  }
+  function placeOf(x, y) { // that building's name, else the part of the map
+    var g = buildingAt(x, y);
+    return g ? g.name : 'the ' + compass(x, y);
+  }
+  /* The plan as steps: a Movement that ends where a Rally sits is one step ("Move and Rally from A to B"), shown where the first
+     of the two comes in the plan. Any other marker is a step of its own, in the `rally` slot. Each Rally joins at most one Movement. placeAt(x, y) names the spot ('' when nowhere in
+     particular); the list and the Discord briefing each pass their own. Returns [{ move, rally }] with either one possibly null. */
+  function planSteps(list, placeAt) {
+    var rallyOf = {}, moveOf = {}, done = {}, steps = [];
+    list.forEach(function (m) {
+      if (m.type !== 'move') return;
+      var to = placeAt(m.x2, m.y2);
+      if (!to) return;
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        if (r.type === 'rally' && !moveOf[r.id] && placeAt(r.x, r.y) === to) { rallyOf[m.id] = r; moveOf[r.id] = m; break; }
+      }
+    });
+    list.forEach(function (m) {
+      if (done[m.id]) return;
+      var move = m.type === 'move' ? m : moveOf[m.id], rally = m.type === 'rally' ? m : rallyOf[m.id];
+      if (move && rally) { done[move.id] = done[rally.id] = true; steps.push({ move: move, rally: rally }); return; }
+      done[m.id] = true;
+      steps.push(m.type === 'move' ? { move: m, rally: null } : { move: null, rally: m });
+    });
+    return steps;
+  }
+  function markerName(m) { return TYPES[m.type].label + (m.label && m.label !== TYPES[m.type].label ? ' "' + m.label + '"' : ''); }
+  function teamNames(ids) { return teamsOf(ids).map(function (t) { return t.name; }).join(', '); }
+  function listButton(li, text, onOpen) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mgm-list-btn';
+    b.textContent = text;
+    b.addEventListener('click', onOpen);
+    li.appendChild(b);
+  }
+  function listItem(text, onOpen, extraText, onExtra) { // extra: a second button on the same line (the Movement of a combined step)
+    var li = document.createElement('li');
+    listButton(li, text, onOpen);
+    if (extraText) { li.appendChild(document.createTextNode(' ')); listButton(li, extraText, onExtra); }
+    ui.list.appendChild(li);
+  }
+  function renderList() {
+    if (!ui.list) return;
+    ui.list.textContent = '';
+    var at = function (x, y) { var g = buildingAt(x, y); return g ? g.name : ''; };
+    var teamText = function (m) { return m.teams && m.teams.length ? ', teams: ' + teamNames(m.teams) : ''; };
+    planSteps(markers, at).forEach(function (s) {
+      var mv = s.move, ra = s.rally;
+      if (mv && ra) { // the main button opens the Rally (it holds the teams); the small one opens the Movement
+        var tag = function (m) { return m.label && m.label !== TYPES[m.type].label ? ' "' + m.label + '"' : ''; };
+        listItem('Move' + tag(mv) + ' and Rally from ' + placeOf(mv.x, mv.y) + ' to ' + placeOf(mv.x2, mv.y2) + teamText(ra),
+          function () { openEditor(ra.id); }, '(edit movement)', function () { openEditor(mv.id); });
+      } else if (mv) {
+        listItem(markerName(mv) + ' from ' + placeOf(mv.x, mv.y) + ' to ' + placeOf(mv.x2, mv.y2), function () { openEditor(mv.id); });
+      } else {
+        listItem(markerName(ra) + ' at ' + placeOf(ra.x, ra.y) + teamText(ra), function () { openEditor(ra.id); });
+      }
+    });
+    var held = 0;
+    regions.forEach(function (g) {
+      var names = BUILDING_TYPES[g.type] && teamNames(buildingTeams[g.id]);
+      if (!names) return;
+      held++;
+      listItem(g.name + ', teams: ' + names, function () { openRegionEditor(g.id); });
+    });
+    var total = markers.length + held;
+    ui.listStatus.textContent = total
+      ? markers.length + (markers.length === 1 ? ' marker' : ' markers') + ' and ' + held + (held === 1 ? ' building' : ' buildings') + ' with teams.'
+      : 'No markers yet.';
+    if (svg) svg.setAttribute('aria-label', 'Battlefield map with ' + markers.length + (markers.length === 1 ? ' marker' : ' markers') + '. The marker list in the side panel has the same information as text.');
   }
 
   function renderStart() {
@@ -1096,7 +1206,8 @@
     ui.reset.addEventListener('click', resetView);
     try { setSnap(localStorage.getItem('mgm-snap') !== '0'); } catch (err) { setSnap(true); }
     ui.snap.addEventListener('click', function () { setSnap(!snapOn); });
-    stage.addEventListener('scroll', syncButtons);
+    try { setNames(localStorage.getItem('mgm-names') === '1'); } catch (err) { setNames(false); }
+    ui.names.addEventListener('click', function () { setNames(!namesOn); });    stage.addEventListener('scroll', syncButtons);
     stage.addEventListener('wheel', function (e) { // Ctrl/Cmd + wheel (or a trackpad pinch) zooms around the cursor
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
@@ -1291,6 +1402,7 @@
     sanitizeTeams: sanitizeTeams,
     applyTeams: applyTeams,
     summary: teamData,
+    planSteps: planSteps,
     state: function () {
       return {
         size: size, regions: regions, zone: zone, zoneName: ZONES[zone], note: ui.note.value.trim(), markers: markers, teams: teams, buildingTeams: buildingTeams,
