@@ -26,6 +26,12 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
         ],
     ),
     (
+        "mgm", "MGM Teams",
+        [
+            ("/mgmteams <alliance>", "Build an alliance's MGM teams (Alpha, Beta, Omega, Anklebiters...) with a purpose, colour, leader and members picked from its roster, then export them as a JSON file that the MGM planner on the website opens (Share & Export, Open teams file), or import a teams or plan file saved by the planner. For administrators, or the roles chosen in /rolesettings.", True),
+        ],
+    ),
+    (
         "events", "Events",
         [
             ("/events", "What's running now and what starts in the next 7 days on your alliance's server. Needs /setserver first.", False),
@@ -60,8 +66,8 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
             ("/sync [file]", "Upload a .owstcanonical export manually to store a new snapshot.", True),
             ("/setupeventpanel <role> [channel]", "Choose the channel and role for automatic event reminders.", True),
             ("/eventreminders", "Choose which events are included in start reminders.", True),
-            ("/rolesettings", "Restrict /stats and /playerstats to chosen roles, and change the role reminders ping.", True),
-            ("/inactivepanel", "Choose the channel for the weekly report of inactive and recovering players. Reports are posted once a week, and only when someone is on the list.", True),
+            ("/rolesettings", "Restrict /stats and /playerstats to chosen roles, choose who may use /mgmteams, and change the role reminders ping.", True),
+            ("/reportpanel", "Choose the channel for the weekly report of inactive and recovering players, which on servers that track several alliances also lists who joined or left, with buttons to copy the names. Reports are posted once a week, and only when there is something to list.", True),
         ],
     ),
     (

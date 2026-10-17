@@ -1,5 +1,5 @@
 """
-/inactivepanel: lets an admin choose the channel for the weekly report of recovering and inactive players: one per alliance in
+/reportpanel: lets an admin choose the channel for the weekly report of recovering and inactive players: one per alliance in
 the special guilds, a single one for the whole guild elsewhere.
 """
 from __future__ import annotations
@@ -31,8 +31,8 @@ class ObservedSettingsView(discord.ui.View):
     async def build_embed(self) -> discord.Embed:
         embed = discord.Embed(
             title="👁️ Observed players — report channels",
-            description="Once a week, each alliance's recovering and inactive players are posted to the channel chosen "
-                        "here. Nothing is posted for an alliance without a channel or without anyone flagged.",
+            description="Once a week, each alliance's recovering and inactive players, and who joined or left it, are posted to the "
+                        "channel chosen here. Nothing is posted for an alliance without a channel or with nothing to list.",
             color=discord.Color.orange(),
         )
         if self.single:

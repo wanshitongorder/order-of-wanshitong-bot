@@ -3578,6 +3578,102 @@ def _darkness_ranking_line(rank: str, anima: int, speedups: int, resources: int)
     )
 
 
+# Bender Call to Arms: runs on days 3 and 4 of the Land of the Abyss, same shape as
+# Darkness to Light but counting Tier 4 or higher benders recruited. Task tiers: (benders recruited, Darkstone reward,
+# AP Potion 200s, special item label, its emoji (None for a plain label), 5m Healing Speedups, Lv.5 resource chests).
+BENDER_CALL_DAYS = 2
+BENDER_CALL_OFFSET_DAYS = 2  # days after the Land of the Abyss opens
+BENDER_CALL_MIN_POINTS = 500_000
+BENDER_CALL_TASKS = [
+    (2_000, 500, 1, 'Golden Scroll', 'GoldenParchment:1552241998931427349', 5, 1),
+    (5_000, 1_000, 1, 'Mystic Ore', 'mysticalore:1552242019248640043', 10, 1),
+    (10_000, 1_500, 1, 'Random City Relocation', 'RandomTeleportation:1552957727125405766', 20, 1),
+    (15_000, 2_000, 1, 'Golden Scroll', 'GoldenParchment:1552241998931427349', 30, 2),
+    (20_000, 2_500, 2, 'Mystic Ore', 'mysticalore:1552242019248640043', 40, 3),
+    (30_000, 3_000, 3, 'Random City Relocation', 'RandomTeleportation:1552957727125405766', 50, 4),
+    (40_000, 3_500, 4, 'Territorial City Relocation', 'TerritorialTeleportation:1552248325250613292', 60, 6),
+    (50_000, 4_000, 5, 'City Relocation', 'TerritorialTeleportation:1552248325250613292', 70, 10),
+]
+
+# Ranking: (rank, Gear Material Custom Chests, 60m Speedups, count of each of 500K Food, Wood, Stone and 250K Gold).
+BENDER_CALL_RANKING = [
+    ('1', 100, 50, 50),
+    ('2', 80, 40, 40),
+    ('3', 60, 30, 30),
+    ('4-5', 50, 25, 25),
+    ('6-10', 40, 20, 20),
+    ('11-15', 30, 15, 15),
+    ('16-20', 20, 10, 10),
+    ('21-25', 10, 5, 8),
+    ('26-50', 5, 3, 6),
+    ('51-100', 3, 2, 4),
+    ('101-200', 2, 1, 2),
+]
+
+
+# Throne of the G.O.A.T.: damage dealt to the Giant Goat Gorilla in the Land of the Abyss' invasions. It runs alongside
+# Bender Call to Arms (same end time in the screenshots). Task tiers: (damage, Darkstone reward, AP Potion 200s, 5m
+# Healing Speedups, Lv.5 resource chests); only these four are visible, more may follow below them.
+GOAT_MIN_POINTS = 5_000_000
+GOAT_TASKS = [
+    (1_000_000, 500, 1, 10, 1),
+    (5_000_000, 1_000, 1, 20, 2),
+    (20_000_000, 1_500, 2, 30, 3),
+    (50_000_000, 2_000, 3, 50, 5),
+]
+
+# Ranking: (rank, Gems, 60m Speedups, count of each of 500K Food, Wood, Stone and 250K Gold).
+GOAT_RANKING = [
+    ('1', 2_000, 50, 50),
+    ('2', 1_500, 40, 40),
+    ('3', 1_000, 30, 30),
+    ('4-5', 800, 25, 25),
+    ('6-10', 600, 20, 20),
+    ('11-15', 500, 15, 15),
+    ('16-20', 400, 10, 10),
+    ('21-25', 300, 5, 8),
+    ('26-50', 200, 3, 6),
+    ('51-100', 100, 2, 4),
+    ('101-200', 50, 1, 2),
+]
+
+
+def _goat_task_line(damage: int, darkstone: int, potions: int, healing: int, chests: int) -> str:
+    return (
+        f"• **Deal {damage:,} damage in the Land of the Abyss' invasions**\n└ **{darkstone:,}x** "
+        f"{_prelude_emoji('darkstone')}Darkstone, **{potions}x** <:potion:1552249662960836678> AP Potion 200, "
+        f"**{healing}x** {_prelude_emoji('healing')}Healing Speedup 5m, "
+        f"**{chests}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
+def _goat_ranking_line(rank: str, gems: int, speedups: int, resources: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{gems:,}x** {_prelude_emoji('gem')}Gem, **{speedups}x** {_prelude_emoji('healing')}Speedup 60m, "
+        f"**{resources}x** each of {_prelude_emoji('food')}500K Food, {_prelude_emoji('wood')}500K Wood, "
+        f"{_prelude_emoji('stone')}500K Stone and {_prelude_emoji('gold')}250K Gold"
+    )
+
+
+def _bender_call_task_line(target: int, darkstone: int, potions: int, special: str, emoji: str | None,
+                           healing: int, chests: int) -> str:
+    icon = f'<:{emoji}> ' if emoji else ''
+    return (
+        f"• **Recruit {target:,} Tier 4 or higher Benders**\n└ **{darkstone:,}x** <:darkstone:1559841684932788355> "
+        f"Darkstone, **{potions}x** <:potion:1552249662960836678> AP Potion 200, **1x** {icon}{special}, "
+        f"**{healing}x** {_prelude_emoji('healing')}Healing Speedup 5m, "
+        f"**{chests}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
+def _bender_call_ranking_line(rank: str, chests: int, speedups: int, resources: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{chests}x** {_prelude_emoji('gear_chest')}Gear Material Custom Chest, **{speedups}x** {_prelude_emoji('healing')}Speedup 60m, "
+        f"**{resources}x** each of {_prelude_emoji('food')}500K Food, {_prelude_emoji('wood')}500K Wood, "
+        f"{_prelude_emoji('stone')}500K Stone and {_prelude_emoji('gold')}250K Gold"
+    )
+
+
 # Daily Goals of the Land of the Abyss: (goal, target). Every goal gives the same reward: 10 SvS Daily Points,
 # 200 Darkstone, 2 Healing Speedups 5m and 1 Lv.5 Custom Resource Chest. Chests at 30, 60 and 90 points (contents unknown).
 DAILY_GOALS = [
@@ -3601,8 +3697,7 @@ SVS_PAGES[1:1] = [
         'label': '🌑 Darkness to Light',
         'title': 'Darkness to Light',
         'lines': [
-            "A 2-day event in the Glowworm's Ruse menu that always runs on the first 2 days of the Land of the Abyss "
-            '(10/14 and 10/15 in the first round).',
+            "A 2-day event in the Glowworm's Ruse menu that always runs on the first 2 days of the Land of the Abyss.",
             '',
             '1. Claim rewards based on the number of Darkstones refined.',
             '2. Refine Darkstones during the event to earn Ranking Points.',
@@ -3622,6 +3717,62 @@ SVS_PAGES[1:1] = [
             'Requires at least 5,000 points.',
             '',
             *[_darkness_ranking_line(*row) for row in DARKNESS_RANKING],
+        ],
+    },
+    {
+        'key': 'bender_call',
+        'label': '🧑‍🤝‍🧑 Bender Call to Arms',
+        'title': 'Bender Call to Arms',
+        'lines': [
+            'A 2-day event that runs on days 3 and 4 of the Land of the Abyss. '
+            'Recruit powerful Benders to defend your City and prepare for battles!',
+            '',
+            '1. Claim rewards based on the number of Tier 4 or higher Benders recruited during the event.',
+            '2. Earn Ranking Points by recruiting Tier 4 or higher Benders.',
+            '3. Rankings are determined by the Ranking Points accumulated during the event, and individual rewards can '
+            'be claimed according to your rank.',
+            f'4. You must earn at least {BENDER_CALL_MIN_POINTS:,} points to receive ranking rewards!',
+            '',
+            '**Recruit Benders** (cumulative tiers, each claimed once you have recruited that many)',
+            *[_bender_call_task_line(*row) for row in BENDER_CALL_TASKS],
+        ],
+    },
+    {
+        'key': 'bender_call_ranking',
+        'label': '🧑‍🤝‍🧑 Bender Call Ranking',
+        'title': 'Bender Call to Arms Ranking',
+        'lines': [
+            f'Requires at least {BENDER_CALL_MIN_POINTS:,} points.',
+            '',
+            *[_bender_call_ranking_line(*row) for row in BENDER_CALL_RANKING],
+        ],
+    },
+    {
+        'key': 'goat',
+        'label': '🐐 Throne of the G.O.A.T.',
+        'title': 'Throne of the G.O.A.T.',
+        'lines': [
+            'Challenge a powerful enemy and prove your firepower! Deal devastating damage to the Giant Goat Gorilla '
+            'with your Alliance members and claim top ranking honors. Runs alongside Bender Call to Arms.',
+            '',
+            '1. Claim rewards based on the accumulated damage dealt to the Giant Goat Gorilla during the event.',
+            '2. Earn Ranking Points by dealing damage to the Giant Goat Gorilla.',
+            '3. Rankings are determined by the Ranking Points achieved during the event, and individual rewards can be '
+            'earned according to your rank.',
+            f'4. You must earn at least {GOAT_MIN_POINTS:,} points to receive ranking rewards!',
+            '',
+            '**Damage Dealt** (cumulative tiers, each claimed once you have dealt that much)',
+            *[_goat_task_line(*row) for row in GOAT_TASKS],
+        ],
+    },
+    {
+        'key': 'goat_ranking',
+        'label': '🐐 G.O.A.T. Ranking',
+        'title': 'Throne of the G.O.A.T. Ranking',
+        'lines': [
+            f'Requires at least {GOAT_MIN_POINTS:,} points.',
+            '',
+            *[_goat_ranking_line(*row) for row in GOAT_RANKING],
         ],
     },
     {

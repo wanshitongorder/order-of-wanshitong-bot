@@ -17,12 +17,13 @@ PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("📊", "Stats", ("stats", "alliancestats", "invasions", "invasionattendance", "inactives", "playerstats")),
     ("📅", "Events", ("events", "eventinfo")),
     ("⏱️", "Timers", ("gathertimer",)),
+    ("⚔️", "MGM", ("mgmteams",)),
     ("🎉", "Fun", ("iroh", "benderquiz")),
     ("📥", "Data uploads", ("uploadinvasion", "uploadplayerstats")),
     ("🛠️", "General", ("ping", "help")),
 ]
 ADMIN_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
-    ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings", "inactivepanel")),
+    ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings", "reportpanel")),
     ("👥", "Player links", ("linkplayer", "unlinkplayer", "playerlinks")),
     ("🛡️", "Server admin", ("addserver", "customservers", "matchavatar", "rematch", "avatarskins")),
 ]
@@ -135,8 +136,9 @@ def welcome_channel(guild: discord.Guild) -> discord.abc.Messageable | None:
 DETAILS: dict[str, str] = {
     "stats": "Opens interactive leaderboards. Use the menu and buttons to switch between overview, power, resources, growth and invasion damage, and to pick a week or date.",
     "invasionattendance": "Shows who joined each of the last invasions (up to 10; pick an alliance on servers that track several, otherwise it covers your own members) and who missed them: the invasions with how many members joined, then the players who missed at least one, most misses first. Only damage above zero counts as joining; members who arrived after an invasion are not counted as missing it.",
-    "inactivepanel": "Opens a panel to choose the channel for the weekly report of recovering and inactive players (power dropped, or no movement for 2+ weeks). One channel for the server, or one per alliance on servers that track several. Administrators only.",
-    "inactives": "Lists the players flagged (an alliance's on servers that track several, otherwise your own members): Recovering (their power dropped; cleared once it is back above the old peak) and Inactive (power, resources and PVP points unchanged for 2+ weeks). Each alliance can also get a weekly report in its own channel, set by an admin with /inactivepanel.",
+    "reportpanel": "Opens a panel to choose the channel for the weekly report of recovering and inactive players (power dropped, or no movement for 2+ weeks), which on servers that track several alliances also lists who joined or left each alliance, with buttons to copy the names. One channel for the server, or one per alliance on servers that track several. Administrators only.",
+    "mgmteams": "Builds an alliance's MGM teams (Alpha, Beta, Omega, Anklebiters...); on servers that track several alliances you name the alliance in the command. Each team has a name, a purpose (Rally, Defend, Reinforce, Attack, Disrupt or your own), a colour (any hex code, or a palette name), a leader and members picked from your current roster (the alliance's players are suggested in a list, with an optional name filter), so the names are exact. Open a team to edit it; **Export JSON** attaches a teams file that you open in the MGM planner on the website (Share & Export → Open teams file), and **Import JSON** reads a teams file or plan file saved by the planner back in (merge into the teams you have, or replace them). For administrators, or the roles chosen in `/rolesettings`.",
+    "inactives": "Lists the players flagged (an alliance's on servers that track several, otherwise your own members): Recovering (their power dropped; cleared once it is back above the old peak) and Inactive (power, resources and PVP points unchanged for 2+ weeks). Each alliance can also get a weekly report in its own channel, set by an admin with /reportpanel.",
     "invasions": "Lists the stored invasions of the server's alliances, newest first, with the boss, difficulty, time (UTC) and total damage. Pick an alliance to narrow the list, or an invasion to see its damage ranking.",
     "playerstats": "Shows one player's profile and a week-by-week history. Leave `player` empty to use the player an admin linked to your Discord account. If you have several linked players, pick one from the list.",
     "events": "Shows what's running now and what starts in the next 7 days for your alliance's server, plus the Cross-World Pool. During a server's first 67 days it also shows Chronicle of Harmony progress. Needs an admin to run `/setserver` first.",
@@ -151,7 +153,7 @@ DETAILS: dict[str, str] = {
     "sync": "Manually import an alliance export. Re-uploading an identical file does nothing.",
     "setupeventpanel": "Registers where event reminders are posted and which role is pinged. Requires `/setserver` first, and the bot needs permission to send messages, embed links and mention that role there.",
     "eventreminders": "Choose which events are included in reminders. Everything is on by default; newly added events are on automatically.",
-    "rolesettings": "Use the buttons to pick the roles for `/stats` and for `/playerstats`; only members with one of the chosen roles (and administrators) can then use the command. Leave the popup empty to open a command back up to everyone; both start open to everyone. In the special servers a third button picks the roles allowed to use the uploads (`/uploadinvasion` and `/uploadplayerstats`), which are for administrators only until a role is chosen. The last button changes the role event reminders ping (needs `/setupeventpanel` first).",
+    "rolesettings": "Use the buttons to pick the roles for `/stats`, `/playerstats` and `/mgmteams`; only members with one of the chosen roles (and administrators) can then use the command. Leave the popup empty to open a command back up to its default: `/stats` and `/playerstats` start open to everyone, `/mgmteams` starts for administrators only. In the special servers a third button picks the roles allowed to use the uploads (`/uploadinvasion` and `/uploadplayerstats`), which are for administrators only until a role is chosen. The last button changes the role event reminders ping (needs `/setupeventpanel` first).",
     "linkplayer": "Links an in-game player to a Discord member so `/playerstats` can default to them and profiles show who they are. A member can have several players (alts); a player has one owner, and re-linking replaces the old owner.",
     "unlinkplayer": "Removes a player's Discord link.",
     "alliancestats": "The same leaderboards as `/stats`, limited to one of the server's top alliances; pick the alliance from the list. The overview shows its tag and avatar. Growth compares weeks collected by the daily update, except for this server's own alliance, whose older synced weeks are used too.",

@@ -8,6 +8,7 @@ import discord
 
 import database
 from events.observed import KIND_LABELS, entry_line
+from views.roster_copy import names_message
 from views.stats_view import VIEW_TIMEOUT_SECONDS
 
 PAGE_SIZE = 12
@@ -45,6 +46,7 @@ class InactivesView(discord.ui.View):
         self.add_item(PageButton("▶", 1, disabled=self.page >= self._pages() - 1))
         other = KINDS[1] if self.kind == KINDS[0] else KINDS[0]
         self.add_item(KindButton(f"Show {KIND_LABELS[other].split(' ', 1)[1].lower()}"))
+        self.add_item(CopyButton(disabled=not self._shown()))
 
     def embed(self) -> discord.Embed:
         embed = discord.Embed(title=f"💤 Inactives — {self.label}", color=discord.Color.orange())
@@ -99,6 +101,16 @@ class PageButton(discord.ui.Button):
         view: InactivesView = self.view
         view.page += self.step
         await view.render(interaction)
+
+
+class CopyButton(discord.ui.Button):
+    def __init__(self, disabled: bool):
+        super().__init__(label="Copy names", emoji="📋", style=discord.ButtonStyle.secondary, row=1, disabled=disabled)
+
+    async def callback(self, interaction: discord.Interaction):
+        view: InactivesView = self.view
+        names = [e["name"] for e in view._shown()]
+        await interaction.response.send_message(names_message(names, view.kind), ephemeral=True)
 
 
 class KindButton(discord.ui.Button):

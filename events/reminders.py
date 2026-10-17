@@ -13,7 +13,9 @@ import discord
 from discord.ext import tasks
 
 import database
-from events.content import ABYSS_CHAPTERS, ABYSS_CHAPTERS_END, EVENT_CONTENT, _utc_timestamp
+from events.content import (
+    ABYSS_CHAPTERS, ABYSS_CHAPTERS_END, BENDER_CALL_DAYS, BENDER_CALL_OFFSET_DAYS, EVENT_CONTENT, _utc_timestamp,
+)
 from events.data import EVENTS, PRELUDE_OFFSET_DAYS, SERVERS, EventDef
 from events.schedule import DAY_MS, Server, create_context, get_event_status, now_ms, svs_phase_windows
 
@@ -191,6 +193,7 @@ class PhaseReminder:
 
 
 CHRONICLE_INDEX_BASE = 100  # PhaseReminder.index of chapter n is this + n, so it never collides with an SVS_PHASES index
+BENDER_CALL_INDEX = 200     # Bender Call to Arms (days 3-4 of the Abyss), after the chapter indexes
 
 
 def _chronicle_windows(abyss_start_ms: int) -> list[tuple[int, str, int, int]]:
@@ -228,6 +231,12 @@ def compute_phase_reminders(server: Server, now: int | None = None, disabled: fr
                 children = (("Darkness to Light", start + DARKNESS_TO_LIGHT_DAYS * DAY_MS), (label, chapter_end))
             due.append(PhaseReminder(name, i, start, end, round_start, children))
         if name == "Land of the Abyss":
+            bender_start = start + BENDER_CALL_OFFSET_DAYS * DAY_MS
+            if 0 <= ctx.now - bender_start <= START_GRACE_MS:
+                bender_end = bender_start + BENDER_CALL_DAYS * DAY_MS
+                # Same parent line as the phase's own reminder, with its own index so the two are sent separately.
+                due.append(PhaseReminder(name, BENDER_CALL_INDEX, bender_start, end, round_start,
+                                         (("Bender Call to Arms", bender_end), ("Throne of the G.O.A.T.", bender_end))))
             for n, label, c_start, c_end in _chronicle_windows(start)[1:]:
                 if 0 <= ctx.now - c_start <= START_GRACE_MS:
                     due.append(PhaseReminder(label, CHRONICLE_INDEX_BASE + n, c_start, c_end, round_start))

@@ -1,5 +1,5 @@
 """
-Builds the territory data for the website's MGM planner demo: web/static/mgm/regions.json. Each territory gets a type
+Builds the territory data for the website's MGM planner: web/static/mgm/regions.json. Each territory gets a type
 (start / vault / post / tower / empty), an anchor point for its building icon and an SVG path, all in the 1000x1000
 space of web/static/img/mgm/mgm_map_rebuilt.png.
 
