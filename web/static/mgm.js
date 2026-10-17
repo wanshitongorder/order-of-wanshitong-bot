@@ -3,7 +3,8 @@
   'use strict';
 
   var NS = 'http://www.w3.org/2000/svg';
-  var DRAFT_KEY = 'mgm-demo-draft-v1';
+  var DRAFT_KEY = 'mgm-demo-draft-v1'; // the single draft of the first version; migrated into plan 1
+  var INDEX_KEY = 'mgm-plans-v1', PLAN_PREFIX = 'mgm-plan-', PLANS_MAX = 12;
   var ZOOM_MIN = 1, ZOOM_MAX = 4, ZOOM_STEP = 0.5;
   var ICON = { vault: 64, post: 44, tower: 26 }; // building icon width in map units (the PNGs are 280x300)
 
@@ -19,10 +20,11 @@
   };
   var TYPE_ORDER = ['vault', 'tower', 'rally', 'reinforce', 'move', 'intercept']; // new types go last: share links store the index
   var ZONES = { nw: 'Top-left', ne: 'Top-right', sw: 'Bottom-left', se: 'Bottom-right' };
+  var PHASES = { 1: 'Opening', 2: 'Mid', 3: 'Endgame' }; // a marker's optional phase; no phase = shown in every phase
 
   var NAME_MAX = 24, MEMBERS_MAX = 40, NOTE_MAX = 200, MARKERS_MAX = 300;
-  var SNAP_R = 24, ARROW_GAP = 22, NUDGE = 2, NUDGE_BIG = 10; // snap distance, the gap an arrow keeps from a building, arrow-key step (map units)
-  var TEAMS_MAX = 12, TEAM_NAME_MAX = 20, NOTE_PLAN_MAX = 500; // a short team name keeps its tag small on the map // NOTE_MAX (200) is for a team's note; the plan's own note is longer
+  var SNAP_R = 24, LINK_R = 26, ARROW_GAP = 22, NUDGE = 2, NUDGE_BIG = 10; // snap distance, the gap an arrow keeps from a building, arrow-key step (map units)
+  var TEAMS_MAX = 12, TEAM_NAME_MAX = 20, NOTE_PLAN_MAX = 500, NOTE_PHASE_MAX = 350; // a short team name keeps its tag small on the map // NOTE_MAX (200) is for a team's note; the plan's own note is longer
   var BUILDING_TYPES = { vault: 1, tower: 1, post: 1 };     // static buildings a team can be assigned to (stored per region)
   var PURPOSES = { rally: 'Rally', defend: 'Defend', reinforce: 'Reinforce', attack: 'Attack', harass: 'Disrupt', custom: 'Custom' };
   var PURPOSE_HINT = {
@@ -48,13 +50,13 @@
 
   var el = function (id) { return document.getElementById(id); };
   var ui = {
-    title: el('mgm-title'), note: el('mgm-note'), noteCount: el('mgm-note-count'), zone: el('mgm-zone'), add: el('mgm-add'), undo: el('mgm-undo'), redo: el('mgm-redo'),
+    title: el('mgm-title'), note: el('mgm-note'), noteCount: el('mgm-note-count'), pnote: el('mgm-pnote'), pnoteTitle: el('mgm-pnote-title'), pnoteCount: el('mgm-pnote-count'), zone: el('mgm-zone'), add: el('mgm-add'), undo: el('mgm-undo'), redo: el('mgm-redo'),
     zoomIn: el('mgm-zoom-in'), zoomOut: el('mgm-zoom-out'), reset: el('mgm-reset'), snap: el('mgm-snap'), names: el('mgm-names'), list: el('mgm-list'), listStatus: el('mgm-list-status'), sample: el('mgm-sample'), clear: el('mgm-clear'), full: el('mgm-full'), layout: el('mgm-layout'), legend: el('mgm-legend'), side: el('mgm-side'),
-    hint: el('mgm-hint'), types: el('mgm-add-types'), addDlg: el('mgm-add-dlg'), addX: el('mgm-add-x'),
+    hint: el('mgm-hint'), types: el('mgm-add-types'), addRow: el('mgm-add-types'), stageWrap: el('mgm-stage-wrap'),
     dlg: el('mgm-editor'), form: el('mgm-editor-form'), edLabel: el('mgm-ed-label'), edSize: el('mgm-ed-size'), edSizeVal: el('mgm-ed-size-val'),
     edTypes: el('mgm-ed-types'), edDel: el('mgm-ed-del'), edDup: el('mgm-ed-dup'), edCancel: el('mgm-ed-cancel'), edX: el('mgm-editor-x'),
     edTitle: el('mgm-editor-title'), edMarker: el('mgm-ed-marker'), edTeams: el('mgm-ed-teams'), edTeamList: el('mgm-ed-teamlist'),
-    edNoTeams: el('mgm-ed-noteams'),
+    edNoTeams: el('mgm-ed-noteams'), phases: el('mgm-phases'), edPhases: el('mgm-ed-phases'),
     helpOpen: el('mgm-help-open'), helpDlg: el('mgm-help'), helpX: el('mgm-help-x'),
     teams: el('mgm-teams'), teamAdd: el('mgm-team-add'), teamSeed: el('mgm-team-seed'), teamClear: el('mgm-team-clear'),
     tmDlg: el('mgm-team'), tmForm: el('mgm-team-form'), tmTitle: el('mgm-team-title'), tmName: el('mgm-tm-name'), tmPurpose: el('mgm-tm-purpose'),
@@ -66,6 +68,8 @@
   var regions = [], regionById = {};
   var svg, gNames, gRegions, gStart, gBuildings, gMarkers, gDraft, gSnap;
   var namesOn = false; // on-screen aid only: not part of the plan, the undo history or the exported image
+  var phaseNotes = ['', '', '']; // one short note per phase, shown while that phase is on view (saved with the plan, not in the undo history)
+  var viewPhase = 1; // the phase on show (always one); on-screen only, like namesOn: not in the plan, the undo history or the share link
   var snapOn = true, nudgeState = null, nudgeTimer = 0;
   var markers = [];
   var teams = [];          // { id, name, purpose, custom, color, members, note }
@@ -75,6 +79,7 @@
   var zoom = 1;
   var zoneChoice = 'random', zone = 'nw';
   var addType = 'rally';
+  var picking = false; // the type row under Add marker is open
   var addMode = false, pending = null; // pending: first click of a movement arrow
   var drag = null;
   var pts = {}, pan = null, pinch = null; // active pointers on the map, a pan in progress, a two-finger pinch
@@ -97,15 +102,50 @@
 
   /* ---------- draft ---------- */
   function currentPlan() {
-    return { title: ui.title.value, note: ui.note.value, zoneChoice: zoneChoice, zone: zone, markers: markers, teams: teams, buildingTeams: buildingTeams, nextId: nextId };
+    return { title: ui.title.value, note: ui.note.value, phaseNotes: phaseNotes, zoneChoice: zoneChoice, zone: zone, markers: markers, teams: teams, buildingTeams: buildingTeams, nextId: nextId };
   }
+  /* Plans: each lives in its own localStorage key (PLAN_PREFIX + id); the index key says which exist and which is open. */
+  var planIds = [], planId = null, meta = {}, histories = {}, saveWarned = false; // meta: id -> { title, markers }; histories: id -> undo/redo
+  function newPlanId() {
+    var id;
+    do { id = Math.random().toString(36).slice(2, 8); } while (!id || planIds.indexOf(id) >= 0);
+    return id;
+  }
+  function store(key, value) {
+    try { localStorage.setItem(key, value); return true; }
+    catch (e) {
+      if (!saveWarned) { saveWarned = true; document.dispatchEvent(new CustomEvent('mgm:savefail')); } // the planner still works, only unsaved
+      return false;
+    }
+  }
+  function writeIndex() { store(INDEX_KEY, JSON.stringify({ current: planId, ids: planIds })); }
+  function notifyPlans() { document.dispatchEvent(new CustomEvent('mgm:plans')); }
   function saveDraft() {
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(currentPlan())); }
-    catch (e) { /* storage unavailable: the planner still works */ }
+    if (!planId) return;
+    var p = currentPlan();
+    store(PLAN_PREFIX + planId, JSON.stringify(p));
+    meta[planId] = { title: p.title, markers: p.markers.length };
+    notifyPlans();
   }
-  function loadDraft() {
-    try { return sanitizePlan(JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')); }
+  function readPlan(id) {
+    try { return sanitizePlan(JSON.parse(localStorage.getItem(PLAN_PREFIX + id) || 'null')); }
     catch (e) { return null; }
+  }
+  function loadPlans() { // reads the index; returns the open plan, or null when nothing usable is stored (the old single draft is adopted)
+    var idx = null, open = null;
+    try { idx = JSON.parse(localStorage.getItem(INDEX_KEY) || 'null'); } catch (e) { idx = null; }
+    planIds = []; meta = {}; planId = null;
+    (idx && Array.isArray(idx.ids) ? idx.ids : []).slice(0, PLANS_MAX).forEach(function (id) {
+      var p = typeof id === 'string' && /^[a-z0-9]{1,12}$/.test(id) && planIds.indexOf(id) < 0 ? readPlan(id) : null;
+      if (p) { planIds.push(id); meta[id] = { title: p.title, markers: p.markers.length }; }
+    });
+    if (planIds.length) {
+      planId = planIds.indexOf(idx.current) >= 0 ? idx.current : planIds[0];
+      return readPlan(planId);
+    }
+    try { open = sanitizePlan(JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')); } catch (e) { open = null; }
+    if (open) { planId = newPlanId(); planIds = [planId]; meta[planId] = { title: open.title, markers: open.markers.length }; }
+    return open;
   }
 
   /* ---------- plan validation (drafts, share links and imported files all pass through here) ---------- */
@@ -118,6 +158,11 @@
       if (n && !seen[k] && out.length < MEMBERS_MAX) { seen[k] = 1; out.push(n); }
     });
     return out;
+  }
+  function syncPhaseNote() { // the note box follows the phase on view
+    ui.pnote.value = phaseNotes[viewPhase - 1] || '';
+    ui.pnoteTitle.textContent = PHASES[viewPhase].toUpperCase() + ' NOTE';
+    ui.pnoteCount.textContent = ui.pnote.value.length + ' / ' + NOTE_PHASE_MAX;
   }
   function syncNoteCount() { ui.noteCount.textContent = ui.note.value.length + ' / ' + NOTE_PLAN_MAX; }
   function teamColor(i) { return TEAM_COLORS[i % TEAM_COLORS.length]; }
@@ -164,6 +209,7 @@
       c.id = id;
       c.label = String(m.label === undefined ? (m.type === 'move' ? '' : TYPES[m.type].label) : m.label).slice(0, NAME_MAX);
       c.size = Math.max(0.6, Math.min(1.8, finite(m.size, 1)));
+      if (m.phase === 1 || m.phase === 2 || m.phase === 3) c.phase = m.phase;
       if (m.type === 'move') {
         c.x2 = clamp(finite(m.x2, c.x + 70));
         c.y2 = clamp(finite(m.y2, c.y));
@@ -187,6 +233,7 @@
     return {
       title: String(raw.title === undefined ? 'Vault Campaign' : raw.title).slice(0, 40),
       note: String(raw.note || '').replace(/\r\n?/g, '\n').slice(0, NOTE_PLAN_MAX),
+      phaseNotes: [0, 1, 2].map(function (i) { return String(Array.isArray(raw.phaseNotes) && raw.phaseNotes[i] || '').slice(0, NOTE_PHASE_MAX); }),
       zoneChoice: zc,
       zone: ZONES[raw.zone] ? raw.zone : (ZONES[zc] ? zc : 'nw'),
       markers: out,
@@ -199,6 +246,8 @@
   function applyPlan(p) {
     ui.title.value = p.title;
     ui.note.value = p.note;
+    phaseNotes = p.phaseNotes;
+    syncPhaseNote();
     syncNoteCount();
     zoneChoice = p.zoneChoice;
     zone = p.zone;
@@ -291,6 +340,66 @@
     renderList();
   }
 
+  /* ---------- phases: the toolbar picks which phase the map shows; a marker with no phase is in every one ---------- */
+  /* A movement arrow with no phase of its own follows the marker it is connected to (an end within LINK_R of a pin; the end it
+     points at first), so the arrow, its Rally and their briefing group stay together. */
+  function linkedMarker(a) {
+    var ends = [[a.x2, a.y2], [a.x, a.y]];
+    for (var i = 0; i < ends.length; i++) {
+      for (var j = 0; j < markers.length; j++) {
+        var k = markers[j];
+        if (k.type !== 'move' && k.phase && dist(ends[i], [k.x, k.y]) <= LINK_R) return k;
+      }
+    }
+    return null;
+  }
+  function phaseOf(m) {
+    if (m.phase || m.type !== 'move') return m.phase || 0;
+    var k = linkedMarker(m);
+    return k ? k.phase : 0;
+  }
+  function visible(m) { var p = phaseOf(m); return !viewPhase || !p || p === viewPhase; }
+  function visibleMarkers() { return markers.filter(visible); }
+  function phaseButton(key, text, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.phase = key;
+    b.setAttribute('role', 'radio');
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function markPhases(box, current) {
+    Array.prototype.forEach.call(box.children, function (b) {
+      var on = +b.dataset.phase === current;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.classList.toggle('on', on);
+    });
+  }
+  function setViewPhase(p) {
+    viewPhase = p;
+    markPhases(ui.phases, p);
+    syncPhaseNote();
+    var sel = find(selectedId);
+    if (sel && !visible(sel)) selectedId = null;
+    if (!gMarkers) return;
+    renderMarkers();
+    renderList();
+  }
+  function buildPhaseControls() {
+    [1, 2, 3].forEach(function (key) {
+      var b = phaseButton(key, PHASES[key], function () { setViewPhase(key); });
+      b.className = 'mgm-btn';
+      ui.phases.appendChild(b);
+    });
+    markPhases(ui.phases, viewPhase);
+    [[0, 'None']].concat([1, 2, 3].map(function (k) { return [k, PHASES[k]]; })).forEach(function (p) {
+      var key = p[0], b = phaseButton(key, p[1], function () { ed.phase = key; markPhases(ui.edPhases, ed.phase); });
+      b.className = 'mgm-type';
+      ui.edPhases.appendChild(b);
+    });
+  }
+
   function renderNames() {
     if (!gNames) return;
     gNames.textContent = '';
@@ -350,6 +459,7 @@
     return steps;
   }
   function markerName(m) { return TYPES[m.type].label + (m.label && m.label !== TYPES[m.type].label ? ' "' + m.label + '"' : ''); }
+  function phaseText(m) { var p = phaseOf(m); return p ? ' (' + PHASES[p] + ')' : ''; }
   function teamNames(ids) { return teamsOf(ids).map(function (t) { return t.name; }).join(', '); }
   function listButton(li, text, onOpen) {
     var b = document.createElement('button');
@@ -369,7 +479,7 @@
     if (!ui.list) return;
     ui.list.textContent = '';
     var at = function (x, y) { var g = buildingAt(x, y); return g ? g.name : ''; };
-    var teamText = function (m) { return m.teams && m.teams.length ? ', teams: ' + teamNames(m.teams) : ''; };
+    var teamText = function (m) { return (m.teams && m.teams.length ? ', teams: ' + teamNames(m.teams) : '') + phaseText(m); };
     planSteps(markers, at).forEach(function (s) {
       var mv = s.move, ra = s.rally;
       if (mv && ra) { // the main button opens the Rally (it holds the teams); the small one opens the Movement
@@ -377,7 +487,7 @@
         listItem('Move' + tag(mv) + ' and Rally from ' + placeOf(mv.x, mv.y) + ' to ' + placeOf(mv.x2, mv.y2) + teamText(ra),
           function () { openEditor(ra.id); }, '(edit movement)', function () { openEditor(mv.id); });
       } else if (mv) {
-        listItem(markerName(mv) + ' from ' + placeOf(mv.x, mv.y) + ' to ' + placeOf(mv.x2, mv.y2), function () { openEditor(mv.id); });
+        listItem(markerName(mv) + ' from ' + placeOf(mv.x, mv.y) + ' to ' + placeOf(mv.x2, mv.y2) + phaseText(mv), function () { openEditor(mv.id); });
       } else {
         listItem(markerName(ra) + ' at ' + placeOf(ra.x, ra.y) + teamText(ra), function () { openEditor(ra.id); });
       }
@@ -393,7 +503,9 @@
     ui.listStatus.textContent = total
       ? markers.length + (markers.length === 1 ? ' marker' : ' markers') + ' and ' + held + (held === 1 ? ' building' : ' buildings') + ' with teams.'
       : 'No markers yet.';
-    if (svg) svg.setAttribute('aria-label', 'Battlefield map with ' + markers.length + (markers.length === 1 ? ' marker' : ' markers') + '. The marker list in the side panel has the same information as text.');
+    var shown = viewPhase ? visibleMarkers().length : markers.length;
+    if (viewPhase && total) ui.listStatus.textContent += ' The map shows the ' + PHASES[viewPhase] + ' phase: ' + shown + (shown === 1 ? ' marker' : ' markers') + '.';
+    if (svg) svg.setAttribute('aria-label', 'Battlefield map with ' + shown + (shown === 1 ? ' marker' : ' markers') + (viewPhase ? ' in the ' + PHASES[viewPhase] + ' phase' : '') + '. The marker list in the side panel has the same information as text.');
   }
 
   function renderStart() {
@@ -425,7 +537,8 @@
       svgEl('circle', { cx: g.anchor[0], cy: g.anchor[1] - h * 0.1, r: ICON[g.type] * 0.58, fill: list[0].color, 'fill-opacity': 0.18, stroke: list[0].color, 'stroke-width': 3 }, grp);
       teamChips(grp, g.anchor[0], g.anchor[1] - h * 0.62 - 4, list);
     });
-    arrowsFirst(markers).forEach(function (m) {
+    if (selectedId !== null && !visible(find(selectedId) || {})) selectedId = null; // a hidden marker can't stay selected
+    arrowsFirst(visibleMarkers()).forEach(function (m) {
       var t = TYPES[m.type], sel = m.id === selectedId, sz = m.size || 1;
       var g = svgEl('g', { class: 'mgm-marker' + (sel ? ' sel' : ''), 'data-id': m.id }, gMarkers);
       if (m.type === 'move') {
@@ -542,7 +655,7 @@
     drag.moved = true;
     if (m.type === 'move' && drag.end) { // an arrow end snaps to the edge of a nearby building, on the side facing the other end
       var isA = drag.end === 'a', other = isA ? { x: m.x2, y: m.y2 } : { x: m.x, y: m.y };
-      var sg = snapRegion(pt, e), np = sg ? edgePoint(sg, other) : pt;
+      var sg = snapTarget(pt, e), np = sg ? edgePoint(sg, other) : pt;
       if (isA) { m.x = np.x; m.y = np.y; } else { m.x2 = np.x; m.y2 = np.y; }
       drawSnap(sg);
     }
@@ -598,15 +711,15 @@
     flushNudge();
     if (addType === 'move') {
       if (!pending) {
-        pending = { x: pt.x, y: pt.y, reg: snapRegion(pt, e) };
+        pending = { x: pt.x, y: pt.y, reg: snapTarget(pt, e) };
         drawDraft(pending, pt);
         drawSnap(pending.reg);
         syncHint();
         svg.addEventListener('pointermove', onDraftMove);
         return;
       }
-      var a = pending, bReg = snapRegion(pt, e);
-      if (bReg === a.reg) bReg = null; // both ends on one building: keep the second where it was clicked
+      var a = pending, bReg = snapTarget(pt, e);
+      if (sameSpot(bReg, a.reg)) bReg = null; // both ends on one building: keep the second where it was clicked
       if (!a.reg && !bReg && dist([a.x, a.y], [pt.x, pt.y]) < 14) pt = { x: clamp(a.x + 70), y: a.y };
       var ends = arrowEnds(a, a.reg, pt, bReg);
       var before = snap();
@@ -625,6 +738,8 @@
   function addMarker(props) {
     var count = markers.filter(function (m) { return m.type === props.type; }).length + 1;
     props.id = nextId++;
+    if (props.type === 'move' && props.size === undefined) props.size = 0.6; // arrows start thin
+    if (viewPhase && props.phase === undefined) props.phase = viewPhase; // a marker added while a phase is shown belongs to it
     props.label = props.label !== undefined ? props.label : props.type === 'move' ? '' : TYPES[props.type].label + ' ' + count; // an arrow starts untagged
     markers.push(props);
     selectedId = props.id;
@@ -632,8 +747,8 @@
   }
   function onDraftMove(e) {
     if (!pending) return;
-    var pt = mapPoint(e), bReg = snapRegion(pt, e);
-    if (bReg === pending.reg) bReg = null;
+    var pt = mapPoint(e), bReg = snapTarget(pt, e);
+    if (sameSpot(bReg, pending.reg)) bReg = null;
     var ends = arrowEnds(pending, pending.reg, pt, bReg);
     drawDraft(ends.a, ends.b);
     drawSnap([pending.reg, bReg]);
@@ -649,14 +764,21 @@
     drawSnap(null);
     if (svg) svg.removeEventListener('pointermove', onDraftMove);
     stage.classList.toggle('adding', on);
-    ui.add.setAttribute('aria-pressed', on ? 'true' : 'false');
-    ui.add.textContent = on ? 'Cancel' : 'Add marker';
+    picking = false;
+    syncAddButton();
     syncHint();
+  }
+  function syncAddButton() { // Add marker shows the type row, which stays until a marker is placed; Cancel closes it
+    var active = addMode || picking;
+    ui.add.setAttribute('aria-pressed', active ? 'true' : 'false');
+    ui.add.textContent = active ? 'Cancel' : 'Add marker';
+    ui.addRow.hidden = !active; // stays open while placing, so the type can still be changed before the click
   }
   function stopAdding() { setAdding(false); }
   function syncHint() {
     var t = TYPES[addType].label;
-    if (!addMode) ui.hint.textContent = 'Drag markers to move them. Click one to edit, duplicate or delete it.';
+    if (picking) ui.hint.textContent = 'Pick the marker type, then click the map.';
+    else if (!addMode) ui.hint.textContent = 'Drag markers to move them. Click one to edit, duplicate or delete it.';
     else if (addType === 'move') ui.hint.textContent = pending ? 'Click the map to set where the movement ends.' : 'Click the map to set where the movement starts.';
     else ui.hint.textContent = 'Click the map to place a ' + t + ' marker. Esc cancels.';
   }
@@ -672,6 +794,17 @@
     });
     return best;
   }
+  function snapTarget(pt, e) { // for arrow ends: a marker (e.g. one sitting on a building) wins over the building itself
+    if (!snapOn || (e && e.altKey)) return null;
+    var best = null, bestD = SNAP_R;
+    visibleMarkers().forEach(function (m) {
+      if (m.type === 'move') return;
+      var d = dist([pt.x, pt.y], [m.x, m.y]);
+      if (d <= bestD) { best = { anchor: [m.x, m.y] }; bestD = d; }
+    });
+    return best || snapRegion(pt, e);
+  }
+  function sameSpot(a, b) { return !!a && !!b && a.anchor[0] === b.anchor[0] && a.anchor[1] === b.anchor[1]; }
   function drawSnap(g) { // a dashed ring on each building a marker (or an arrow end) would snap to; g is one building or a list
     if (!gSnap) return;
     gSnap.textContent = '';
@@ -691,7 +824,7 @@
   }
   function onSnapHover(e) {
     if (drag || pending) return; // while an arrow is half drawn, onDraftMove shows the rings
-    drawSnap(addMode ? snapRegion(mapPoint(e), e) : null);
+    drawSnap(addMode ? (addType === 'move' ? snapTarget : snapRegion)(mapPoint(e), e) : null);
   }
   function setSnap(on) {
     snapOn = on;
@@ -757,35 +890,103 @@
   }
 
   /* ---------- sample plan ---------- */
+  var SAMPLE_TEAMS = [
+    { name: 'Alpha', purpose: 'rally', leader: 'Zuko', members: ['Mai', 'Ty Lee', 'Azula', 'Iroh'] },
+    { name: 'Bravo', purpose: 'rally', leader: 'Toph', members: ['Sokka', 'Suki', 'Haru', 'Teo'] },
+    { name: 'Charlie', purpose: 'rally', leader: 'Katara', members: ['Aang', 'Jet', 'Pakku', 'Hama'] },
+    { name: 'Delta', purpose: 'defend', leader: 'Bumi', members: ['Kuei', 'Piandao', 'Jun'] },
+    { name: 'Echo', purpose: 'reinforce', leader: 'Mako', members: ['Bolin', 'Korra', 'Asami'] },
+    { name: 'Anklebiters', purpose: 'harass', leader: 'Momo', members: ['Appa', 'Hawky', 'Foggy'] }
+  ];
+  var SAMPLE_NOTE = 'IMPORTANT: We can not lose POSTS. Try to hold the towers around the posts.';
+  var SAMPLE_PHASE_NOTES = [
+    'This is the first phase. As soon as the map opens, claim your supplies, wait for rallies from your leader, and join with your squad. You can also join other rallies if you have troop slots available.',
+    'Mid game: Delta holds the towers around both posts, Echo reinforces the posts, and the Anklebiters intercept anything heading for them. Call out incoming attacks in chat.',
+    'Last phase: gather at the posts, then everyone rallies the Vault together with team Alpha as the lead. Then everyone reinforces the Vault immediately with their strongest squad. The Anklebiters stay in the area and cut off any enemy rallying the Vault. Other teams defend the posts or steal more towers for territory rewards.'
+  ];
+  /* The sample is laid out for the top-left start, by building id. For the other starts every building is swapped for the
+     nearest unused building of its kind on the mirrored side, so the route keeps its shape (the map is not exactly symmetric). */
+  function sampleSites() {
+    var flipX = zone === 'ne' || zone === 'se', flipY = zone === 'sw' || zone === 'se', taken = {}, cache = {};
+    return function (id) {
+      if (cache[id]) return cache[id];
+      var g = regionById[id];
+      if (zone === 'nw') return (cache[id] = g);
+      var p = [flipX ? size - g.anchor[0] : g.anchor[0], flipY ? size - g.anchor[1] : g.anchor[1]], best = null;
+      regions.forEach(function (r) {
+        if (r.type !== g.type || taken[r.id]) return;
+        if (!best || dist(p, r.anchor) < dist(p, best.anchor)) best = r;
+      });
+      taken[best.id] = true;
+      return (cache[id] = best);
+    };
+  }
   function samplePlan() {
-    var start = regionById[zone], at = start.anchor;
-    var towers = regions.filter(function (g) { return g.type === 'tower'; })
-      .sort(function (a, b) { return dist(a.anchor, at) - dist(b.anchor, at); });
-    var posts = regions.filter(function (g) { return g.type === 'post'; });
+    var at = regionById[zone].anchor, site = sampleSites();
     var vault = regions.filter(function (g) { return g.type === 'vault'; })[0];
-    var key = towers[0], second = towers[1];
-    var post = posts.sort(function (a, b) { return dist(a.anchor, key.anchor) - dist(b.anchor, key.anchor); })[0];
-
     var before = snap();
-    var segment = function (from, to, label) { // an arrow between two anchors, trimmed so it clears the markers at each end
+    var segment = function (from, to, phase) { // an arrow between two anchors, trimmed so it clears the markers at each end
       var d = dist(from, to), k = 22 / d;
       addMarker({ type: 'move', x: from[0] + (to[0] - from[0]) * k, y: from[1] + (to[1] - from[1]) * k,
-                  x2: to[0] - (to[0] - from[0]) * k, y2: to[1] - (to[1] - from[1]) * k, label: label });
+                  x2: to[0] - (to[0] - from[0]) * k, y2: to[1] - (to[1] - from[1]) * k, label: '', phase: phase });
     };
     markers = [];
     buildingTeams = {};
-    if (!teams.length) DEFAULT_TEAMS.forEach(function (d, i) { var t = cleanTeam(d, i); t.id = nextId++; teams.push(t); });
-    var give = function (m, purpose) { // the first team with that purpose takes the marker
-      var t = teams.filter(function (x) { return x.purpose === purpose; })[0];
-      if (t) m.teams = [t.id];
+    if (!teams.length) SAMPLE_TEAMS.forEach(function (d, i) { var t = cleanTeam(d, i); t.id = nextId++; teams.push(t); });
+    var team = function (purpose, n) { // the n-th team with that purpose, else the first, else none
+      var list = teams.filter(function (x) { return x.purpose === purpose; });
+      return list[n] || list[0] || null;
     };
-    segment(at, key.anchor, '');
-    give(addMarker({ type: 'tower', x: key.anchor[0], y: key.anchor[1], label: 'Key tower' }), 'defend');
-    segment(key.anchor, post.anchor, '');
-    give(addMarker({ type: 'rally', x: post.anchor[0], y: post.anchor[1], label: 'Rally here' }), 'rally');
-    give(addMarker({ type: 'reinforce', x: second.anchor[0], y: second.anchor[1], label: 'Hold' }), 'reinforce');
-    give(addMarker({ type: 'intercept', x: (second.anchor[0] + post.anchor[0]) / 2, y: (second.anchor[1] + post.anchor[1]) / 2, label: 'Cut off' }), 'harass');
-    segment(post.anchor, vault.anchor, '');
+    var pin = function (type, g, label, phase, t) {
+      var m = addMarker({ type: type, x: g.anchor[0], y: g.anchor[1], label: label, phase: phase });
+      var list = [].concat(t).filter(Boolean);
+      if (list.length) m.teams = list.map(function (x) { return x.id; });
+      return m;
+    };
+
+    // opening: three squads, each rallying along its own chain of towers, one of them ending on a post
+    var routes = [
+      { t: team('rally', 0), ids: ['tower4', 'tower7', 'tower12', 'tower17', 'post2'] },
+      { t: team('rally', 1), ids: ['tower8', 'tower13', 'tower21', 'post1'] },
+      { t: team('rally', 2), ids: ['tower15', 'tower20', 'tower25'], extra: 'tower1' }
+    ];
+    var routed = {}; // the towers and posts the opening already uses
+    routes.forEach(function (r) {
+      var prev = at;
+      r.ids.forEach(function (id) {
+        var g = site(id);
+        routed[g.id] = true;
+        segment(prev, g.anchor, 1);
+        pin('rally', g, '', 1, r.t);
+        prev = g.anchor;
+      });
+      if (r.extra) { var x = site(r.extra); routed[x.id] = true; segment(at, x.anchor, 1); pin('rally', x, '', 1, r.t); }
+    });
+
+    // mid: hold the towers around each post and reinforce the posts, with interceptors on the way to the Vault
+    var posts = [site('post1'), site('post2')];
+    var towers = regions.filter(function (g) { return g.type === 'tower'; });
+    posts.forEach(function (p, i) {
+      towers.slice().sort(function (a, b) { return dist(a.anchor, p.anchor) - dist(b.anchor, p.anchor); }).slice(0, 2)
+        .forEach(function (g) { pin('tower', g, 'Hold', 2, team('defend', 0)); });
+      pin('reinforce', p, 'Post ' + (i + 1), 2, team('reinforce', 0));
+      var mid = { anchor: [(p.anchor[0] + vault.anchor[0]) / 2, (p.anchor[1] + vault.anchor[1]) / 2] };
+      pin('intercept', mid, 'Cut off', 2, team('harass', 0));
+    });
+
+    // endgame: both posts march on the Vault and rally it under Alpha, one interceptor guards it, two more towers get stolen
+    posts.forEach(function (p) { segment(p.anchor, vault.anchor, 3); });
+    pin('rally', vault, 'Alpha leads', 3, team('rally', 0));
+    var k = 0.4, p0 = posts[0];
+    pin('intercept', { anchor: [vault.anchor[0] + (p0.anchor[0] - vault.anchor[0]) * k, vault.anchor[1] + (p0.anchor[1] - vault.anchor[1]) * k] }, 'Cut Off', 3, team('harass', 0));
+    towers.filter(function (g) { return !routed[g.id] && dist(g.anchor, vault.anchor) > 120; }) // towers nobody holds yet, clear of the Vault
+      .sort(function (a, b) { return dist(a.anchor, vault.anchor) - dist(b.anchor, vault.anchor); }).slice(0, 2)
+      .forEach(function (g) { pin('rally', g, 'Steal tower', 3, team('rally', 2)); });
+
+    ui.note.value = SAMPLE_NOTE;
+    syncNoteCount();
+    phaseNotes = SAMPLE_PHASE_NOTES.slice();
+    syncPhaseNote();
     selectedId = null;
     commit(before);
   }
@@ -806,7 +1007,7 @@
       b.classList.toggle('on', on);
     });
   }
-  function typeButton(key, onClick) {
+  function typeButton(key, onClick, iconOnly) { // iconOnly: just the icon, named by its tooltip and aria-label
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'mgm-type';
@@ -818,25 +1019,26 @@
     if (TYPES[key].path) g.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="' + TYPES[key].path + '" fill="currentColor"/></svg>';
     else g.textContent = TYPES[key].glyph;
     b.appendChild(g);
-    b.appendChild(document.createTextNode(TYPES[key].label));
+    if (iconOnly) { b.title = TYPES[key].label; b.setAttribute('aria-label', TYPES[key].label); }
+    else b.appendChild(document.createTextNode(TYPES[key].label));
     b.addEventListener('click', onClick);
     return b;
   }
-  /* Add marker: a popup to pick the type (like the editor), then click the map; pressing the button again cancels */
+  /* Add marker: opens a row of types (like the phase buttons), then click the map; pressing the button again cancels */
   function openAddDialog() {
-    if (addMode) { setAdding(false); return; }
-    if (!ui.addDlg.showModal) { setAdding(true); return; }
+    if (addMode || picking) { setAdding(false); return; }
+    picking = true;
     syncTypes();
-    ui.addDlg.showModal();
+    syncAddButton();
+    syncHint();
   }
   function buildTypeControls() {
     TYPE_ORDER.forEach(function (key) {
       ui.types.appendChild(typeButton(key, function () {
         addType = key;
         syncTypes();
-        ui.addDlg.close();
         setAdding(true);
-      }));
+      }, true));
       ui.edTypes.appendChild(typeButton(key, function () { ed.type = key; markEditorType(); }));
     });
     syncTypes();
@@ -884,7 +1086,8 @@
     flushNudge();
     var m = find(id);
     if (!m || !ui.dlg.showModal) return;
-    ed = { id: id, region: null, before: snap(), type: m.type };
+    ed = { id: id, region: null, before: snap(), type: m.type, phase: m.phase || 0 };
+    markPhases(ui.edPhases, ed.phase);
     ui.edTitle.textContent = 'Edit marker';
     ui.edMarker.hidden = false;
     ui.edDup.hidden = false;
@@ -927,12 +1130,14 @@
     if (next !== 'move' && old === 'move') { delete m.x2; delete m.y2; }
     m.type = next;
     m.size = +ui.edSize.value;
+    if (ed.phase) m.phase = ed.phase; else delete m.phase;
     // an untouched default tag follows the new type (none for an arrow); a tag the user cleared stays empty
     var typed = ui.edLabel.value;
     m.label = typed === (m.label || '') && oldDefault && next !== old ? (next === 'move' ? '' : TYPES[next].label) : typed;
     var ids2 = next === 'move' ? [] : readTeams();
     if (ids2.length) m.teams = ids2; else delete m.teams;
     closeEditor();
+    if (!visible(m)) selectedId = null; // saved into a phase that is not on screen
     commit(before);
   }
   function clearFromEditor() {
@@ -1174,7 +1379,7 @@
     document.documentElement.classList.toggle('mgm-noscroll', on);
     // the legend sits under the map, or at the top of the side panel in full screen where the map takes the whole height
     if (on) ui.side.insertBefore(ui.legend, ui.side.firstChild);
-    else stage.parentNode.insertBefore(ui.legend, stage.nextSibling);
+    else ui.stageWrap.parentNode.insertBefore(ui.legend, ui.stageWrap.nextSibling);
     ui.full.setAttribute('aria-pressed', on ? 'true' : 'false');
     ui.full.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
     ui.full.title = on ? 'Exit full screen' : 'Full screen';
@@ -1197,8 +1402,6 @@
 
   function bindControls() {
     ui.add.addEventListener('click', openAddDialog);
-    ui.addX.addEventListener('click', function () { ui.addDlg.close(); });
-    ui.addDlg.addEventListener('click', function (e) { if (e.target === ui.addDlg) ui.addDlg.close(); });
     ui.undo.addEventListener('click', undo);
     ui.redo.addEventListener('click', redo);
     ui.zoomIn.addEventListener('click', function () { setZoom(zoom + ZOOM_STEP); });
@@ -1245,14 +1448,20 @@
       syncNoteCount();
       saveDraft();
     });
+    ui.pnote.addEventListener('input', function () {
+      if (ui.pnote.value.length > NOTE_PHASE_MAX) ui.pnote.value = ui.pnote.value.slice(0, NOTE_PHASE_MAX);
+      phaseNotes[viewPhase - 1] = ui.pnote.value;
+      ui.pnoteCount.textContent = ui.pnote.value.length + ' / ' + NOTE_PHASE_MAX;
+      saveDraft();
+    });
     ui.zone.addEventListener('change', function () { setZone(ui.zone.value); });
 
     document.addEventListener('keydown', function (e) {
-      if (ui.dlg.open || ui.tmDlg.open || ui.helpDlg.open || ui.addDlg.open) return; // the dialogs handle their own keys
+      if (ui.dlg.open || ui.tmDlg.open || ui.helpDlg.open) return; // the dialogs handle their own keys
       var typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
       if (!typing && e.key === '?') { e.preventDefault(); if (ui.helpDlg.showModal) ui.helpDlg.showModal(); return; }
       if (e.key === 'Escape') {
-        if (addMode) stopAdding();
+        if (addMode || picking) stopAdding();
         else if (isFull()) setFull(false);
         else if (selectedId !== null) { selectedId = null; renderMarkers(); }
       } else if (!typing && (e.key === 'Delete' || e.key === 'Backspace')) {
@@ -1277,7 +1486,7 @@
   function trimTail(a, required) { // drop trailing default values ('', 1, [])
     while (a.length > required) {
       var v = a[a.length - 1];
-      if (v === '' || v === 1 || (Array.isArray(v) && !v.length)) a.pop(); else break;
+      if (v === '' || v === 1 || v === 0 || (Array.isArray(v) && !v.length)) a.pop(); else break;
     }
     return a;
   }
@@ -1288,6 +1497,7 @@
     var out = { v: 2 };
     if (p.title !== DEFAULT_TITLE) out.t = p.title;
     if (p.note) out.n = p.note;
+    if (p.phaseNotes.some(Boolean)) { out.P = p.phaseNotes.slice(); while (out.P.length && !out.P[out.P.length - 1]) out.P.pop(); }
     out.z = p.zoneChoice === p.zone ? p.zone : [p.zoneChoice, p.zone];
     if (p.teams.length) {
       out.T = p.teams.map(function (t) {
@@ -1298,8 +1508,8 @@
     if (p.markers.length) {
       out.M = p.markers.map(function (m) {
         var size = Math.round((m.size || 1) * 10) / 10, ti = TYPE_ORDER.indexOf(m.type);
-        if (m.type === 'move') return trimTail([ti, whole(m.x), whole(m.y), whole(m.x2), whole(m.y2), m.label || '', size], 5);
-        return trimTail([ti, whole(m.x), whole(m.y), m.label || '', size, idxs(m.teams)], 3);
+        if (m.type === 'move') return trimTail([ti, whole(m.x), whole(m.y), whole(m.x2), whole(m.y2), m.label || '', size, m.phase || 0], 5);
+        return trimTail([ti, whole(m.x), whole(m.y), m.label || '', size, idxs(m.teams), m.phase || 0], 3);
       });
     }
     var bt = {};
@@ -1321,28 +1531,95 @@
     var mlist = (Array.isArray(o.M) ? o.M : []).map(function (a, i) {
       a = Array.isArray(a) ? a : [];
       var m = { id: i + 1, type: TYPE_ORDER[a[0]], x: a[1], y: a[2] };
-      if (m.type === 'move') { m.x2 = a[3]; m.y2 = a[4]; m.label = a[5] || ''; m.size = a[6] === undefined ? 1 : a[6]; }
-      else { m.label = a[3] || ''; m.size = a[4] === undefined ? 1 : a[4]; m.teams = ids(a[5]); }
+      if (m.type === 'move') { m.x2 = a[3]; m.y2 = a[4]; m.label = a[5] || ''; m.size = a[6] === undefined ? 1 : a[6]; m.phase = a[7]; }
+      else { m.label = a[3] || ''; m.size = a[4] === undefined ? 1 : a[4]; m.teams = ids(a[5]); m.phase = a[6]; }
       return m;
     });
     var bt = {};
     if (o.B && typeof o.B === 'object') Object.keys(o.B).forEach(function (k) { bt[k] = ids(o.B[k]); });
     return {
-      title: o.t === undefined ? DEFAULT_TITLE : o.t, note: o.n || '', zoneChoice: z[0], zone: z[1],
+      title: o.t === undefined ? DEFAULT_TITLE : o.t, note: o.n || '', phaseNotes: Array.isArray(o.P) ? o.P : [], zoneChoice: z[0], zone: z[1],
       markers: mlist, teams: tlist, buildingTeams: bt, nextId: Math.max(mlist.length, tlist.length) + 1
     };
   }
 
   /* ---------- plan and teams files (the buttons live in mgm-io.js, which talks to this through window.MGM) ---------- */
-  function replacePlan(p) {
-    var before = snap();
+  function freshTitle() { // "Plan 2", "Plan 3"... the first one no plan uses
+    var used = {};
+    planIds.forEach(function (id) { used[(meta[id] || {}).title] = true; });
+    for (var n = planIds.length + 1; ; n++) if (!used['Plan ' + n]) return 'Plan ' + n;
+  }
+  function dropPlan(id) {
+    planIds = planIds.filter(function (x) { return x !== id; });
+    delete meta[id];
+    delete histories[id];
+    try { localStorage.removeItem(PLAN_PREFIX + id); } catch (e) { /* nothing to clean up */ }
+  }
+  function leavePlan() { // keep the open plan's text and undo history before another one takes the board
+    if (!planId) return;
+    flushNudge();
+    saveDraft();
+    histories[planId] = { u: undoStack, r: redoStack };
+  }
+  function showPlan(p, id) { // puts plan p on the board as the open plan
+    flushNudge();
+    stopAdding();
+    planId = id;
     applyPlan(p);
-    if (before !== snap()) {
-      undoStack.push(before);
-      if (undoStack.length > 100) undoStack.shift();
-      redoStack = [];
-    }
+    var h = histories[id];
+    undoStack = h ? h.u : [];
+    redoStack = h ? h.r : [];
+    writeIndex();
     changed();
+  }
+  function switchPlan(id) {
+    if (id === planId || planIds.indexOf(id) < 0) return false;
+    var p = readPlan(id);
+    if (!p) { dropPlan(id); writeIndex(); notifyPlans(); return false; } // its data is gone: forget it
+    leavePlan();
+    showPlan(p, id);
+    return true;
+  }
+  function startPlan(plan) { // a new plan (already validated), opened at once; false at the cap
+    if (planIds.length >= PLANS_MAX) return false;
+    leavePlan();
+    var id = newPlanId();
+    planIds.push(id);
+    showPlan(plan, id);
+    return true;
+  }
+  function createPlan() { // empty, but with the teams of the plan you are on: a roster rarely changes between plans
+    return startPlan(sanitizePlan({
+      title: freshTitle(), note: '', zoneChoice: zoneChoice, zone: zone, markers: [], teams: JSON.parse(JSON.stringify(teams)), buildingTeams: {}, nextId: nextId
+    }));
+  }
+  function duplicatePlan() {
+    var copy = JSON.parse(JSON.stringify(currentPlan()));
+    copy.title = (copy.title + ' copy').slice(0, 40);
+    return startPlan(sanitizePlan(copy));
+  }
+  function removePlan(id) {
+    var at = planIds.indexOf(id);
+    if (at < 0) return false;
+    var wasOpen = id === planId;
+    dropPlan(id);
+    if (!planIds.length) { // the last plan is swapped for a fresh sample, so there is always one
+      planId = newPlanId();
+      planIds = [planId];
+      applyPlan(sanitizePlan({ markers: [], zoneChoice: 'random', zone: 'nw' }));
+      setZone('random');
+      samplePlan();
+      undoStack = []; redoStack = [];
+      writeIndex();
+      syncButtons();
+    } else if (wasOpen) {
+      var next = planIds[Math.min(at, planIds.length - 1)];
+      showPlan(readPlan(next) || sanitizePlan({ markers: [] }), next);
+    } else {
+      writeIndex();
+    }
+    notifyPlans();
+    return true;
   }
   function exportTeams() {
     return {
@@ -1397,16 +1674,21 @@
     sanitizePlan: sanitizePlan,
     pack: function () { return packPlan(currentPlan()); },
     unpack: unpackPlan,
-    replacePlan: replacePlan,
+    plans: {
+      list: function () { return planIds.map(function (id) { var m = meta[id] || {}; return { id: id, title: m.title || 'Plan', markers: m.markers || 0 }; }); },
+      currentId: function () { return planId; }, max: PLANS_MAX,
+      switchTo: switchPlan, create: createPlan, duplicate: duplicatePlan, add: startPlan, remove: removePlan
+    },
     exportTeams: exportTeams,
     sanitizeTeams: sanitizeTeams,
     applyTeams: applyTeams,
     summary: teamData,
     planSteps: planSteps,
+    phaseOf: phaseOf,
     state: function () {
       return {
-        size: size, regions: regions, zone: zone, zoneName: ZONES[zone], note: ui.note.value.trim(), markers: markers, teams: teams, buildingTeams: buildingTeams,
-        types: TYPES, icon: ICON, title: ui.title.value
+        size: size, regions: regions, zone: zone, zoneName: ZONES[zone], note: ui.note.value.trim(), phaseNotes: phaseNotes.slice(), markers: markers, teams: teams, buildingTeams: buildingTeams,
+        phases: PHASES, viewPhase: viewPhase, visibleMarkers: visibleMarkers(), types: TYPES, icon: ICON, title: ui.title.value
       };
     }
   };
@@ -1417,6 +1699,8 @@
 
   /* ---------- start ---------- */
   buildTypeControls();
+  buildPhaseControls();
+  syncPhaseNote();
   buildTeamControls();
   bindControls();
   syncButtons();
@@ -1424,12 +1708,16 @@
   fetch(stage.dataset.regions)
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (data) {
-      var draft = loadDraft();
+      var draft = loadPlans();
       if (draft && regionIdKnown(data, draft.zone)) {
         build(data);
         applyPlan(draft);
+        writeIndex();
         changed();
       } else {
+        planId = newPlanId();
+        planIds.push(planId);
+        writeIndex();
         setZone('random');
         build(data);
         samplePlan();

@@ -16,6 +16,7 @@
   var el = function (id) { return document.getElementById(id); };
   var ui = {
     imgScale: el('mgm-img-scale'), imgCopy: el('mgm-img-copy'), imgSave: el('mgm-img-save'), link: el('mgm-link'), text: el('mgm-text'),
+    planSelect: el('mgm-plan-select'), planNew: el('mgm-plan-new'), planDup: el('mgm-plan-dup'), planDel: el('mgm-plan-del'),
     planSave: el('mgm-plan-save'), planOpen: el('mgm-plan-open'), teamsSave: el('mgm-teams-save'), teamsOpen: el('mgm-teams-open'),
     file: el('mgm-file'), toast: el('mgm-toast'),
     dlg: el('mgm-import'), dlgKind: el('mgm-import-kind'), dlgTitle: el('mgm-import-title'), dlgText: el('mgm-import-text'),
@@ -160,7 +161,7 @@
   function followers(t) { // the members without the leader, who is named once in the heading
     return t.members.filter(function (n) { return !t.leader || n.toLowerCase() !== t.leader.toLowerCase(); });
   }
-  function summaryBlocks(s, note) {
+  function summaryBlocks(s, note, phaseNote, phaseName) {
     var blocks = [];
     if (s.teams.length) blocks.push({ head: 'TEAMS' });
     s.teams.forEach(function (it) {
@@ -174,6 +175,10 @@
     if (note) {
       blocks.push({ head: 'NOTES' });
       note.split('\n').forEach(function (line) { if (line.trim()) blocks.push({ text: line.trim() }); });
+    }
+    if (phaseNote) {
+      blocks.push({ head: phaseName.toUpperCase() + ' NOTE' });
+      phaseNote.split('\n').forEach(function (line) { if (line.trim()) blocks.push({ text: line.trim() }); });
     }
     if (s.warnings.length) {
       blocks.push({ head: 'CHECK', warn: true });
@@ -193,12 +198,12 @@
 
       // the teams go in a column to the right of the map; measure it first so the canvas is tall enough
       var MAPW = st.size, scratch = document.createElement('canvas').getContext('2d');
-      var blocks = summaryBlocks(s, st.note), SIDE = blocks.length ? 420 : 0, W = MAPW + SIDE, sumH = 0;
-      scratch.font = '15px Inter, sans-serif';
+      var blocks = summaryBlocks(s, st.note, (st.phaseNotes[st.viewPhase - 1] || '').trim(), st.phases[st.viewPhase]), SIDE = blocks.length ? 480 : 0, W = MAPW + SIDE, sumH = 0;
+      scratch.font = '18px Inter, sans-serif';
       blocks.forEach(function (b) {
-        if (b.head) { b.gap = sumH ? 22 : 0; b.h = 30 + b.gap; sumH += b.h; return; } // a gap above every heading but the first
-        b.lines = wrap(scratch, b.text, SIDE - PAD * 2 - (b.color ? 16 : 0));
-        b.h = b.lines.length * 21 + 8;
+        if (b.head) { b.gap = sumH ? 22 : 0; b.h = 34 + b.gap; sumH += b.h; return; } // a gap above every heading but the first
+        b.lines = wrap(scratch, b.text, SIDE - PAD * 2 - (b.color ? 20 : 0));
+        b.h = b.lines.length * 26 + 8;
         sumH += b.h;
       });
 
@@ -222,7 +227,7 @@
       ctx.fillText(st.title || 'MGM plan', PAD, 44);
       ctx.fillStyle = muted;
       ctx.font = '500 15px Inter, sans-serif';
-      ctx.fillText('Start: ' + st.zoneName + '  ·  ' + st.markers.length + (st.markers.length === 1 ? ' marker' : ' markers'), PAD, 68);
+      ctx.fillText('Start: ' + st.zoneName + (st.viewPhase ? '  ·  ' + st.phases[st.viewPhase] + ' phase' : '') + '  ·  ' + st.visibleMarkers.length + (st.visibleMarkers.length === 1 ? ' marker' : ' markers'), PAD, 68);
       ctx.textAlign = 'right';
       ctx.fillStyle = gold;
       ctx.font = '600 12px Inter, sans-serif';
@@ -281,7 +286,7 @@
 
       var shapes = {}; // one Path2D per icon path
       var shapeOf = function (t) { return shapes[t.path] || (shapes[t.path] = new Path2D(t.path)); };
-      arrowsFirst(st.markers).forEach(function (m) {
+      arrowsFirst(st.visibleMarkers).forEach(function (m) {
         var t = st.types[m.type], sz = m.size || 1;
         if (m.type === 'move') {
           var lw = 4 * sz, dx = m.x2 - m.x, dy = m.y2 - m.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
@@ -384,24 +389,24 @@
         blocks.forEach(function (b) {
           var tx = MAPW + PAD;
           if (b.head) {
-            ctx.font = '600 12px Inter, sans-serif';
+            ctx.font = '600 14px Inter, sans-serif';
             ctx.fillStyle = b.warn ? '#f0c27f' : gold;
             ctx.textAlign = 'left';
-            ctx.fillText(b.head, tx, y + b.gap + 14);
+            ctx.fillText(b.head, tx, y + b.gap + 16);
             y += b.h;
             return;
           }
           if (b.color) {
             ctx.beginPath();
-            ctx.arc(tx + 5, y + 9, 5, 0, Math.PI * 2);
+            ctx.arc(tx + 6, y + 11, 6, 0, Math.PI * 2);
             ctx.fillStyle = b.color;
             ctx.fill();
-            tx += 16;
+            tx += 20;
           }
-          ctx.font = '15px Inter, sans-serif';
+          ctx.font = '18px Inter, sans-serif';
           ctx.fillStyle = b.warn ? '#f0c27f' : text;
           ctx.textAlign = 'left';
-          b.lines.forEach(function (line, i) { ctx.fillText(line, tx, y + 14 + i * 21); });
+          b.lines.forEach(function (line, i) { ctx.fillText(line, tx, y + 17 + i * 26); });
           y += b.h;
         });
       }
@@ -499,15 +504,15 @@
     decodePlan(payload).then(function (raw) {
       var plan = M.sanitizePlan(raw);
       if (!plan) throw new Error('invalid');
-      M.replacePlan(plan);
-      toast('Opened the shared plan. Undo brings your last board back.');
-    }).catch(function () { toast('That share link is damaged or too large, so it was ignored.'); });
+      if (!M.plans.add(plan)) throw new Error('full');
+      toast('Opened the shared plan as a new plan.');
+    }).catch(function (e) { toast(e && e.message === 'full' ? 'You already have ' + M.plans.max + ' plans. Delete one, then open the link again.' : 'That share link is damaged or too large, so it was ignored.'); });
   }
 
   /* ---------- plan and teams files ---------- */
   function savePlanFile() {
     var p = M.plan();
-    saveJson({ kind: 'mgm-plan', v: 1, title: p.title, note: p.note, zoneChoice: p.zoneChoice, zone: p.zone, markers: p.markers, teams: p.teams, buildingTeams: p.buildingTeams, nextId: p.nextId }, slug() + '.mgmplan.json');
+    saveJson({ kind: 'mgm-plan', v: 1, title: p.title, note: p.note, phaseNotes: p.phaseNotes, zoneChoice: p.zoneChoice, zone: p.zone, markers: p.markers, teams: p.teams, buildingTeams: p.buildingTeams, nextId: p.nextId }, slug() + '.mgmplan.json');
   }
   function saveTeamsFile() {
     var r = M.exportTeams();
@@ -527,12 +532,13 @@
     });
   }
   /* ask Replace / Merge / Cancel; resolves 'replace', 'merge' or null */
-  function ask(kind, title, text, canMerge) {
+  function ask(kind, title, text, canMerge, yes) {
     return new Promise(function (resolve) {
       ui.dlgKind.textContent = kind;
       ui.dlgTitle.textContent = title;
       ui.dlgText.textContent = text;
       ui.dlgMerge.hidden = !canMerge;
+      ui.dlgReplace.textContent = yes || 'Replace';
       var answer = null;
       var done = function (a) { answer = a; ui.dlg.close(); };
       var onMerge = function () { done('merge'); }, onReplace = function () { done('replace'); }, onCancel = function () { done(null); };
@@ -557,9 +563,9 @@
       if (kind === 'plan') {
         var plan = raw && raw.kind === 'mgm-plan' ? M.sanitizePlan(raw) : null;
         if (!plan) throw new Error('That is not a plan file saved by this planner.');
-        var n = plan.markers.length;
-        return ask('OPEN PLAN FILE', 'Replace the board?', 'This swaps the current board for "' + plan.title + '" (' + n + (n === 1 ? ' marker' : ' markers') + '). Undo brings the old one back.', false)
-          .then(function (a) { if (a) { M.replacePlan(plan); toast('Plan opened.'); } });
+        if (!M.plans.add(plan)) throw new Error('You already have ' + M.plans.max + ' plans. Delete one, then open the file again.');
+        toast('Opened "' + plan.title + '" as a new plan.');
+        return;
       }
       var tf = M.sanitizeTeams(raw);
       if (!tf) throw new Error('That is not a teams file saved by this planner.');
@@ -594,25 +600,38 @@
       });
     }
     if (st.note) lines.push('', '**Notes**', st.note);
-    if (st.markers.length) {
+    var pnotes = st.phaseNotes.map(function (n) { return n.trim(); });
+    if (st.markers.length || pnotes.some(Boolean)) {
       lines.push('', '**Plan**');
       var tagOf = function (m) {
         var t = st.types[m.type], named = m.label && m.label !== t.label && !new RegExp('^' + t.label + ' \\d+$').test(m.label);
         return named ? ' "' + m.label + '"' : '';
       };
       var spot = function (x, y) { return where(x, y) || 'open ground'; };
-      M.planSteps(st.markers, where).forEach(function (s, i) {
-        var n = (i + 1) + '. ', mv = s.move, ra = s.rally, who = ra ? names(ra.teams) : [];
-        var teamText = who.length ? ' [' + who.join(', ') + ']' : '';
-        if (mv && ra) { // a Movement that ends on a Rally reads as one line
-          lines.push(n + 'Move' + tagOf(mv) + ' and Rally from ' + spot(mv.x, mv.y) + ' to ' + spot(mv.x2, mv.y2) + teamText);
-        } else if (mv) {
-          var a = where(mv.x, mv.y), b = where(mv.x2, mv.y2);
-          lines.push(n + 'Move' + tagOf(mv) + (a || b ? ': ' + spot(mv.x, mv.y) + ' → ' + spot(mv.x2, mv.y2) : ''));
-        } else {
-          var at = where(ra.x, ra.y);
-          lines.push(n + st.types[ra.type].label + tagOf(ra) + (at ? ' at ' + at : '') + teamText);
-        }
+      var count = 0;
+      var planLines = function (group) { // the steps of one group, numbered on from the previous one
+        M.planSteps(group, where).forEach(function (s) {
+          var n = (++count) + '. ', mv = s.move, ra = s.rally, who = ra ? names(ra.teams) : [];
+          var teamText = who.length ? ' [' + who.join(', ') + ']' : '';
+          if (mv && ra) { // a Movement that ends on a Rally reads as one line
+            lines.push(n + 'Move' + tagOf(mv) + ' and Rally from ' + spot(mv.x, mv.y) + ' to ' + spot(mv.x2, mv.y2) + teamText);
+          } else if (mv) {
+            var a = where(mv.x, mv.y), b = where(mv.x2, mv.y2);
+            lines.push(n + 'Move' + tagOf(mv) + (a || b ? ': ' + spot(mv.x, mv.y) + ' → ' + spot(mv.x2, mv.y2) : ''));
+          } else {
+            var at = where(ra.x, ra.y);
+            lines.push(n + st.types[ra.type].label + tagOf(ra) + (at ? ' at ' + at : '') + teamText);
+          }
+        });
+      };
+      if (!st.markers.some(function (m) { return M.phaseOf(m); }) && !pnotes.some(Boolean)) planLines(st.markers); // no phases used: one plain list
+      else [[0, 'Any phase'], [1, st.phases[1]], [2, st.phases[2]], [3, st.phases[3]]].forEach(function (g) {
+        var group = st.markers.filter(function (m) { return M.phaseOf(m) === g[0]; });
+        var pn = g[0] ? pnotes[g[0] - 1] : '';
+        if (!group.length && !pn) return;
+        lines.push('*' + g[1] + '*');
+        if (pn) lines.push(pn);
+        planLines(group);
       });
     }
     var held = Object.keys(st.buildingTeams).map(function (k) {
@@ -649,6 +668,33 @@
   ui.teamsSave.addEventListener('click', saveTeamsFile);
   ui.teamsOpen.addEventListener('click', function () { pickFile('teams'); });
   ui.file.addEventListener('change', onFile);
+
+  /* ---------- plans ---------- */
+  function renderPlans() {
+    var list = M.plans.list(), seen = {};
+    ui.planSelect.textContent = '';
+    list.forEach(function (p) {
+      var o = document.createElement('option');
+      seen[p.title] = (seen[p.title] || 0) + 1;
+      o.value = p.id;
+      o.textContent = (p.title || 'Untitled') + (seen[p.title] > 1 ? ' (' + seen[p.title] + ')' : '') + ' \u00b7 ' + p.markers + (p.markers === 1 ? ' marker' : ' markers');
+      ui.planSelect.appendChild(o);
+    });
+    ui.planSelect.value = M.plans.currentId();
+    ui.planNew.disabled = ui.planDup.disabled = list.length >= M.plans.max;
+    ui.planDel.disabled = !list.length;
+  }
+  ui.planSelect.addEventListener('change', function () { M.plans.switchTo(ui.planSelect.value); });
+  ui.planNew.addEventListener('click', function () { if (!M.plans.create()) toast('You already have ' + M.plans.max + ' plans. Delete one first.'); });
+  ui.planDup.addEventListener('click', function () { if (!M.plans.duplicate()) toast('You already have ' + M.plans.max + ' plans. Delete one first.'); });
+  ui.planDel.addEventListener('click', function () {
+    var id = M.plans.currentId(), cur = M.plans.list().filter(function (p) { return p.id === id; })[0];
+    ask('DELETE PLAN', 'Delete "' + (cur ? cur.title : 'this plan') + '"?', 'This removes the plan from this browser and cannot be undone. Save a plan file first if you want a copy.', false, 'Delete')
+      .then(function (a) { if (a) { M.plans.remove(id); toast('Plan deleted.'); } });
+  });
+  document.addEventListener('mgm:plans', renderPlans);
+  document.addEventListener('mgm:savefail', function () { toast('Could not save in this browser (storage is full or blocked). Save a plan file to keep your work.'); });
+  renderPlans();
 
   if (M.ready) openFromHash(); else document.addEventListener('mgm:ready', openFromHash, { once: true });
 })();
