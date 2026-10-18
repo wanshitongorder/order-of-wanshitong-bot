@@ -3655,6 +3655,85 @@ def _goat_ranking_line(rank: str, gems: int, speedups: int, resources: int) -> s
     )
 
 
+# Master of the Battlefield: War Points earned against other Worlds in the Land of the Abyss (the Valor rules). Runs on
+# days 5 and 6 of the Land of the Abyss. Task tiers: (War Points, Darkstone reward, Anima Crystals, 5m Healing
+# Speedups, Lv.5 resource chests). Its ranking rewards are the same as Darkness to Light's (DARKNESS_RANKING).
+MASTER_BATTLEFIELD_DAYS = 2
+MASTER_BATTLEFIELD_OFFSET_DAYS = 4  # days after the Land of the Abyss opens
+MASTER_BATTLEFIELD_MIN_POINTS = 5_000_000
+MASTER_BATTLEFIELD_TASKS = [
+    (1_000_000, 1_000, 10, 10, 2),
+    (5_000_000, 2_000, 15, 20, 5),
+    (10_000_000, 3_000, 20, 30, 10),
+    (20_000_000, 4_000, 25, 40, 15),
+    (35_000_000, 5_000, 30, 50, 20),
+    (50_000_000, 8_000, 35, 60, 25),
+    (75_000_000, 10_000, 40, 80, 30),
+    (100_000_000, 20_000, 50, 100, 40),
+]
+
+
+def _master_task_line(points: int, darkstone: int, anima: int, healing: int, chests: int) -> str:
+    return (
+        f"• **Acquire {points:,} War Points**\n└ **{darkstone:,}x** {_prelude_emoji('darkstone')}Darkstone, "
+        f"**{anima}x** {_prelude_emoji('anima')}Anima Crystal, "
+        f"**{healing}x** {_prelude_emoji('healing')}Healing Speedup 5m, "
+        f"**{chests}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
+# World Mobilization: resources and speedups used in the Land of the Abyss, running alongside Master of the Battlefield.
+# Tasks: (what to use, target, Darkstone reward, AP Potion 200s, 5m Healing Speedups, Lv.5 resource chests); only these
+# are visible, more may follow below them.
+WORLD_MOBILIZATION_MIN_POINTS = 300_000
+WORLD_MOBILIZATION_TASKS = [
+    ('Use Food', '30,000,000', 2_500, 2, 30, 3),
+    ('Use Wood', '30,000,000', 2_500, 2, 30, 3),
+    ('Use Stone', '30,000,000', 2_500, 2, 30, 3),
+    ('Use Gold', '20,000,000', 3_000, 2, 50, 5),
+    ('Use Speedup 1,000m', '1,000', 1_000, 1, 10, 1),
+    ('Use Speedup 3,000m', '3,000', 1_500, 1, 20, 2),
+    ('Use Speedup 6,000m', '6,000', 2_000, 1, 30, 3),
+    ('Use Speedup 10,000m', '10,000', 3_000, 2, 40, 4),
+    ('Use Speedup 15,000m', '15,000', 4_000, 3, 50, 5),
+]
+
+# Ranking: (rank, Chests, 60m Speedups, count of each of 500K Food, Wood, Stone and 250K Gold). The chest's name isn't
+# known yet (a brown chest with a spiral).
+WORLD_MOBILIZATION_RANKING = [
+    ('1', 250, 50, 50),
+    ('2', 200, 40, 40),
+    ('3', 150, 30, 30),
+    ('4-5', 120, 25, 25),
+    ('6-10', 100, 20, 20),
+    ('11-15', 80, 15, 15),
+    ('16-20', 60, 10, 10),
+    ('21-25', 50, 5, 8),
+    ('26-50', 30, 3, 6),
+    ('51-100', 20, 2, 4),
+    ('101-200', 10, 1, 2),
+]
+
+
+def _world_mobilization_task_line(task: str, target: str, darkstone: int, potions: int, healing: int,
+                                  chests: int) -> str:
+    return (
+        f"• **{task}** ({target})\n└ **{darkstone:,}x** {_prelude_emoji('darkstone')}Darkstone, "
+        f"**{potions}x** <:potion:1552249662960836678> AP Potion 200, "
+        f"**{healing}x** {_prelude_emoji('healing')}Healing Speedup 5m, "
+        f"**{chests}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
+def _world_mobilization_ranking_line(rank: str, chests: int, speedups: int, resources: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{chests}x** {_prelude_emoji('companion_chest')}Companion Material Custom Chest, "
+        f"**{speedups}x** {_prelude_emoji('healing')}Speedup 60m, "
+        f"**{resources}x** each of {_prelude_emoji('food')}500K Food, {_prelude_emoji('wood')}500K Wood, "
+        f"{_prelude_emoji('stone')}500K Stone and {_prelude_emoji('gold')}250K Gold"
+    )
+
+
 def _bender_call_task_line(target: int, darkstone: int, potions: int, special: str, emoji: str | None,
                            healing: int, chests: int) -> str:
     icon = f'<:{emoji}> ' if emoji else ''
@@ -3773,6 +3852,64 @@ SVS_PAGES[1:1] = [
             f'Requires at least {GOAT_MIN_POINTS:,} points.',
             '',
             *[_goat_ranking_line(*row) for row in GOAT_RANKING],
+        ],
+    },
+    {
+        'key': 'master_battlefield',
+        'label': '⚔️ Master of the Battlefield',
+        'title': 'Master of the Battlefield',
+        'lines': [
+            "Caused by Glowworm's dark ruse, inevitable battles against other Worlds have begun! Defeat enemies from "
+            'other Worlds, survive the battles, and claim the ultimate glory!',
+            '',
+            '1. Claim rewards according to the War Points acquired during the event.',
+            '2. War Points come from battles against troops of Leaders from other Worlds in the Land of the Abyss '
+            '(not from attacking Leaders of your own World); the points per bender are on the Valor page.',
+            '3. Rankings are determined by the accumulated War Points during the event, and individual rewards can be '
+            'claimed according to your rank.',
+            f'4. You must earn at least {MASTER_BATTLEFIELD_MIN_POINTS:,} points to receive ranking rewards!',
+            '',
+            '**Acquire War Points** (cumulative tiers, each claimed once you have earned that many)',
+            *[_master_task_line(*row) for row in MASTER_BATTLEFIELD_TASKS],
+        ],
+    },
+    {
+        'key': 'master_battlefield_ranking',
+        'label': '⚔️ Master of the Battlefield Ranking',
+        'title': 'Master of the Battlefield Ranking',
+        'lines': [
+            f'Requires at least {MASTER_BATTLEFIELD_MIN_POINTS:,} points.',
+            '',
+            *[_darkness_ranking_line(*row) for row in DARKNESS_RANKING],
+        ],
+    },
+    {
+        'key': 'world_mobilization',
+        'label': '⏳ World Mobilization',
+        'title': 'World Mobilization',
+        'lines': [
+            'Victory on a fierce battlefield depends on fast, precise reinforcement! Pour resources and speedups into '
+            'healing your wounded Benders, restore your Power quickly, and claim top ranking honors. Runs alongside '
+            'Master of the Battlefield.',
+            '',
+            '1. Claim rewards based on the amount of resources and speedups used during the event.',
+            '2. Earn Ranking Points by using resources and speedup items.',
+            '3. Rankings are determined by the accumulated Ranking Points during the event, and individual rewards can '
+            'be claimed according to your rank.',
+            f'4. You must earn at least {WORLD_MOBILIZATION_MIN_POINTS:,} points to receive ranking rewards!',
+            '',
+            '**Resources and Speedups Used** (each task claimed once you reach its target)',
+            *[_world_mobilization_task_line(*row) for row in WORLD_MOBILIZATION_TASKS],
+        ],
+    },
+    {
+        'key': 'world_mobilization_ranking',
+        'label': '⏳ World Mobilization Ranking',
+        'title': 'World Mobilization Ranking',
+        'lines': [
+            f'Requires at least {WORLD_MOBILIZATION_MIN_POINTS:,} points.',
+            '',
+            *[_world_mobilization_ranking_line(*row) for row in WORLD_MOBILIZATION_RANKING],
         ],
     },
     {
