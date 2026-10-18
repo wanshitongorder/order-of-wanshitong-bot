@@ -6,7 +6,10 @@
   var HASH_MAX = 60000;            // longest share link payload we try to decode
   var SCALE = 2;                   // the exported PNG is drawn at 2x by default so it stays sharp when pasted into Discord; the picker can drop it to 1x
   var SCALE_KEY = 'mgm-img-scale';
-  var HEAD = 84, LEGEND = 56, PAD = 28;
+  var HEAD = 84, PAD = 28;
+  var MAP_K = 1.2;                 // the map is drawn this much bigger than its 1000 units
+  var LEG_ROW = 32;                // height of one legend row
+  var LEG_COLS = 2;                // the legend is laid out in this many columns
   var MOVE_COLOR = '#7cc4e8';
 
   var M = window.MGM;
@@ -197,8 +200,8 @@
       var panel = cssVar('--panel', '#0f1c17'), bg = cssVar('--bg', '#0a1310');
 
       // the teams go in a column to the right of the map; measure it first so the canvas is tall enough
-      var MAPW = st.size, scratch = document.createElement('canvas').getContext('2d');
-      var blocks = summaryBlocks(s, st.note, (st.phaseNotes[st.viewPhase - 1] || '').trim(), st.phases[st.viewPhase]), SIDE = blocks.length ? 480 : 0, W = MAPW + SIDE, sumH = 0;
+      var MAPW = Math.round(st.size * MAP_K), scratch = document.createElement('canvas').getContext('2d');
+      var blocks = summaryBlocks(s, st.note, (st.phaseNotes[st.viewPhase - 1] || '').trim(), st.phases[st.viewPhase]), SIDE = 480, W = MAPW + SIDE, sumH = 0;
       scratch.font = '18px Inter, sans-serif';
       blocks.forEach(function (b) {
         if (b.head) { b.gap = sumH ? 22 : 0; b.h = 34 + b.gap; sumH += b.h; return; } // a gap above every heading but the first
@@ -207,7 +210,8 @@
         sumH += b.h;
       });
 
-      var H = HEAD + Math.max(st.size + LEGEND, sumH ? sumH + PAD * 2 : 0);
+      var legendRows = Math.ceil(Object.keys(st.types).length / LEG_COLS), legendH = 34 + legendRows * LEG_ROW; // the legend sits under the text at the bottom of the side column
+      var H = HEAD + Math.max(MAPW, PAD + sumH + PAD + legendH + PAD);
       var canvas = document.createElement('canvas');
       canvas.width = Math.round(W * SCALE);
       canvas.height = Math.round(H * SCALE);
@@ -236,6 +240,7 @@
       // map, with its own origin so the marker maths matches the on-page SVG
       ctx.save();
       ctx.translate(0, HEAD);
+      ctx.scale(MAP_K, MAP_K);
       ctx.drawImage(imgs.map, 0, 0, st.size, st.size);
 
       st.regions.forEach(function (g) {
@@ -344,41 +349,6 @@
       });
       ctx.restore();
 
-      // legend strip
-      var ly = HEAD + st.size;
-      ctx.fillStyle = panel;
-      ctx.fillRect(0, ly, MAPW, LEGEND);
-      var x = PAD;
-      Object.keys(st.types).forEach(function (k) {
-        var t = st.types[k];
-        ctx.beginPath();
-        ctx.arc(x + 11, ly + LEGEND / 2, 11, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(10,19,16,0.92)';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = t.color;
-        ctx.stroke();
-        if (t.path) {
-          ctx.save();
-          var ls = 0.6 * (t.scale || 1);
-          ctx.translate(x + 11 - 12 * ls, ly + LEGEND / 2 - 12 * ls - (t.scale ? 0 : 0.3));
-          ctx.scale(ls, ls);
-          ctx.fillStyle = t.color;
-          ctx.fill(shapeOf(t));
-          ctx.restore();
-        } else {
-          ctx.font = '600 13px Inter, "Segoe UI Symbol", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = t.color;
-          ctx.fillText(t.glyph, x + 11, ly + LEGEND / 2 + 4.5);
-        }
-        ctx.font = '500 14px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillStyle = text;
-        ctx.fillText(t.label, x + 30, ly + LEGEND / 2 + 5);
-        x += 30 + ctx.measureText(t.label).width + 26;
-      });
-
       // the teams column
       if (SIDE) {
         ctx.fillStyle = panel;
@@ -410,6 +380,41 @@
           y += b.h;
         });
       }
+      // legend, at the bottom of the side column
+      var lx0 = MAPW + PAD, ly = H - PAD - legendH, lx = lx0;
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillStyle = gold;
+      ctx.textAlign = 'left';
+      ctx.fillText('LEGEND', lx0, ly + 16);
+      Object.keys(st.types).forEach(function (k, i) {
+        var t = st.types[k], cy = ly + 34 + (i % legendRows) * LEG_ROW + 13;
+        lx = lx0 + Math.floor(i / legendRows) * Math.floor((SIDE - PAD * 2) / LEG_COLS); // fills a column top to bottom, then the next
+        ctx.beginPath();
+        ctx.arc(lx + 11, cy, 11, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(10,19,16,0.92)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = t.color;
+        ctx.stroke();
+        if (t.path) {
+          ctx.save();
+          var ls = 0.6 * (t.scale || 1);
+          ctx.translate(lx + 11 - 12 * ls, cy - 12 * ls - (t.scale ? 0 : 0.3));
+          ctx.scale(ls, ls);
+          ctx.fillStyle = t.color;
+          ctx.fill(shapeOf(t));
+          ctx.restore();
+        } else {
+          ctx.font = '600 13px Inter, "Segoe UI Symbol", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.glyph, lx + 11, cy + 4.5);
+        }
+        ctx.font = '500 14px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = text;
+        ctx.fillText(t.label, lx + 30, cy + 5);
+      });
       return canvas;
     });
   }

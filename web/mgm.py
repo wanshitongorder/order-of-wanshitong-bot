@@ -148,11 +148,6 @@ _MGM_BODY = """  <section class="mgm">
           <input id="mgm-file" type="file" accept=".json,application/json" hidden>
           <p class="mgm-muted mgm-share-note">The image, link and files hold your plan and names; nothing goes through our server.</p>
         </div>
-        <details class="mgm-card mgm-list-card" id="mgm-list-wrap">
-          <summary class="mgm-eyebrow">MARKER LIST (TEXT)</summary>
-          <p class="mgm-muted mgm-share-note" id="mgm-list-status" role="status" aria-live="polite"></p>
-          <ol class="mgm-list" id="mgm-list"></ol>
-        </details>
       </aside>
 
       <dialog class="mgm-dialog" id="mgm-editor" aria-labelledby="mgm-editor-title">
@@ -211,7 +206,7 @@ _MGM_BODY = """  <section class="mgm">
           <li><b>Add marker</b> opens the marker types; pick one, then click the map. <b>Drag</b> a marker to move it, or the empty map to pan. <b>Click</b> a marker to rename, resize, duplicate or delete it.</li>
           <li><b>Ctrl + wheel</b> or a pinch zooms around the cursor; double-click zooms in.</li>
           <li>The <b>magnet</b> button snaps markers to a nearby Vault, Tower or Post, and the ends of arrows to a nearby marker or building (hold <b>Alt</b> to place freely). <b>Arrow keys</b> nudge the selected marker, <b>Shift</b> for bigger steps.</li>
-          <li><b>Names</b> labels the Vault, Posts and Towers on screen (not in the exported image). The <b>Marker list</b> in the side panel is a text version of the map: pick an entry to edit it.</li>
+          <li><b>Names</b> labels the Vault, Posts and Towers on screen (not in the exported image).</li>
           <li>Tag a marker with a <b>phase</b> (Opening, Mid or Endgame) in its editor, then use the phase buttons above the map to show one phase at a time; markers with no phase show in every phase, and an arrow with none follows the marker it connects to. A new marker takes the phase being shown (one phase is always selected).</li>
           <li>The <b>Plans</b> card keeps up to 12 plans in this browser: switch between them, make a new one (it keeps your teams), duplicate or delete the open one. A plan is named by its title; opening a plan file or a shared link adds it as a new plan.</li>
           <li>Make <b>teams</b> (Alpha, Beta, Omega, Anklebiters...) with a purpose, a leader and members, then click a marker or a <b>Vault, Tower or Post</b> to assign them.</li>
