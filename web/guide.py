@@ -41,7 +41,7 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
     (
         "timers", "Timers",
         [
-            ("/gathertimer [resource] [hours] [minutes] [seconds] [rarity]", "Set manual gatherer timers (food, wood, stone, gold) and airship slot timers (set by slot rarity) and get a DM or channel ping when each is done. It opens a panel without arguments. It starts that timer directly if a resource argument is provided.", False),
+            ("/gathertimer [resource] [hours] [minutes] [seconds] [rarity]", "Set manual gatherer timers (food, wood, stone, gold) and airship slot timers (set by slot rarity) and get a DM or channel ping when each is done. It opens a panel without arguments. It starts that timer directly if a resource argument is provided. The panel's Upload screenshots button sets the gatherer timers from Troop Management screenshots (open the troop list on the right edge of the game screen, screenshot, scroll and screenshot again with at least one troop overlapping, then upload them in order).", False),
         ],
     ),
     (
