@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import statistics
 
 import discord
 
@@ -29,6 +30,10 @@ IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 UPLOAD_LIMIT = 10  # Discord's file upload field takes at most 10 files per submit
 MAX_PAGES = 30  # screenshots per import, to protect the free OCR quotas
+NEAR_HOURS = 6  # another stored invasion this close to the chosen time is flagged
+OUTLIER_MIN_HISTORY = 3  # earlier invasions a player needs before their damage is compared with their usual
+OUTLIER_LOW, OUTLIER_HIGH = 0.25, 4.0  # damage under 25% or over 400% of the player's median is flagged
+OUTLIER_LIMIT = 10  # listed outliers before "and N more"
 
 
 def _lines(rows: list[dict]) -> str:
@@ -88,6 +93,7 @@ class DateTimeModal(discord.ui.Modal, title="Invasion date and time (UTC)"):
             return
         self.form.date, self.form.time = date, time
         self.form.exists = await database.invasion_exists(self.form.guild_id, invasion_id(date, time))
+        await self.form.refresh_checks()
         await interaction.response.edit_message(embed=self.form.embed(), view=self.form.rebuild())
 
 
@@ -228,6 +234,7 @@ class ResolveNamesView(discord.ui.View):
 
     async def _back(self, interaction: discord.Interaction) -> None:
         self.stop()
+        await self.form.refresh_checks()
         await interaction.response.edit_message(embed=self.form.embed(), view=self.form.rebuild())
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -247,6 +254,7 @@ class InvasionUploadView(discord.ui.View):
         self.notes: list[str] = []
         self.rows: list[dict] = []  # the merged, name-matched list
         self.warnings: list[str] = []
+        self.checks: list[str] = []  # warnings about the chosen time and the damage numbers, see refresh_checks
         self.busy = False  # screenshots are being read: buttons are off
         self.date: str | None = None
         self.time: str | None = None
@@ -267,6 +275,45 @@ class InvasionUploadView(discord.ui.View):
 
     def used_ids(self) -> set[int]:
         return {r["player_id"] for r in self.rows if r.get("player_id")}
+
+    @property
+    def all_warnings(self) -> list[str]:
+        return self.warnings + self.checks
+
+    async def refresh_checks(self) -> None:
+        """Compare the upload with what is stored: another invasion close to the chosen time, an existing one with a
+        different boss, difficulty or level, and players whose damage is far from their usual. Advisory only.
+        """
+        checks: list[str] = []
+        if self.date and self.time:
+            inv_id = invasion_id(self.date, self.time)
+            when = f"{self.date}T{self.time}"
+            stored = await database.get_stored_invasion(self.guild_id, inv_id)
+            if stored:
+                differs = [
+                    f"{label} {old} → {new}"
+                    for label, old, new in (("boss", stored["boss"], self.boss), ("difficulty", stored["difficulty"], self.difficulty), ("level", stored["level"], self.level))
+                    if new and old != new
+                ]
+                if differs:
+                    checks.append(f"This time is already stored and Confirm would change it: {', '.join(differs)}.")
+            for near in await database.get_invasions_near(self.guild_id, when, NEAR_HOURS, inv_id):
+                level = f" L{near['level']}" if near.get("level") else ""
+                checks.append(f"Another invasion is stored close to this time: {near['boss']}{level} at {near['date_utc'].replace('T', ' ')} UTC.")
+            ids = [r["player_id"] for r in self.saved_rows]
+            history = await database.get_player_damage_history(self.guild_id, ids, inv_id)
+            odd = []
+            for row in self.saved_rows:
+                past = history.get(row["player_id"], [])
+                if len(past) < OUTLIER_MIN_HISTORY:
+                    continue
+                usual = statistics.median(past)
+                if usual > 0 and not OUTLIER_LOW * usual <= row["score"] <= OUTLIER_HIGH * usual:
+                    odd.append(f"**{row['name']}** {row['score']:,} (usually about {int(usual):,})")
+            checks += [f"Damage far from the player's usual: {text}." for text in odd[:OUTLIER_LIMIT]]
+            if len(odd) > OUTLIER_LIMIT:
+                checks.append(f"…and {len(odd) - OUTLIER_LIMIT} more players with unusual damage.")
+        self.checks = checks
 
     @property
     def ready(self) -> bool:
@@ -291,7 +338,7 @@ class InvasionUploadView(discord.ui.View):
         except discord.HTTPException:
             return "Couldn't download the attachments. Try again."
         try:
-            pages, notes, reports = await invasion_reader.read_pages(images)
+            pages, notes, reports = await invasion_reader.read_pages(images, self.guild_id)
         except invasion_reader.ReadError as exc:
             return str(exc)
         self.pages.extend(pages)
@@ -318,6 +365,7 @@ class InvasionUploadView(discord.ui.View):
         async def callback(interaction: discord.Interaction) -> None:
             on_pick(select.values[0])
             await interaction.response.edit_message(embed=self.embed(), view=self.rebuild())
+            await self.refresh_checks()
 
         select.callback = callback
         return select
@@ -362,8 +410,8 @@ class InvasionUploadView(discord.ui.View):
             self.add_item(resolve)
 
         confirm = discord.ui.Button(
-            label="Save anyway" if (self.warnings or pending) else "Confirm", row=4, disabled=not self.ready,
-            style=discord.ButtonStyle.danger if (self.warnings or pending) else discord.ButtonStyle.success,
+            label="Save anyway" if (self.all_warnings or pending) else "Confirm", row=4, disabled=not self.ready,
+            style=discord.ButtonStyle.danger if (self.all_warnings or pending) else discord.ButtonStyle.success,
         )
         confirm.callback = self._confirm
         cancel = discord.ui.Button(label="Cancel", row=4, style=discord.ButtonStyle.secondary)
@@ -415,7 +463,7 @@ class InvasionUploadView(discord.ui.View):
         embed = discord.Embed(
             title="Invasion import",
             description=description,
-            color=discord.Color.orange() if (self.warnings or unresolved) else discord.Color.green(),
+            color=discord.Color.orange() if (self.all_warnings or unresolved) else discord.Color.green(),
         )
         embed.add_field(name="When (UTC)", value=f"{self.date} {self.time}" if self.date else "not set", inline=True)
         embed.add_field(name="Boss", value=self.boss or "not set", inline=True)
@@ -423,8 +471,8 @@ class InvasionUploadView(discord.ui.View):
         embed.add_field(name="MVP (highest damage)", value=f"**{top['name']}** — {top['score']:,}" if top else "none", inline=False)
         if self.reports:
             embed.add_field(name="📷 Screenshots", value=self._screenshot_lines(), inline=False)
-        if self.warnings:
-            embed.add_field(name="⚠️ Check these", value=_clip(["• " + w for w in self.warnings]), inline=False)
+        if self.all_warnings:
+            embed.add_field(name="⚠️ Check these", value=_clip(["• " + w for w in self.all_warnings]), inline=False)
         footer = f"{len(self.pages)} screenshot(s) read • {len(saved)} of {len(self.rows)} players will be saved"
         if self.busy:
             footer = "⏳ Reading the screenshots, this takes a few seconds per image…"
@@ -438,7 +486,8 @@ class InvasionUploadView(discord.ui.View):
             "invasion_id": invasion_id(self.date, self.time), "date_utc": f"{self.date}T{self.time}",
             "boss": self.boss, "difficulty": self.difficulty, "level": self.level,
         }
-        summary = await database.save_invasion(self.guild_id, meta, self.saved_rows)
+        summary = await database.save_invasion(
+            self.guild_id, meta, self.saved_rows, interaction.user.id, interaction.user.display_name)
         await database.save_aliases(
             self.guild_id,
             [(normalize(r["read_name"]), r["player_id"]) for r in self.rows if r.get("picked") and r.get("read_name")],
