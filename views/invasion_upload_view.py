@@ -345,6 +345,7 @@ class InvasionUploadView(discord.ui.View):
         self.reports.extend({**report, "filename": a.filename} for report, a in zip(reports, attachments))
         self.notes = list(dict.fromkeys(self.notes + notes))
         self.rows, self.warnings = await invasion_reader.assemble(self.guild_id, self.pages, self.notes, self.rows)
+        await self.refresh_checks()
         self.warnings += [
             f"Screenshot {n} (`{r['filename']}`) isn't an Invasion Rankings page, so it was ignored."
             for n, r in enumerate(self.reports, start=1) if r.get("not_invasion")
@@ -364,8 +365,8 @@ class InvasionUploadView(discord.ui.View):
 
         async def callback(interaction: discord.Interaction) -> None:
             on_pick(select.values[0])
-            await interaction.response.edit_message(embed=self.embed(), view=self.rebuild())
             await self.refresh_checks()
+            await interaction.response.edit_message(embed=self.embed(), view=self.rebuild())
 
         select.callback = callback
         return select

@@ -19,13 +19,13 @@ PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("⏱️", "Timers", ("gathertimer",)),
     ("⚔️", "MGM", ("mgmteams",)),
     ("🎉", "Fun", ("iroh", "benderquiz")),
-    ("📥", "Data uploads", ("uploadinvasion", "uploadplayerstats")),
+    ("📥", "Data uploads", ("uploadinvasion", "uploadplayerstats", "uploadlog")),
     ("🛠️", "General", ("ping", "help")),
 ]
 ADMIN_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings", "reportpanel")),
     ("👥", "Player links", ("linkplayer", "unlinkplayer", "playerlinks")),
-    ("🛡️", "Server admin", ("addserver", "customservers", "matchavatar", "rematch", "avatarskins")),
+    ("🛡️", "Server admin", ("addserver", "customservers", "botusage", "matchavatar", "rematch", "avatarskins")),
 ]
 HIDDEN_PREFIX = "[Dev]"  # dev-only commands are left out of /help
 
@@ -153,12 +153,14 @@ DETAILS: dict[str, str] = {
     "sync": "Manually import an alliance export. Re-uploading an identical file does nothing.",
     "setupeventpanel": "Registers where event reminders are posted and which role is pinged. Requires `/setserver` first, and the bot needs permission to send messages, embed links and mention that role there.",
     "eventreminders": "Choose which events are included in reminders. Everything is on by default; newly added events are on automatically.",
-    "rolesettings": "Use the buttons to pick the roles for `/stats`, `/playerstats` and `/mgmteams`; only members with one of the chosen roles (and administrators) can then use the command. Leave the popup empty to open a command back up to its default: `/stats` and `/playerstats` start open to everyone, `/mgmteams` starts for administrators only. In the special servers a third button picks the roles allowed to use the uploads (`/uploadinvasion` and `/uploadplayerstats`), which are for administrators only until a role is chosen. The last button changes the role event reminders ping (needs `/setupeventpanel` first).",
+    "rolesettings": "Use the buttons to pick the roles for `/stats`, `/playerstats` and `/mgmteams`; only members with one of the chosen roles (and administrators) can then use the command. Leave the popup empty to open a command back up to its default: `/stats` and `/playerstats` start open to everyone, `/mgmteams` starts for administrators only. In the special servers a third button picks the roles allowed to use the uploads (`/uploadinvasion`, `/uploadplayerstats` and `/uploadlog`), which are for administrators only until a role is chosen. The last button changes the role event reminders ping (needs `/setupeventpanel` first).",
     "linkplayer": "Links an in-game player to a Discord member so `/playerstats` can default to them and profiles show who they are. A member can have several players (alts); a player has one owner, and re-linking replaces the old owner.",
     "unlinkplayer": "Removes a player's Discord link.",
     "alliancestats": "The same leaderboards as `/stats`, limited to one of the server's top alliances; pick the alliance from the list. The overview shows its tag and avatar. Growth compares weeks collected by the daily update, except for this server's own alliance, whose older synced weeks are used too.",
     "uploadinvasion": "Add an invasion from Invasion Rankings screenshots. The form reads the names and damage, lets you resolve names it wasn't sure about, and asks for the boss, difficulty, level and date. The result is stored like an invasion from a `/sync`, so a later sync of it updates the same rows.",
     "uploadplayerstats": "Fix players' PVP points and total gathered resources from screenshots of their profiles. Press Add screenshots (one per player, as many as you need), check what was read next to the stored numbers, then press Apply. The numbers are kept until the daily update reports higher ones; power is only shown, never changed.",
+    "uploadlog": "Lists the latest invasion, player stats and gatherer timer (screenshot) uploads with who made them and when. **Undo last invasion upload** puts the invasion back as it was before the latest upload (a new invasion is removed; a re-upload gets its old damage rows back). Only the latest invasion upload can be undone; the other uploads are logged but can't be undone.",
+    "botusage": "Shows how often each command was used and how each OCR reader (OCR.space, Groq, Hugging Face, Gemini) did on uploads: ok, suspicious (the page looked wrong and a fallback was asked) or error, plus the latest reader errors. Pick the last 7, 30 or 90 days.",
     "matchavatar": "Walks through the player avatars the automatic matcher couldn't place and lets you pick their frame and portrait by hand.",
     "rematch": "Review avatars that are already matched and change their frame or portrait. Give `avatar` to review just one.",
     "avatarskins": "Labelled galleries of the avatars, frames and portraits that are still unmatched, to help you spot them.",

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 import datetime
+import json
 import logging
 import os
 import re
@@ -315,11 +316,49 @@ CREATE TABLE IF NOT EXISTS roster_changes (
 );
 
 CREATE INDEX IF NOT EXISTS idx_roster_changes_pending ON roster_changes(guild_id, alliance, report_id);
+
+-- Who uploaded what (/uploadinvasion, /uploadplayerstats) and when. An invasion upload keeps a JSON snapshot of the rows it
+-- replaced (snapshot), which /uploadlog uses to undo the latest one; undone_at is set once it has been undone.
+CREATE TABLE IF NOT EXISTS upload_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    kind TEXT NOT NULL,  -- 'invasion' or 'playerstats'
+    user_id TEXT,
+    user_name TEXT,
+    created_at INTEGER NOT NULL,  -- unix seconds
+    summary TEXT NOT NULL,
+    ref TEXT,  -- the invasion_id for an invasion upload
+    snapshot TEXT,
+    undone_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_upload_log_guild ON upload_log(guild_id, id);
+
+-- One row per completed slash command (/botusage), and one per OCR reader attempt on an upload (outcome 'ok' when its rows
+-- were used, 'suspicious' when the page looked wrong and a fallback was consulted, 'error' when the reader raised).
+CREATE TABLE IF NOT EXISTS command_usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT,
+    command TEXT NOT NULL,
+    user_id TEXT,
+    used_at INTEGER NOT NULL  -- unix seconds
+);
+CREATE INDEX IF NOT EXISTS idx_command_usage_time ON command_usage(used_at);
+
+CREATE TABLE IF NOT EXISTS reader_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT,
+    command TEXT NOT NULL,  -- 'uploadinvasion' or 'uploadplayerstats'
+    reader TEXT NOT NULL,  -- OCR.space, Groq, Hugging Face or Gemini
+    outcome TEXT NOT NULL,
+    error TEXT,
+    created_at INTEGER NOT NULL  -- unix seconds
+);
+CREATE INDEX IF NOT EXISTS idx_reader_log_time ON reader_log(created_at);
 CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
 
-# Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /uploadinvasion and /uploadplayerstats.
+# Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /uploadinvasion, /uploadplayerstats and /uploadlog.
 # Roles live in command_roles; guild_settings.stats_role_id / playerstats_role_id are the old single-role columns, only
 # read once to fill command_roles.
 COMMAND_ROLE_KEYS = ("stats", "playerstats", "upload", "mgmteams")
@@ -2333,17 +2372,69 @@ async def invasion_exists(guild_id: int, invasion_id: str) -> bool:
             return await cur.fetchone() is not None
 
 
-async def save_invasion(guild_id: int, meta: dict, players: list[dict]) -> dict:
+async def _recompute_invasion(db: aiosqlite.Connection, gid: str, invasion_id: str) -> tuple:
+    """
+    Recompute ranks, participants, total damage and the MVP (highest damage) of one invasion from its invasion_players rows.
+    Returns (participants, total, mvp_id, mvp_name, mvp_damage); the MVP fields are None when no rows are left.
+    """
+    await db.execute(
+        """
+        UPDATE invasion_players SET rank = (
+            SELECT COUNT(*) + 1 FROM invasion_players b
+            WHERE b.guild_id = invasion_players.guild_id AND b.invasion_id = invasion_players.invasion_id
+              AND b.damage > invasion_players.damage
+        ) WHERE guild_id = ? AND invasion_id = ?
+        """,
+        (gid, invasion_id),
+    )
+    async with db.execute(
+        "SELECT COUNT(*), SUM(damage) FROM invasion_players WHERE guild_id = ? AND invasion_id = ?", (gid, invasion_id)
+    ) as cur:
+        participants, total = await cur.fetchone()
+    async with db.execute(
+        """
+        SELECT player_id, player_name_snapshot, damage FROM invasion_players
+        WHERE guild_id = ? AND invasion_id = ? ORDER BY damage DESC, rank LIMIT 1
+        """,
+        (gid, invasion_id),
+    ) as cur:
+        top = await cur.fetchone()
+    mvp_id, mvp_name, mvp_damage = tuple(top) if top else (None, None, None)
+    await db.execute(
+        """
+        UPDATE invasions SET participants = ?, total_damage = ?, mvp_player_id = ?, mvp_name_snapshot = ?
+        WHERE guild_id = ? AND invasion_id = ?
+        """,
+        (participants, total, mvp_id, mvp_name, gid, invasion_id),
+    )
+    return participants, total, mvp_id, mvp_name, mvp_damage
+
+
+async def save_invasion(guild_id: int, meta: dict, players: list[dict], user_id: int = 0, user_name: str = "") -> dict:
     """
     Store an invasion entered by hand (from the rankings screenshots) in invasions + invasion_players, the tables /sync fills, under
     the same id format so a later /sync of it updates the same rows. players: rank/name/score(=damage)/player_id. Existing damage
-    rows of other players are kept; ranks, participants, total damage and the MVP (highest damage) are recomputed from all rows.
+    rows of other players are kept; ranks, participants, total damage and MVP (highest damage) are recomputed from all rows.
+    The upload is logged in upload_log with a snapshot of the rows it replaces, so undo_last_invasion_upload can restore them.
     Returns the aggregates plus the boss.
     """
     gid = str(guild_id)
     iso = datetime.date.fromisoformat(meta["date_utc"][:10]).isocalendar()
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("PRAGMA foreign_keys = ON;")
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT * FROM invasions WHERE guild_id = ? AND invasion_id = ?", (gid, meta["invasion_id"])) as cur:
+            before = await cur.fetchone()
+        ids = [p["player_id"] for p in players]
+        old_players = []
+        if ids:
+            async with db.execute(
+                f"SELECT * FROM invasion_players WHERE guild_id = ? AND invasion_id = ? AND player_id IN ({','.join('?' * len(ids))})",
+                (gid, meta["invasion_id"], *ids),
+            ) as cur:
+                old_players = [dict(r) for r in await cur.fetchall()]
+        snapshot = {"invasion": dict(before) if before else None, "players": old_players, "player_ids": ids}
+        db.row_factory = None
         await db.execute(
             """
             INSERT INTO invasions (guild_id, invasion_id, date_utc, boss, difficulty, level, iso_year, iso_week)
@@ -2363,34 +2454,16 @@ async def save_invasion(guild_id: int, meta: dict, players: list[dict]) -> dict:
             """,
             [(gid, meta["invasion_id"], p["player_id"], p["name"], p["score"]) for p in players],
         )
+        participants, total, mvp_id, mvp_name, mvp_damage = await _recompute_invasion(db, gid, meta["invasion_id"])
         await db.execute(
-            """
-            UPDATE invasion_players SET rank = (
-                SELECT COUNT(*) + 1 FROM invasion_players b
-                WHERE b.guild_id = invasion_players.guild_id AND b.invasion_id = invasion_players.invasion_id
-                  AND b.damage > invasion_players.damage
-            ) WHERE guild_id = ? AND invasion_id = ?
-            """,
-            (gid, meta["invasion_id"]),
-        )
-        async with db.execute(
-            "SELECT COUNT(*), SUM(damage) FROM invasion_players WHERE guild_id = ? AND invasion_id = ?", (gid, meta["invasion_id"])
-        ) as cur:
-            participants, total = await cur.fetchone()
-        async with db.execute(
-            """
-            SELECT player_id, player_name_snapshot, damage FROM invasion_players
-            WHERE guild_id = ? AND invasion_id = ? ORDER BY damage DESC, rank LIMIT 1
-            """,
-            (gid, meta["invasion_id"]),
-        ) as cur:
-            mvp_id, mvp_name, mvp_damage = await cur.fetchone()
-        await db.execute(
-            """
-            UPDATE invasions SET participants = ?, total_damage = ?, mvp_player_id = ?, mvp_name_snapshot = ?
-            WHERE guild_id = ? AND invasion_id = ?
-            """,
-            (participants, total, mvp_id, mvp_name, gid, meta["invasion_id"]),
+            "INSERT INTO upload_log (guild_id, kind, user_id, user_name, created_at, summary, ref, snapshot) "
+            "VALUES (?, 'invasion', ?, ?, ?, ?, ?, ?)",
+            (
+                gid, str(user_id), user_name, int(time.time()),
+                f"{meta['boss']} {meta['difficulty']} Lv.{meta['level']} of {meta['date_utc'].replace('T', ' ')} UTC: "
+                f"{len(players)} player(s), MVP {mvp_name}" + (" (invasion already existed)" if before else ""),
+                meta["invasion_id"], json.dumps(snapshot),
+            ),
         )
         await db.commit()
     return {
@@ -2448,6 +2521,149 @@ async def get_player_damage_history(guild_id: int, player_ids: list[int], exclud
                 if len(rows) < per_player:
                     rows.append(damage)
     return history
+
+
+async def log_command_use(guild_id: Optional[int], command: str, user_id: int) -> None:
+    """Record one completed slash command; a failure here is logged and never raised."""
+    try:
+        async with aiosqlite.connect(DB_PATH) as db:
+            await db.execute(
+                "INSERT INTO command_usage (guild_id, command, user_id, used_at) VALUES (?, ?, ?, ?)",
+                (str(guild_id) if guild_id else None, command, str(user_id), int(time.time())),
+            )
+            await db.commit()
+    except Exception:
+        logger.exception("Couldn't log command use")
+
+
+async def log_reader_event(guild_id: Optional[int], command: str, reader: str, outcome: str, error: str = "") -> None:
+    """Record one OCR reader attempt (outcome 'ok', 'suspicious' or 'error'); a failure here is logged and never raised."""
+    try:
+        async with aiosqlite.connect(DB_PATH) as db:
+            await db.execute(
+                "INSERT INTO reader_log (guild_id, command, reader, outcome, error, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (str(guild_id) if guild_id else None, command, reader, outcome, error[:200] or None, int(time.time())),
+            )
+            await db.commit()
+    except Exception:
+        logger.exception("Couldn't log reader event")
+
+
+async def get_usage_summary(days: int) -> dict:
+    """
+    Usage of the last `days` days: {commands: [(name, count)] busiest first, readers: {reader: {outcome: count}},
+    errors: the 5 newest reader errors as {created_at, reader, command, error}}.
+    """
+    since = int(time.time()) - days * 86400
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT command, COUNT(*) AS n FROM command_usage WHERE used_at >= ? GROUP BY command ORDER BY n DESC, command", (since,)
+        ) as cur:
+            commands = [(r["command"], r["n"]) for r in await cur.fetchall()]
+        readers: dict[str, dict[str, int]] = {}
+        async with db.execute(
+            "SELECT reader, outcome, COUNT(*) AS n FROM reader_log WHERE created_at >= ? GROUP BY reader, outcome", (since,)
+        ) as cur:
+            for r in await cur.fetchall():
+                readers.setdefault(r["reader"], {})[r["outcome"]] = r["n"]
+        async with db.execute(
+            "SELECT created_at, reader, command, error FROM reader_log WHERE outcome = 'error' AND created_at >= ? "
+            "ORDER BY id DESC LIMIT 5", (since,)
+        ) as cur:
+            errors = [dict(r) for r in await cur.fetchall()]
+    return {"commands": commands, "readers": readers, "errors": errors}
+
+
+async def prune_usage_logs(days: int = 180) -> None:
+    """Delete command_usage and reader_log rows older than `days` days."""
+    cutoff = int(time.time()) - days * 86400
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM command_usage WHERE used_at < ?", (cutoff,))
+        await db.execute("DELETE FROM reader_log WHERE created_at < ?", (cutoff,))
+        await db.commit()
+
+
+async def log_upload(guild_id: int, kind: str, user_id: int, user_name: str, summary: str) -> None:
+    """Add a row to upload_log for an upload that has nothing to undo (/uploadplayerstats)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "INSERT INTO upload_log (guild_id, kind, user_id, user_name, created_at, summary) VALUES (?, ?, ?, ?, ?, ?)",
+            (str(guild_id), kind, str(user_id), user_name, int(time.time()), summary),
+        )
+        await db.commit()
+
+
+async def get_upload_log(guild_id: int, limit: int = 15) -> list[dict]:
+    """The guild's latest uploads, newest first, as {id, kind, user_id, user_name, created_at, summary, ref, undone_at}."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT id, kind, user_id, user_name, created_at, summary, ref, undone_at FROM upload_log "
+            "WHERE guild_id = ? ORDER BY id DESC LIMIT ?",
+            (str(guild_id), limit),
+        ) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_last_undoable_upload(guild_id: int) -> Optional[dict]:
+    """The newest invasion upload that has not been undone, as an upload_log row without its snapshot, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT id, user_name, created_at, summary, ref FROM upload_log "
+            "WHERE guild_id = ? AND kind = 'invasion' AND undone_at IS NULL ORDER BY id DESC LIMIT 1",
+            (str(guild_id),),
+        ) as cur:
+            row = await cur.fetchone()
+    return dict(row) if row else None
+
+
+async def undo_last_invasion_upload(guild_id: int, log_id: int) -> Optional[str]:
+    """
+    Undo the invasion upload log_id, which must still be the guild's newest un-undone invasion upload (so a snapshot
+    never has a later one on top of it). An invasion the upload created is deleted; one that existed gets its meta and the
+    replaced damage rows back and the players the upload added removed, then ranks, totals and the MVP are recomputed.
+    Returns the invasion id, or None if that upload is no longer the latest one to undo.
+    """
+    gid = str(guild_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("PRAGMA foreign_keys = ON;")
+        async with db.execute(
+            "SELECT id, ref, snapshot FROM upload_log WHERE guild_id = ? AND kind = 'invasion' AND undone_at IS NULL "
+            "ORDER BY id DESC LIMIT 1",
+            (gid,),
+        ) as cur:
+            row = await cur.fetchone()
+        if row is None or row[0] != log_id:
+            return None
+        _, inv_id, raw = row
+        snap = json.loads(raw)
+        before, old_players = snap["invasion"], snap["players"]
+        if before is None:
+            await db.execute("DELETE FROM invasion_players WHERE guild_id = ? AND invasion_id = ?", (gid, inv_id))
+            await db.execute("DELETE FROM invasions WHERE guild_id = ? AND invasion_id = ?", (gid, inv_id))
+        else:
+            ids = snap["player_ids"]
+            if ids:
+                await db.execute(
+                    f"DELETE FROM invasion_players WHERE guild_id = ? AND invasion_id = ? AND player_id IN ({','.join('?' * len(ids))})",
+                    (gid, inv_id, *ids),
+                )
+            await db.executemany(
+                "INSERT INTO invasion_players (guild_id, invasion_id, player_id, player_name_snapshot, damage, rank) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                [(gid, inv_id, r["player_id"], r["player_name_snapshot"], r["damage"], r["rank"]) for r in old_players],
+            )
+            await db.execute(
+                "UPDATE invasions SET date_utc = ?, boss = ?, difficulty = ?, level = ?, iso_year = ?, iso_week = ? "
+                "WHERE guild_id = ? AND invasion_id = ?",
+                (before["date_utc"], before["boss"], before["difficulty"], before["level"], before["iso_year"], before["iso_week"], gid, inv_id),
+            )
+            await _recompute_invasion(db, gid, inv_id)
+        await db.execute("UPDATE upload_log SET undone_at = ? WHERE id = ?", (int(time.time()), log_id))
+        await db.commit()
+    return inv_id
 
 
 async def get_player_latest_stats(guild_id: int, player_id: int) -> Optional[dict]:
