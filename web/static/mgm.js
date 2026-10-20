@@ -51,7 +51,7 @@
   var el = function (id) { return document.getElementById(id); };
   var ui = {
     title: el('mgm-title'), note: el('mgm-note'), noteCount: el('mgm-note-count'), pnote: el('mgm-pnote'), pnoteTitle: el('mgm-pnote-title'), pnoteCount: el('mgm-pnote-count'), zone: el('mgm-zone'), add: el('mgm-add'), undo: el('mgm-undo'), redo: el('mgm-redo'),
-    zoomIn: el('mgm-zoom-in'), zoomOut: el('mgm-zoom-out'), reset: el('mgm-reset'), snap: el('mgm-snap'), names: el('mgm-names'), list: el('mgm-list'), listStatus: el('mgm-list-status'), sample: el('mgm-sample'), clear: el('mgm-clear'), full: el('mgm-full'), layout: el('mgm-layout'), legend: el('mgm-legend'), side: el('mgm-side'),
+    zoomIn: el('mgm-zoom-in'), zoomOut: el('mgm-zoom-out'), reset: el('mgm-reset'), snap: el('mgm-snap'), names: el('mgm-names'), sample: el('mgm-sample'), clear: el('mgm-clear'), full: el('mgm-full'), layout: el('mgm-layout'), legend: el('mgm-legend'), side: el('mgm-side'),
     hint: el('mgm-hint'), types: el('mgm-add-types'), addRow: el('mgm-add-types'), stageWrap: el('mgm-stage-wrap'),
     dlg: el('mgm-editor'), form: el('mgm-editor-form'), edLabel: el('mgm-ed-label'), edSize: el('mgm-ed-size'), edSizeVal: el('mgm-ed-size-val'),
     edTypes: el('mgm-ed-types'), edDel: el('mgm-ed-del'), edDup: el('mgm-ed-dup'), edCancel: el('mgm-ed-cancel'), edX: el('mgm-editor-x'),
@@ -284,7 +284,7 @@
   function redo() { flushNudge(); if (!redoStack.length) return; undoStack.push(snap()); restore(redoStack.pop()); }
   function changed() {
     renderMarkers();
-    renderList();
+    labelMap();
     renderTeams();
     syncButtons();
     saveDraft();
@@ -337,19 +337,25 @@
     renderStart();
     renderNames();
     renderMarkers();
-    renderList();
+    labelMap();
   }
 
   /* ---------- phases: the toolbar picks which phase the map shows; a marker with no phase is in every one ---------- */
   /* A movement arrow with no phase of its own follows the marker it is connected to (an end within LINK_R of a pin; the end it
-     points at first), so the arrow, its Rally and their briefing group stay together. */
+     points at first), so the arrow, its Rally and their briefing group stay together. A marker with no phase of its own (a
+     flag that shows in every phase) at that end wins: the arrow stays in every phase too, instead of vanishing from the
+     phases where a later phase's marker (a Hold or Post on the same building) isn't shown. */
   function linkedMarker(a) {
     var ends = [[a.x2, a.y2], [a.x, a.y]];
     for (var i = 0; i < ends.length; i++) {
+      var phased = null;
       for (var j = 0; j < markers.length; j++) {
         var k = markers[j];
-        if (k.type !== 'move' && k.phase && dist(ends[i], [k.x, k.y]) <= LINK_R) return k;
+        if (k.type === 'move' || dist(ends[i], [k.x, k.y]) > LINK_R) continue;
+        if (!k.phase) return null;
+        phased = phased || k;
       }
+      if (phased) return phased;
     }
     return null;
   }
@@ -384,7 +390,7 @@
     if (sel && !visible(sel)) selectedId = null;
     if (!gMarkers) return;
     renderMarkers();
-    renderList();
+    labelMap();
   }
   function buildPhaseControls() {
     [1, 2, 3].forEach(function (key) {
@@ -417,24 +423,7 @@
     renderNames();
   }
 
-  /* ---------- text version of the map (for screen readers and anyone who prefers a list) ---------- */
-  function compass(x, y) { // the map in thirds: "upper left", "centre", "lower right"...
-    var row = y < size / 3 ? 'upper' : y > size * 2 / 3 ? 'lower' : 'middle', col = x < size / 3 ? 'left' : x > size * 2 / 3 ? 'right' : 'centre';
-    return row === 'middle' && col === 'centre' ? 'centre' : row === 'middle' ? 'middle ' + col : col === 'centre' ? row + ' centre' : row + ' ' + col;
-  }
-  function buildingAt(x, y) { // the Vault, Tower or Post a marker sits on or near
-    var best = null, bestD = 40;
-    regions.forEach(function (g) {
-      if (!BUILDING_TYPES[g.type]) return;
-      var d = dist([x, y], g.anchor);
-      if (d <= bestD) { best = g; bestD = d; }
-    });
-    return best;
-  }
-  function placeOf(x, y) { // that building's name, else the part of the map
-    var g = buildingAt(x, y);
-    return g ? g.name : 'the ' + compass(x, y);
-  }
+  /* ---------- plan steps (used by the Discord briefing) ---------- */
   /* The plan as steps: a Movement that ends where a Rally sits is one step ("Move and Rally from A to B"), shown where the first
      of the two comes in the plan. Any other marker is a step of its own, in the `rally` slot. Each Rally joins at most one Movement. placeAt(x, y) names the spot ('' when nowhere in
      particular); the list and the Discord briefing each pass their own. Returns [{ move, rally }] with either one possibly null. */
@@ -458,54 +447,9 @@
     });
     return steps;
   }
-  function markerName(m) { return TYPES[m.type].label + (m.label && m.label !== TYPES[m.type].label ? ' "' + m.label + '"' : ''); }
-  function phaseText(m) { var p = phaseOf(m); return p ? ' (' + PHASES[p] + ')' : ''; }
-  function teamNames(ids) { return teamsOf(ids).map(function (t) { return t.name; }).join(', '); }
-  function listButton(li, text, onOpen) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'mgm-list-btn';
-    b.textContent = text;
-    b.addEventListener('click', onOpen);
-    li.appendChild(b);
-  }
-  function listItem(text, onOpen, extraText, onExtra) { // extra: a second button on the same line (the Movement of a combined step)
-    var li = document.createElement('li');
-    listButton(li, text, onOpen);
-    if (extraText) { li.appendChild(document.createTextNode(' ')); listButton(li, extraText, onExtra); }
-    ui.list.appendChild(li);
-  }
-  function renderList() {
-    if (!ui.list) return;
-    ui.list.textContent = '';
-    var at = function (x, y) { var g = buildingAt(x, y); return g ? g.name : ''; };
-    var teamText = function (m) { return (m.teams && m.teams.length ? ', teams: ' + teamNames(m.teams) : '') + phaseText(m); };
-    planSteps(markers, at).forEach(function (s) {
-      var mv = s.move, ra = s.rally;
-      if (mv && ra) { // the main button opens the Rally (it holds the teams); the small one opens the Movement
-        var tag = function (m) { return m.label && m.label !== TYPES[m.type].label ? ' "' + m.label + '"' : ''; };
-        listItem('Move' + tag(mv) + ' and Rally from ' + placeOf(mv.x, mv.y) + ' to ' + placeOf(mv.x2, mv.y2) + teamText(ra),
-          function () { openEditor(ra.id); }, '(edit movement)', function () { openEditor(mv.id); });
-      } else if (mv) {
-        listItem(markerName(mv) + ' from ' + placeOf(mv.x, mv.y) + ' to ' + placeOf(mv.x2, mv.y2) + phaseText(mv), function () { openEditor(mv.id); });
-      } else {
-        listItem(markerName(ra) + ' at ' + placeOf(ra.x, ra.y) + teamText(ra), function () { openEditor(ra.id); });
-      }
-    });
-    var held = 0;
-    regions.forEach(function (g) {
-      var names = BUILDING_TYPES[g.type] && teamNames(buildingTeams[g.id]);
-      if (!names) return;
-      held++;
-      listItem(g.name + ', teams: ' + names, function () { openRegionEditor(g.id); });
-    });
-    var total = markers.length + held;
-    ui.listStatus.textContent = total
-      ? markers.length + (markers.length === 1 ? ' marker' : ' markers') + ' and ' + held + (held === 1 ? ' building' : ' buildings') + ' with teams.'
-      : 'No markers yet.';
+  function labelMap() { // the map's accessible name
     var shown = viewPhase ? visibleMarkers().length : markers.length;
-    if (viewPhase && total) ui.listStatus.textContent += ' The map shows the ' + PHASES[viewPhase] + ' phase: ' + shown + (shown === 1 ? ' marker' : ' markers') + '.';
-    if (svg) svg.setAttribute('aria-label', 'Battlefield map with ' + shown + (shown === 1 ? ' marker' : ' markers') + (viewPhase ? ' in the ' + PHASES[viewPhase] + ' phase' : '') + '. The marker list in the side panel has the same information as text.');
+    if (svg) svg.setAttribute('aria-label', 'Battlefield map with ' + shown + (shown === 1 ? ' marker' : ' markers') + (viewPhase ? ' in the ' + PHASES[viewPhase] + ' phase' : '') + '.');
   }
 
   function renderStart() {
@@ -1508,8 +1452,13 @@
     if (p.markers.length) {
       out.M = p.markers.map(function (m) {
         var size = Math.round((m.size || 1) * 10) / 10, ti = TYPE_ORDER.indexOf(m.type);
-        if (m.type === 'move') return trimTail([ti, whole(m.x), whole(m.y), whole(m.x2), whole(m.y2), m.label || '', size, m.phase || 0], 5);
-        return trimTail([ti, whole(m.x), whole(m.y), m.label || '', size, idxs(m.teams), m.phase || 0], 3);
+        // a phase is the last value and 1 (Opening) looks like a default, so a marker with a phase keeps everything before it
+        if (m.type === 'move') {
+          var arrow = [ti, whole(m.x), whole(m.y), whole(m.x2), whole(m.y2), m.label || '', size];
+          return m.phase ? arrow.concat(m.phase) : trimTail(arrow, 5);
+        }
+        var pin = [ti, whole(m.x), whole(m.y), m.label || '', size, idxs(m.teams)];
+        return m.phase ? pin.concat(m.phase) : trimTail(pin, 3);
       });
     }
     var bt = {};

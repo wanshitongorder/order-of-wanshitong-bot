@@ -39,6 +39,8 @@ from views.mgm_teams_view import TeamsView
 from views.roster_copy import ROSTER_BUTTONS
 from views.observed_settings_view import ObservedSettingsView
 from views.player_stats_upload_view import PlayerStatsUploadView
+from views.upload_log_view import UploadLogView
+from views.usage_view import UsageView
 from utils import invasion_reader
 from views.settings_view import SettingsView, can_view, deny
 from web.webapi import start_web_api
@@ -69,6 +71,7 @@ MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024  # cap uploads at 15MB to avoid Discord
 class AllianceBot(commands.Bot):
     async def setup_hook(self) -> None:
         await database.init_db()
+        await database.prune_usage_logs()
         SERVERS.update(await database.get_server_releases())  # the server list lives in the database
         # All data is guild-scoped, so no command should run in DMs (guild_id would be None).
         for command in self.tree.get_commands():
@@ -107,6 +110,12 @@ if DEV_GUILD_ID:
         return False
 
     bot.tree.interaction_check = _dev_guild_only
+
+
+@bot.listen("on_app_command_completion")
+async def log_command_completion(interaction: discord.Interaction, command):
+    """Count every completed slash command for /botusage."""
+    await database.log_command_use(interaction.guild_id, command.qualified_name, interaction.user.id)
 
 
 @bot.event
@@ -1037,6 +1046,23 @@ if SPECIAL_GUILD_IDS:
         view = PlayerStatsUploadView(interaction.user.id, interaction.guild_id)
         await view.start(interaction)
 
+    @bot.tree.command(
+        name="uploadlog",
+        description="See who uploaded what and undo the latest invasion upload (special servers only).",
+        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
+    )
+    async def uploadlog(interaction: discord.Interaction):
+        """Shows the recent uploads with who made them and a button that undoes the latest invasion upload."""
+        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        if not await can_view(interaction, "upload"):
+            await deny(interaction, "upload")
+            return
+        await interaction.response.defer(thinking=True, ephemeral=True)
+        view = UploadLogView(interaction.user.id, interaction.guild_id)
+        await view.start(interaction)
+
 
 if ADMIN_GUILD_ID:
     @bot.tree.command(
@@ -1097,6 +1123,28 @@ if ADMIN_GUILD_ID:
             await interaction.response.send_message("❌ You need **Administrator** permissions to run `/matchavatar`.", ephemeral=True)
         else:
             logger.exception("Unhandled error in /matchavatar", exc_info=error)
+
+    @bot.tree.command(
+        name="botusage",
+        description="See how often commands are used and how the OCR readers do (bot owner's server only).",
+        guild=discord.Object(id=int(ADMIN_GUILD_ID)),
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def botusage(interaction: discord.Interaction):
+        """Only registered in the admin guild; shows command counts and OCR reader outcomes over 7, 30 or 90 days."""
+        if interaction.guild_id != int(ADMIN_GUILD_ID):  # guild-scoped already; this stays as a second lock
+            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True, ephemeral=True)
+        await UsageView(interaction.user.id).start(interaction)
+
+    @botusage.error
+    async def botusage_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingPermissions):
+            await interaction.response.send_message("❌ You need **Administrator** permissions to run `/botusage`.", ephemeral=True)
+        else:
+            logger.exception("Unhandled error in /botusage", exc_info=error)
 
     @bot.tree.command(
         name="rematch",

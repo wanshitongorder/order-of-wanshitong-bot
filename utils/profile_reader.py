@@ -12,6 +12,7 @@ import statistics
 
 import aiohttp
 
+import database
 from utils import gemini_ocr, groq_ocr, huggingface_ocr, ocrspace_ocr
 
 logger = logging.getLogger("wan-shi-tong-bot.profile_reader")
@@ -21,6 +22,7 @@ LLM_READERS = (  # (name, module, its error, the key that enables it), tried in 
     ("Hugging Face", huggingface_ocr, huggingface_ocr.HuggingFaceError, "HUGGING_FACE_API_KEY"),
     ("Gemini", gemini_ocr, gemini_ocr.GeminiError, "GEMINI_API_KEY"),
 )
+COMMAND = "uploadplayerstats"  # how reader_log names this reader
 REQUIRED = ("name", "pvp_points", "resources")  # power is read for the admin to check, never stored
 LABELS = {"power", "pvp", "points", "total", "gathered", "resources"}
 
@@ -141,16 +143,21 @@ async def _read_ocrspace(image: bytes) -> dict:
     return best
 
 
-async def read_profile(image: bytes, mime: str) -> tuple[dict, list[str]]:
-    """One screenshot: OCR.space first, then Groq, Hugging Face and Gemini for anything it couldn't read. Returns (profile, notes)."""
+async def read_profile(image: bytes, mime: str, guild_id: int | None = None) -> tuple[dict, list[str]]:
+    """One screenshot: OCR.space first, then Groq, Hugging Face and Gemini for anything it couldn't read.
+
+    Returns (profile, notes). Every reader attempt is recorded in reader_log.
+    """
     notes: list[str] = []
     profile: dict = {}
     failure = "No reader is configured. Set OCRSPACE_API_KEY (or GROQ_API_KEY / HUGGING_FACE_API_KEY / GEMINI_API_KEY) on the bot."
     if os.getenv("OCRSPACE_API_KEY"):
         try:
             profile = await _read_ocrspace(image)
+            await database.log_reader_event(guild_id, COMMAND, "OCR.space", "ok" if _complete(profile) else "suspicious")
         except ocrspace_ocr.OcrSpaceError as exc:
             failure = str(exc)
+            await database.log_reader_event(guild_id, COMMAND, "OCR.space", "error", str(exc))
     for label, module, error, key in LLM_READERS:
         if _complete(profile) or not os.getenv(key):
             continue
@@ -158,7 +165,9 @@ async def read_profile(image: bytes, mime: str) -> tuple[dict, list[str]]:
             rows = await module.read_image(image, mime, PROMPT, SCHEMA)
         except error as exc:
             failure = f"{failure} {exc}" if not profile else failure
+            await database.log_reader_event(guild_id, COMMAND, label, "error", str(exc))
         else:
+            await database.log_reader_event(guild_id, COMMAND, label, "ok" if rows else "suspicious")
             if rows:
                 filled = {k: profile.get(k) if profile.get(k) is not None else rows[0].get(k) for k in ("name", "power", "pvp_points", "resources")}
                 if filled != {k: profile.get(k) for k in filled}:

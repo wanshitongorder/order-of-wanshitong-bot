@@ -15,6 +15,7 @@ from utils import gemini_ocr, groq_ocr, huggingface_ocr, name_match, ocrspace_oc
 logger = logging.getLogger("wan-shi-tong-bot.invasion_reader")
 
 PAGE_DELAY = 1.0  # seconds between two screenshots
+COMMAND = "uploadinvasion"  # how reader_log names this reader
 LLM_READERS = (  # (name, module, its error, the key that enables it), tried in this order after OCR.space
     ("Groq", groq_ocr, groq_ocr.GroqError, "GROQ_API_KEY"),
     ("Hugging Face", huggingface_ocr, huggingface_ocr.HuggingFaceError, "HUGGING_FACE_API_KEY"),
@@ -39,11 +40,11 @@ def page_problems(rows: list[dict]) -> list[str]:
     return problems
 
 
-async def read_page(image: bytes, mime: str) -> tuple[list[dict], list[str], dict]:
+async def read_page(image: bytes, mime: str, guild_id: int | None = None) -> tuple[list[dict], list[str], dict]:
     """One screenshot: OCR.space first; Groq, Hugging Face, then Gemini, when OCR.space is missing, failed, produced a suspicious page
     or found no Invasion Rankings title or headers. A page that no reader recognises as Invasion Rankings comes back with
     no rows. Returns (rows, notes, report), the report being {reader, problems, not_invasion}: who produced the rows, what
-    still looks wrong with them and whether the page was rejected.
+    still looks wrong with them and whether the page was rejected. Every reader attempt is recorded in reader_log.
     """
     notes: list[str] = []
     rows: list[dict] | None = None
@@ -56,7 +57,10 @@ async def read_page(image: bytes, mime: str) -> tuple[list[dict], list[str], dic
             rows, notes, verified = await ocrspace_ocr.read_page(image)
         except ocrspace_ocr.OcrSpaceError as exc:
             failure = str(exc)
+            await database.log_reader_event(guild_id, COMMAND, "OCR.space", "error", str(exc))
     problems = page_problems(rows) if rows is not None else ["unreadable"]
+    if rows is not None:
+        await database.log_reader_event(guild_id, COMMAND, "OCR.space", "suspicious" if (problems or verified is False) else "ok")
     consulted = False
     for label, module, error, key in LLM_READERS:
         if not (problems or verified is False) or not os.getenv(key):
@@ -65,8 +69,10 @@ async def read_page(image: bytes, mime: str) -> tuple[list[dict], list[str], dic
             llm_rows = await module.read_image(image, mime)
         except error as exc:
             failure = f"{failure} {exc}" if rows is None else failure
+            await database.log_reader_event(guild_id, COMMAND, label, "error", str(exc))
             continue
         consulted = True
+        await database.log_reader_event(guild_id, COMMAND, label, "ok" if llm_rows else "suspicious")
         if verified is False:  # OCR.space found no title or headers: the model has to recognise the page
             if not llm_rows:
                 not_invasion = True
@@ -143,7 +149,7 @@ async def match_names(guild_id: int, rows: list[dict]) -> None:
             row["name"] = res["name"]
 
 
-async def read_pages(images: list[tuple[bytes, str]]) -> tuple[list[list[dict]], list[str], list[dict]]:
+async def read_pages(images: list[tuple[bytes, str]], guild_id: int | None = None) -> tuple[list[list[dict]], list[str], list[dict]]:
     """Read the screenshots one at a time (the free plans of both services rate limit bursts): (pages of rows, notes,
     one report per screenshot).
     """
@@ -153,7 +159,7 @@ async def read_pages(images: list[tuple[bytes, str]]) -> tuple[list[list[dict]],
     for i, (body, mime) in enumerate(images):
         if i:
             await asyncio.sleep(PAGE_DELAY)
-        rows, page_notes, report = await read_page(body, mime)
+        rows, page_notes, report = await read_page(body, mime, guild_id)
         pages.append(rows)
         reports.append(report)
         notes.extend(page_notes)

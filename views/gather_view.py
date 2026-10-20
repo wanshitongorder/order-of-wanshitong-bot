@@ -1,6 +1,7 @@
 """
 /gathertimer: a public panel (only its owner can use it) with one button per resource (food/wood/stone/gold) that opens
-an hours+minutes popup, plus refresh, cancel and a DM vs channel notification toggle. Every button is a DynamicItem
+an hours+minutes popup, plus refresh, upload screenshots (views/gather_upload_view.py), cancel and a DM vs channel
+notification toggle. Every button is a DynamicItem
 whose custom_id carries the guild and owner, so a panel never times out and keeps working after a bot restart (state is
 re-read from the DB on each click).
 """
@@ -14,6 +15,7 @@ import discord
 import database
 from events.gather import AIRSHIPS, MAX_DURATION_SEC, RARITIES, RESOURCES, format_duration
 from events.schedule import now_ms
+from views.gather_upload_view import send_guide
 
 logger = logging.getLogger("wan-shi-tong-bot.gather_view")
 
@@ -225,7 +227,23 @@ class CancelButton(_OwnerOnly, discord.ui.DynamicItem[discord.ui.Button], templa
         await refresh_panel(interaction, self.guild_id)
 
 
-PANEL_BUTTONS = (SetButton, RefreshButton, ModeButton, CancelButton)  # register all with bot.add_dynamic_items
+class UploadButton(_OwnerOnly, discord.ui.DynamicItem[discord.ui.Button], template=r"gather:upload:(?P<guild>\d+):(?P<user>\d+)"):
+    def __init__(self, guild_id: int, user_id: int):
+        super().__init__(
+            discord.ui.Button(label="Upload screenshots", emoji="📷", style=discord.ButtonStyle.secondary, custom_id=f"gather:upload:{guild_id}:{user_id}"),
+        )
+        self.guild_id = guild_id
+        self.user_id = user_id
+
+    @classmethod
+    async def from_custom_id(cls, interaction: discord.Interaction, item: discord.ui.Button, match: re.Match[str]):
+        return cls(int(match["guild"]), int(match["user"]))
+
+    async def callback(self, interaction: discord.Interaction):
+        await send_guide(interaction, self.guild_id)
+
+
+PANEL_BUTTONS = (SetButton, RefreshButton, ModeButton, UploadButton, CancelButton)  # register all with bot.add_dynamic_items
 
 
 class GatherPanelView(discord.ui.LayoutView):
@@ -248,7 +266,8 @@ class GatherPanelView(discord.ui.LayoutView):
         container = discord.ui.Container(accent_colour=discord.Color.gold())
         container.add_item(discord.ui.TextDisplay(
             f"## ⏱️ {user.display_name}'s timers\n"
-            "Pick a gatherer and enter how long it takes, or pick an airship slot's rarity. I'll tell you when they're done."))
+            "Pick a gatherer and enter how long it takes, pick an airship slot's rarity, or upload Troop Management "
+            "screenshots to set the gatherers for you. I'll tell you when they're done."))
         for resource, (emoji, label) in RESOURCES.items():
             if resource in ("food", AIRSHIPS[0]):
                 container.add_item(discord.ui.Separator())
@@ -260,6 +279,7 @@ class GatherPanelView(discord.ui.LayoutView):
         controls = discord.ui.ActionRow()
         controls.add_item(RefreshButton(guild_id, user.id))
         controls.add_item(ModeButton(guild_id, user.id, mode))
+        controls.add_item(UploadButton(guild_id, user.id))
         container.add_item(controls)
         running = [r for r in RESOURCES if _is_running(timers.get(r), now)]
         # Gather timers on one row, airships on another (each group is at most 4 buttons, under the row limit of 5).

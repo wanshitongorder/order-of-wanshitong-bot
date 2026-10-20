@@ -12,7 +12,7 @@ import database
 from views.stats_view import VIEW_TIMEOUT_SECONDS
 
 COMMAND_LABELS = {"stats": "/stats", "playerstats": "/playerstats", "mgmteams": "/mgmteams", "upload": "uploads"}
-COMMAND_DETAILS = {"upload": " (`/uploadinvasion`, `/uploadplayerstats`)"}
+COMMAND_DETAILS = {"upload": " (`/uploadinvasion`, `/uploadplayerstats`, `/uploadlog`)"}
 OPEN_BY_DEFAULT = {"stats", "playerstats"}  # with no role chosen: everyone may use these; the rest need an administrator
 MAX_ROLES = 25  # a role select menu holds at most 25 roles
 
@@ -37,7 +37,7 @@ async def deny(interaction: discord.Interaction, command: str) -> None:
         needed = "one of these roles: " + ", ".join(r.mention for r in roles)
     else:
         needed = "an administrator"
-    names = "/uploadinvasion and /uploadplayerstats" if command == "upload" else f"/{command}"
+    names = "/uploadinvasion, /uploadplayerstats and /uploadlog" if command == "upload" else f"/{command}"
     await interaction.response.send_message(
         f"❌ You need {needed} to use `{names}`. Ask an admin if you think you should have access.",
         ephemeral=True,

@@ -160,7 +160,7 @@ class PlayerStatsUploadView(discord.ui.View):
             if i:
                 await asyncio.sleep(READ_DELAY)
             try:
-                profile, notes = await profile_reader.read_profile(await attachment.read(), mime)
+                profile, notes = await profile_reader.read_profile(await attachment.read(), mime, self.guild_id)
             except profile_reader.ProfileReadError as exc:
                 entry["error"] = str(exc)
                 continue
@@ -262,6 +262,10 @@ class PlayerStatsUploadView(discord.ui.View):
             if e.get("picked"):
                 aliases.append((name_match.normalize(e["read_name"]), e["player_id"]))
         await database.save_aliases(self.guild_id, aliases, interaction.user.id)
+        if done:
+            await database.log_upload(
+                self.guild_id, "playerstats", interaction.user.id, interaction.user.display_name,
+                f"{len(done)} player(s): " + "; ".join(d.removeprefix("✅ ").replace("**", "") for d in done)[:500])
         self.stop()
         embed = discord.Embed(title="Saved", description="\n".join(done)[:4096] or "Nothing to save.", color=discord.Color.green())
         await interaction.edit_original_response(embed=embed, view=None)
