@@ -3583,6 +3583,7 @@ def _darkness_ranking_line(rank: str, anima: int, speedups: int, resources: int)
 # AP Potion 200s, special item label, its emoji (None for a plain label), 5m Healing Speedups, Lv.5 resource chests).
 BENDER_CALL_DAYS = 2
 BENDER_CALL_OFFSET_DAYS = 2  # days after the Land of the Abyss opens
+BENDER_CALL_RETURN_OFFSET_DAYS = 8  # it returns on 22-23 Oct
 BENDER_CALL_MIN_POINTS = 500_000
 BENDER_CALL_TASKS = [
     (2_000, 500, 1, 'Golden Scroll', 'GoldenParchment:1552241998931427349', 5, 1),
@@ -3612,8 +3613,10 @@ BENDER_CALL_RANKING = [
 
 
 # Throne of the G.O.A.T.: damage dealt to the Giant Goat Gorilla in the Land of the Abyss' invasions. It runs alongside
-# Bender Call to Arms (same end time in the screenshots). Task tiers: (damage, Darkstone reward, AP Potion 200s, 5m
+# Bender Call to Arms (days 3-4) and returns on days 8-9. Task tiers: (damage, Darkstone reward, AP Potion 200s, 5m
 # Healing Speedups, Lv.5 resource chests); only these four are visible, more may follow below them.
+GOAT_DAYS = 2
+GOAT_RETURN_OFFSET_DAYS = 7  # days after the Land of the Abyss opens
 GOAT_MIN_POINTS = 5_000_000
 GOAT_TASKS = [
     (1_000_000, 500, 1, 10, 1),
@@ -3745,6 +3748,39 @@ def _bender_call_task_line(target: int, darkstone: int, potions: int, special: s
     )
 
 
+# Destruction Operation: runs on days 7 and 8 of the Land of the Abyss and counts Gnawed Skulls, Crab Spiders and Gnawed
+# Skulls' Fortresses defeated. Tasks: (what to do, target, Darkstone reward, special item label, its emoji, 5m Healing
+# Speedups, Lv.5 resource chests); only the first tiers are visible, Crab Spider may have more.
+DESTRUCTION_DAYS = 2
+DESTRUCTION_OFFSET_DAYS = 6  # days after the Land of the Abyss opens
+DESTRUCTION_MIN_POINTS = 100_000
+_SCROLL = 'GoldenParchment:1552241998931427349'
+_ORE = 'mysticalore:1552242019248640043'
+_RANDOM_RELOCATION = 'RandomTeleportation:1552957727125405766'
+_TERRITORIAL_RELOCATION = 'TerritorialTeleportation:1552248325250613292'
+DESTRUCTION_TASKS = [
+    ('Defeat Gnawed Skulls', 10, 500, 'Golden Scroll', _SCROLL, 5, 1),
+    ('Defeat Gnawed Skulls', 30, 1_000, 'Mystic Ore', _ORE, 10, 2),
+    ('Defeat Gnawed Skulls', 50, 1_500, 'Random City Relocation', _RANDOM_RELOCATION, 20, 3),
+    ('Defeat Gnawed Skulls', 100, 2_000, 'Territorial City Relocation', _TERRITORIAL_RELOCATION, 30, 4),
+    ("Destroy Lv.9 or higher Gnawed Skulls' Fortress", 5, 500, 'Golden Scroll', _SCROLL, 5, 1),
+    ("Destroy Lv.9 or higher Gnawed Skulls' Fortress", 10, 1_000, 'Mystic Ore', _ORE, 10, 2),
+    ("Destroy Lv.9 or higher Gnawed Skulls' Fortress", 20, 1_500, 'Random City Relocation', _RANDOM_RELOCATION, 20, 3),
+    ("Destroy Lv.9 or higher Gnawed Skulls' Fortress", 30, 2_000, 'Territorial City Relocation',
+     _TERRITORIAL_RELOCATION, 30, 4),
+    ('Defeat Crab Spider', 5, 3_000, 'Territorial City Relocation', _TERRITORIAL_RELOCATION, 50, 5),
+]
+
+
+def _destruction_task_line(task: str, target: int, darkstone: int, special: str, emoji: str, healing: int,
+                           chests: int) -> str:
+    return (
+        f"• **{task}** ({target:,})\n└ **{darkstone:,}x** {_prelude_emoji('darkstone')}Darkstone, "
+        f"**1x** <:{emoji}> {special}, **{healing}x** {_prelude_emoji('healing')}Healing Speedup 5m, "
+        f"**{chests}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
 def _bender_call_ranking_line(rank: str, chests: int, speedups: int, resources: int) -> str:
     return (
         f"• **{rank}** ➔ **{chests}x** {_prelude_emoji('gear_chest')}Gear Material Custom Chest, **{speedups}x** {_prelude_emoji('healing')}Speedup 60m, "
@@ -3803,7 +3839,7 @@ SVS_PAGES[1:1] = [
         'label': '🧑‍🤝‍🧑 Bender Call to Arms',
         'title': 'Bender Call to Arms',
         'lines': [
-            'A 2-day event that runs on days 3 and 4 of the Land of the Abyss. '
+            'A 2-day event of the Land of the Abyss. '
             'Recruit powerful Benders to defend your City and prepare for battles!',
             '',
             '1. Claim rewards based on the number of Tier 4 or higher Benders recruited during the event.',
@@ -3827,12 +3863,43 @@ SVS_PAGES[1:1] = [
         ],
     },
     {
+        'key': 'destruction',
+        'label': '🔥 Destruction Operation',
+        'title': 'Destruction Operation',
+        'lines': [
+            "A 2-day event that runs on days 7 and 8 of the Land of the Abyss. The Gnawed Skulls, seeking Glowworm's "
+            'revival, grow ever more aggressive! Take up arms with your Alliance members, wipe them out to the last, '
+            'and claim the ultimate glory!',
+            '',
+            "1. Claim rewards based on the number of Gnawed Skulls, Crab Spiders, and Gnawed Skulls' Fortresses defeated "
+            'or destroyed during the event.',
+            "2. Defeat Gnawed Skulls or Crab Spiders, and destroy Gnawed Skulls' Fortresses to gain Ranking Points.",
+            '3. Rankings are determined based on accumulated Ranking Points during the event, and individual rewards '
+            'can be claimed according to your rank.',
+            f'4. You must earn at least {DESTRUCTION_MIN_POINTS:,} points to receive ranking rewards!',
+            '',
+            '**Tasks** (cumulative tiers, each claimed once you reach the target; more tiers may follow)',
+            *[_destruction_task_line(*row) for row in DESTRUCTION_TASKS],
+        ],
+    },
+    {
+        'key': 'destruction_ranking',
+        'label': '🔥 Destruction Ranking',
+        'title': 'Destruction Operation Ranking',
+        'lines': [
+            f'Requires at least {DESTRUCTION_MIN_POINTS:,} points.',
+            '',
+            *[_world_mobilization_ranking_line(*row) for row in WORLD_MOBILIZATION_RANKING],
+        ],
+    },
+    {
         'key': 'goat',
         'label': '🐐 Throne of the G.O.A.T.',
         'title': 'Throne of the G.O.A.T.',
         'lines': [
             'Challenge a powerful enemy and prove your firepower! Deal devastating damage to the Giant Goat Gorilla '
-            'with your Alliance members and claim top ranking honors. Runs alongside Bender Call to Arms.',
+            'with your Alliance members and claim top ranking honors. A 2-day event that runs on days 3 and 4 of the '
+            'Land of the Abyss, alongside Bender Call to Arms, and returns on days 8 and 9.',
             '',
             '1. Claim rewards based on the accumulated damage dealt to the Giant Goat Gorilla during the event.',
             '2. Earn Ranking Points by dealing damage to the Giant Goat Gorilla.',
