@@ -26,12 +26,13 @@ BOSSES = ("Dragon Eel", "Hei Bai", "Wan Shi Tong", "General Old Iron", "Goat Gor
 BOSS_NOTES = {"Goat Gorilla": "SvS only"}  # shown beside the boss in the dropdown; the stored name stays plain
 DIFFICULTIES = ("Normal", "Hard", "Very Hard", "Expert")
 LEVELS = tuple(range(1, 11))
+SPECIAL_BOSS = "Goat Gorilla"  # always fought on "Special" difficulty at level 1
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 UPLOAD_LIMIT = 10  # Discord's file upload field takes at most 10 files per submit
 MAX_PAGES = 30  # screenshots per import, to protect the free OCR quotas
 NEAR_HOURS = 6  # another stored invasion this close to the chosen time is flagged
-OUTLIER_MIN_HISTORY = 3  # earlier invasions a player needs before their damage is compared with their usual
+OUTLIER_MIN_HISTORY = 3  # earlier invasions (of the same kind: Goat Gorilla or not) a player needs before their damage is compared with their usual
 OUTLIER_LOW, OUTLIER_HIGH = 0.25, 4.0  # damage under 25% or over 400% of the player's median is flagged
 OUTLIER_LIMIT = 10  # listed outliers before "and N more"
 
@@ -301,11 +302,11 @@ class InvasionUploadView(discord.ui.View):
                 level = f" L{near['level']}" if near.get("level") else ""
                 checks.append(f"Another invasion is stored close to this time: {near['boss']}{level} at {near['date_utc'].replace('T', ' ')} UTC.")
             ids = [r["player_id"] for r in self.saved_rows]
-            history = await database.get_player_damage_history(self.guild_id, ids, inv_id)
+            history = await database.get_player_damage_history(self.guild_id, ids, inv_id, boss=self.boss)
             odd = []
             for row in self.saved_rows:
                 past = history.get(row["player_id"], [])
-                if len(past) < OUTLIER_MIN_HISTORY:
+                if self.boss is None or len(past) < (2 if self.boss == SPECIAL_BOSS else OUTLIER_MIN_HISTORY):
                     continue
                 usual = statistics.median(past)
                 if usual > 0 and not OUTLIER_LOW * usual <= row["score"] <= OUTLIER_HIGH * usual:
@@ -371,11 +372,19 @@ class InvasionUploadView(discord.ui.View):
         select.callback = callback
         return select
 
+    def _pick_boss(self, boss: str) -> None:
+        self.boss = boss
+        if boss == SPECIAL_BOSS:
+            self.difficulty, self.level = "Special", 1
+        elif self.difficulty == "Special":
+            self.difficulty, self.level = None, None
+
     def rebuild(self) -> "InvasionUploadView":
         self.clear_items()
-        self.add_item(self._select("Boss", BOSSES, self.boss, lambda v: setattr(self, "boss", v), 0))
-        self.add_item(self._select("Difficulty", DIFFICULTIES, self.difficulty, lambda v: setattr(self, "difficulty", v), 1))
-        self.add_item(self._select("Level (1-10)", LEVELS, self.level, lambda v: setattr(self, "level", int(v)), 2))
+        self.add_item(self._select("Boss", BOSSES, self.boss, self._pick_boss, 0))
+        special = self.boss == SPECIAL_BOSS
+        self.add_item(self._select("Difficulty", ("Special",) if special else DIFFICULTIES, self.difficulty, lambda v: setattr(self, "difficulty", v), 1))
+        self.add_item(self._select("Level (1-10)", (1,) if special else LEVELS, self.level, lambda v: setattr(self, "level", int(v)), 2))
 
         add = discord.ui.Button(
             label="Add screenshots" if self.pages else "Add screenshots (start here)", row=3,

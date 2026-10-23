@@ -458,6 +458,12 @@ async def init_db() -> None:
             await db.execute("ALTER TABLE gather_timers RENAME COLUMN duration_min TO duration_sec")
             await db.execute("UPDATE gather_timers SET duration_sec = duration_sec * 60")
 
+        # Migration: the Goat Gorilla has no difficulty or level of its own; it is always Special, level 1.
+        await db.execute(
+            "UPDATE invasions SET difficulty = 'Special', level = 1 "
+            "WHERE boss = 'Goat Gorilla' AND (difficulty IS NOT 'Special' OR level IS NOT 1)"
+        )
+
         # Migration: servers added with /addserver used to live in custom_servers; they now share the servers table.
         async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'custom_servers'") as cur:
             has_custom_servers = await cur.fetchone() is not None
@@ -2500,18 +2506,26 @@ async def get_stored_invasion(guild_id: int, invasion_id: str) -> Optional[dict]
     return dict(row) if row else None
 
 
-async def get_player_damage_history(guild_id: int, player_ids: list[int], exclude_invasion_id: str = "", per_player: int = 10) -> dict[int, list[int]]:
-    """Each player's damage in their latest `per_player` stored invasions (newest first), without exclude_invasion_id."""
+async def get_player_damage_history(guild_id: int, player_ids: list[int], exclude_invasion_id: str = "", per_player: int = 10,
+                                  boss: Optional[str] = None) -> dict[int, list[int]]:
+    """Each player's damage in their latest `per_player` stored invasions (newest first), without exclude_invasion_id.
+
+    With `boss` set, only invasions against that boss count when it is the Goat Gorilla, and only the other bosses when
+    it is not, since the Goat Gorilla is far harder and its damage is not comparable.
+    """
     if not player_ids:
         return {}
     history: dict[int, list[int]] = {}
+    boss_filter = ""
+    if boss is not None:
+        boss_filter = f" AND i.boss {'=' if boss == 'Goat Gorilla' else '!='} 'Goat Gorilla'"
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             f"""
             SELECT ip.player_id, ip.damage FROM invasion_players ip
             JOIN invasions i ON i.guild_id = ip.guild_id AND i.invasion_id = ip.invasion_id
             WHERE ip.guild_id = ? AND ip.invasion_id != ? AND ip.damage IS NOT NULL
-              AND ip.player_id IN ({','.join('?' * len(player_ids))})
+              AND ip.player_id IN ({','.join('?' * len(player_ids))}){boss_filter}
             ORDER BY i.date_utc DESC
             """,
             (str(guild_id), exclude_invasion_id, *player_ids),
