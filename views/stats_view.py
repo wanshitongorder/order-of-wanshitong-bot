@@ -78,6 +78,16 @@ def _fmt_timestamp(unix_ts) -> str:
     return f"<t:{int(dt.timestamp())}:R>"
 
 
+async def _sweep_source_note(guild_id: int) -> str:
+    """Footer note for swept views: where the data comes from and when the source's snapshot was taken."""
+    note = "Data from Deng's Den (dengsden.com)"
+    run = await database.get_sweep_run(guild_id)
+    if run:
+        dt = datetime.fromtimestamp(run["snapshot_at"], tz=timezone.utc)
+        note += f" · swept {dt:%b} {dt.day}, {dt.hour}:{dt:%M} UTC"
+    return note
+
+
 def _tag(tag) -> str:
     return f" [{tag}]" if tag else ""
 
@@ -481,6 +491,9 @@ class StatsView(discord.ui.View):
     async def _rebuild_items(self) -> discord.Embed:
         """Query data, build the embed, and rebuild the component layout to match current state."""
         embed = await BUILDERS[self.state.stat](self.state)
+        if self.state.alliance is not None:
+            note = await _sweep_source_note(self.state.guild_id)
+            embed.set_footer(text=f"{embed.footer.text} • {note}" if embed.footer and embed.footer.text else note)
         self.avatar_path = await avatar_image(self.state.avatar_id) if self.state.stat == "overview" else None
         if self.avatar_path:
             embed.set_thumbnail(url=f"attachment://{AVATAR_ATTACHMENT}")

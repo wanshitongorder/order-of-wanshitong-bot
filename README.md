@@ -34,6 +34,8 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/benderquiz` | Take a six-question quiz to find out whether you're a Waterbender, Earthbender, Firebender or Airbender. | **Public** |
 | `/help [command]` | Show the available commands in a menu (admins also see the admin commands and first-time setup steps), or give a command name for detailed help on it. | **Public** |
 | `/stats` | View interactive leaderboards and alliance metrics. | **Public** (or roles chosen in `/rolesettings`) |
+| `/alliancestats <alliance>` | The `/stats` leaderboards for one of the alliances your server tracks with `/setup`. | **Public** (or roles chosen in `/rolesettings`) |
+| `/invasions [alliance]` | The stored invasions, newest first, with times and damage rankings. | **Public** (or roles chosen in `/rolesettings`) |
 | `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or roles chosen in `/rolesettings`) |
 | `/invasionattendance [alliance] [count]` | See who joined each of the last invasions (up to 10) and who missed them; shows the players who missed every one, with a switch to show everyone. Pick an alliance on servers that track several. | **Public** (or roles chosen in `/rolesettings`) |
 | `/inactives [alliance]` | See players with no movement in power, resources and PVP points for 2+ weeks, and players recovering from a power drop. Pick an alliance on servers that track several. | **Public** (or roles chosen in `/rolesettings`) |
