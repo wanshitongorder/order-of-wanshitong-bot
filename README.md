@@ -47,6 +47,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/playerlinks [show] [member]` | List current members and who they're linked to (all, linked only, or not linked yet), so you can see who still needs `/linkplayer`. | **Administrator** |
 | `/setserver <number>` | Set the in-game server/state number your alliance plays on. Needed for `/events` and event reminders, since it isn't in sync exports. | **Administrator** |
 | `/setupsyncpanel [channel]` | Registers a channel as an automated sync listener with an embedded info panel. | **Administrator** |
+| `/inputinvasion` | Enter an invasion by typing each player's damage (`name, damage` per line), then pick the boss, difficulty, level and date. Has an Undo button. | **Administrator** (or roles chosen in `/rolesettings`) |
 | `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |
 | `/reportpanel` | Choose the channel for the weekly report of inactive and recovering players, plus joins and leaves with copy-name buttons on servers that track several alliances (once a week, only when there is something to list). | **Administrator** |

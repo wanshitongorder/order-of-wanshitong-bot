@@ -55,7 +55,7 @@ class AttendanceView(discord.ui.View):
         players = self.data["players"]
         embed = discord.Embed(title=f"📋 Invasion attendance — {self.label}", color=discord.Color.orange())
         if not invasions:
-            embed.description = "No invasions stored for this alliance yet. They come from `/sync` files and `/uploadinvasion`."
+            embed.description = "No invasions stored for this alliance yet. They come from `/sync` files and `/inputinvasion`."
             return embed
 
         rows = []

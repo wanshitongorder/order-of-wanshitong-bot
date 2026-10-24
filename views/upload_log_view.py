@@ -1,5 +1,5 @@
 """
-/uploadlog: who uploaded what and when with /uploadinvasion, /uploadplayerstats and the /gathertimer screenshot upload, and a button that undoes the latest
+/uploadlog: who uploaded what and when with /inputinvasion, /uploadplayerstats and the /gathertimer screenshot upload, and a button that undoes the latest
 invasion upload.
 """
 from __future__ import annotations

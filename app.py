@@ -31,7 +31,7 @@ from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_c
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
-from views.invasion_upload_view import InvasionUploadView
+from views.invasion_input_view import InvasionInputView
 from views.invasion_attendance_view import AttendanceView
 from views.invasions_view import InvasionsView
 from views.inactives_view import InactivesView
@@ -1011,24 +1011,18 @@ async def setserver(interaction: discord.Interaction, number: int):
     )
 
 
-if SPECIAL_GUILD_IDS:
-    @bot.tree.command(
-        name="uploadinvasion",
-        description="Upload an invasion from Invasion Rankings screenshots (special servers only).",
-        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
-    )
-    async def uploadinvasion(interaction: discord.Interaction):
-        """Opens the invasion form (boss, difficulty, level, date, time); screenshots are added with its button, as many as needed."""
-        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
-            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
-            return
-        if not await can_view(interaction, "upload"):
-            await deny(interaction, "upload")
-            return
-        await interaction.response.defer(thinking=True, ephemeral=True)
-        view = InvasionUploadView(interaction.user.id, interaction.guild_id)
-        await view.start(interaction)
+@bot.tree.command(name="inputinvasion", description="Enter an invasion by typing each player's damage (name, damage per line).")
+async def inputinvasion(interaction: discord.Interaction):
+    """Opens the invasion form; players are typed in, and in the special guilds also read from screenshots with a button."""
+    if not await can_view(interaction, "upload"):
+        await deny(interaction, "upload")
+        return
+    await interaction.response.defer(thinking=True, ephemeral=True)
+    view = InvasionInputView(interaction.user.id, interaction.guild_id, screenshots=interaction.guild_id in SPECIAL_GUILD_IDS)
+    await view.start(interaction)
 
+
+if SPECIAL_GUILD_IDS:
     @bot.tree.command(
         name="uploadplayerstats",
         description="Correct a player's PVP points and resources from profile screenshots (special servers only).",

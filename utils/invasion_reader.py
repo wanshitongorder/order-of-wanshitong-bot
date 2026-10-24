@@ -1,5 +1,5 @@
 """
-Turns Invasion Rankings screenshots into rows for /uploadinvasion: OCR.space reads each page, a page that still looks
+Turns Invasion Rankings screenshots into rows for /inputinvasion (special guilds): OCR.space reads each page, a page that still looks
 wrong is re-read with Gemini (when configured), the pages are merged by rank and checked, and the names are matched to
 the guild's players.
 """

@@ -1,6 +1,6 @@
 """
-/rolesettings: lets an admin choose which roles may use /stats, /playerstats, /mgmteams and (special guilds) the
-uploads, and change the role event reminders ping. /stats and /playerstats stay open to everyone until a role is chosen;
+/rolesettings: lets an admin choose which roles may use /stats, /playerstats, /mgmteams and the uploads (/inputinvasion,
+and in the special guilds the other uploads), and change the role event reminders ping. /stats and /playerstats stay open to everyone until a role is chosen;
 /mgmteams and the uploads are for administrators only until then. Administrators always pass the check, so a deleted or
 mistaken role can never lock them out.
 """
@@ -12,7 +12,8 @@ import database
 from views.stats_view import VIEW_TIMEOUT_SECONDS
 
 COMMAND_LABELS = {"stats": "/stats", "playerstats": "/playerstats", "mgmteams": "/mgmteams", "upload": "uploads"}
-COMMAND_DETAILS = {"upload": " (`/uploadinvasion`, `/uploadplayerstats`, `/uploadlog`)"}
+COMMAND_DETAILS = {"upload": " (`/inputinvasion`)"}
+SPECIAL_UPLOAD_DETAILS = " (`/inputinvasion`, `/uploadplayerstats`, `/uploadlog`)"
 OPEN_BY_DEFAULT = {"stats", "playerstats"}  # with no role chosen: everyone may use these; the rest need an administrator
 MAX_ROLES = 25  # a role select menu holds at most 25 roles
 
@@ -37,7 +38,7 @@ async def deny(interaction: discord.Interaction, command: str) -> None:
         needed = "one of these roles: " + ", ".join(r.mention for r in roles)
     else:
         needed = "an administrator"
-    names = "/uploadinvasion, /uploadplayerstats and /uploadlog" if command == "upload" else f"/{command}"
+    names = "/inputinvasion, /uploadplayerstats and /uploadlog" if command == "upload" else f"/{command}"
     await interaction.response.send_message(
         f"❌ You need {needed} to use `{names}`. Ask an admin if you think you should have access.",
         ephemeral=True,
@@ -132,9 +133,9 @@ class SettingsView(discord.ui.View):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
         self.guild = guild
         self.guild_id = guild.id
-        self.uploads = uploads  # True in the special guilds, where the upload commands exist
+        self.uploads = uploads  # True in the special guilds, where the screenshot upload commands exist too
         self.message: discord.Message | None = None
-        self.commands = [c for c in COMMAND_LABELS if uploads or c != "upload"]
+        self.commands = list(COMMAND_LABELS)
         for command in self.commands:
             self.add_item(ChangeAccessButton(command))
         self.add_item(ChangePingRoleButton())
@@ -151,7 +152,8 @@ class SettingsView(discord.ui.View):
                 who = "⚠️ roles that no longer exist (only administrators can use it) — pick new ones"
             else:
                 who = f"members with {' or '.join(r.mention for r in existing)} (and administrators)"
-            lines.append(f"**{label}**{COMMAND_DETAILS.get(command, '')} — {who}")
+            details = SPECIAL_UPLOAD_DETAILS if command == "upload" and self.uploads else COMMAND_DETAILS.get(command, "")
+            lines.append(f"**{label}**{details} — {who}")
         events = await database.get_event_channel(self.guild_id)
         if events is None:
             ping = "not set up yet, run `/setupeventpanel` first"

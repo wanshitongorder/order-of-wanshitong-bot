@@ -358,7 +358,7 @@ CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
 
-# Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /uploadinvasion, /uploadplayerstats and /uploadlog.
+# Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /inputinvasion, /uploadplayerstats and /uploadlog.
 # Roles live in command_roles; guild_settings.stats_role_id / playerstats_role_id are the old single-role columns, only
 # read once to fill command_roles.
 COMMAND_ROLE_KEYS = ("stats", "playerstats", "upload", "mgmteams")
@@ -2461,7 +2461,7 @@ async def save_invasion(guild_id: int, meta: dict, players: list[dict], user_id:
             [(gid, meta["invasion_id"], p["player_id"], p["name"], p["score"]) for p in players],
         )
         participants, total, mvp_id, mvp_name, mvp_damage = await _recompute_invasion(db, gid, meta["invasion_id"])
-        await db.execute(
+        log = await db.execute(
             "INSERT INTO upload_log (guild_id, kind, user_id, user_name, created_at, summary, ref, snapshot) "
             "VALUES (?, 'invasion', ?, ?, ?, ?, ?, ?)",
             (
@@ -2474,7 +2474,7 @@ async def save_invasion(guild_id: int, meta: dict, players: list[dict], user_id:
         await db.commit()
     return {
         **meta, "participants": participants, "total_damage": total or 0,
-        "mvp_player_id": mvp_id, "mvp_name": mvp_name, "mvp_damage": mvp_damage,
+        "mvp_player_id": mvp_id, "mvp_name": mvp_name, "mvp_damage": mvp_damage, "log_id": log.lastrowid,
     }
 
 

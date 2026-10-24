@@ -73,7 +73,7 @@ class InvasionsView(discord.ui.View):
         scope = self.alliance or "all alliances"
         embed = discord.Embed(title=f"⚔️ Invasions — {scope}", color=discord.Color.orange())
         if not self.invasions:
-            embed.description = "No invasions stored yet. They come from `/sync` files and `/uploadinvasion`."
+            embed.description = "No invasions stored yet. They come from `/sync` files and `/inputinvasion`."
             return embed
         lines = []
         for inv in self.invasions:
