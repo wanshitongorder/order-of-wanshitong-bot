@@ -96,7 +96,7 @@ async def build_event_embed(guild_id: int) -> discord.Embed:
             title="Server not configured",
             description=(
                 "This server hasn't been linked to an in-game world yet.\n"
-                "Ask an officer to run `/setserver` with your alliance's in-game server first."
+                "Ask an officer to run `/setup` with your alliance's in-game server first."
             ),
             color=discord.Color.orange(),
         )

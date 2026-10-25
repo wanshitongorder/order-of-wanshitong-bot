@@ -36,7 +36,7 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
     (
         "events", "Events",
         [
-            ("/events", "What's running now and what starts in the next 7 days on your alliance's server. Needs /setserver first.", False),
+            ("/events", "What's running now and what starts in the next 7 days on your alliance's server. Needs /setup first.", False),
             ("/eventinfo <event>", "Full details for one event: tasks, rewards, and tips.", False),
         ],
     ),

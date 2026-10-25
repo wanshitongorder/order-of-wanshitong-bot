@@ -1,5 +1,5 @@
 """
-/eventreminders (also shown at the end of /setupeventpanel): pick which events get a reminder when they start.
+/eventreminders (also shown at the end of /setupeventpanel and /setup): pick which events get a reminder when they start.
 """
 from __future__ import annotations
 
@@ -202,5 +202,5 @@ async def register_event_panel(guild: discord.Guild, channel: discord.TextChanne
 
 NO_SERVER_MESSAGE = (
     "This alliance's in-game server isn't set (or has no schedule data yet), and which events exist "
-    "depends on it. Run `/setserver` first."
+    "depends on it. Run `/setup` first."
 )

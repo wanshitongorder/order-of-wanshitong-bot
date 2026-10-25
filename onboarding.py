@@ -23,17 +23,17 @@ PUBLIC_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
     ("🛠️", "General", ("ping", "help")),
 ]
 ADMIN_GROUPS: list[tuple[str, str, tuple[str, ...]]] = [
-    ("⚙️", "Setup", ("setserver", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings", "reportpanel")),
+    ("⚙️", "Setup", ("setup", "setupsyncpanel", "sync", "setupeventpanel", "eventreminders", "rolesettings", "reportpanel")),
     ("👥", "Player links", ("linkplayer", "unlinkplayer", "playerlinks")),
     ("🛡️", "Server admin", ("addserver", "customservers", "botusage", "matchavatar", "rematch", "avatarskins")),
 ]
 HIDDEN_PREFIX = "[Dev]"  # dev-only commands are left out of /help
 
 SETUP_STEPS = (
-    "1. `/setserver` — set your alliance's in-game server number (needed for events).\n"
-    "2. `/setupsyncpanel` — pick a private officer channel where sync files are uploaded.\n"
-    "3. Upload an alliance export (`.owstcanonical`) there, or use `/sync`.\n"
-    "4. `/setupeventpanel` — pick a channel and role for event reminders, then choose events with `/eventreminders`.\n"
+    "1. `/setup` — pick your in-game server and the alliances the bot keeps up to date every day (events use the server too).\n"
+    "2. Optional: `/setupsyncpanel` — pick a private officer channel where sync files are uploaded.\n"
+    "3. Optional: upload an alliance export (`.owstcanonical`) there, or use `/sync`, for data the daily update doesn't have.\n"
+    "4. `/setupeventpanel` — change the event reminder channel and role later (`/setup` offers it as its last step), then choose events with `/eventreminders`.\n"
     "5. `/linkplayer` — link in-game players to Discord members (optional)."
 )
 
@@ -141,17 +141,17 @@ DETAILS: dict[str, str] = {
     "inactives": "Lists the players flagged (an alliance's on servers that track several, otherwise your own members): Recovering (their power dropped; cleared once it is back above the old peak) and Inactive (power, resources and PVP points unchanged for 2+ weeks). Each alliance can also get a weekly report in its own channel, set by an admin with /reportpanel.",
     "invasions": "Lists the stored invasions of the server's alliances, newest first, with the boss, difficulty, time (UTC) and total damage. Pick an alliance to narrow the list, or an invasion to see its damage ranking.",
     "playerstats": "Shows one player's profile and a week-by-week history. Leave `player` empty to use the player an admin linked to your Discord account. If you have several linked players, pick one from the list.",
-    "events": "Shows what's running now and what starts in the next 7 days for your alliance's server, plus the Cross-World Pool. During a server's first 67 days it also shows Chronicle of Harmony progress. Needs an admin to run `/setserver` first.",
+    "events": "Shows what's running now and what starts in the next 7 days for your alliance's server, plus the Cross-World Pool. During a server's first 67 days it also shows Chronicle of Harmony progress. Needs an admin to run `/setup` first.",
     "eventinfo": "Full details for one event: tasks, rewards and tips, with a live badge showing whether it's running for your server.",
     "gathertimer": "A panel for food, wood, stone and gold gatherer timers (only you can use your own panel, and it never expires). The game doesn't expose gather times, so click a resource and enter the time yourself. The two airship slots are timed by rarity instead (C 3h, B 3.5h, A 4h, S 4.5h). To skip the panel, give `resource` and a time, e.g. `/gathertimer resource:Food hours:2 minutes:30`, or `resource:Airship 1 rarity:S`; a resource with no time/rarity reuses its last duration. When it's done you get a message with a button that jumps back to your panel. You can also press Upload screenshots: tap the troop list on the right edge of the screen (the one with the 5/5 counter) to open Troop Management, screenshot it, scroll down and screenshot again until the last troop (each screenshot must overlap the previous one by at least one troop), then upload them in order right away. Check the troops it read, pick one troop per resource if several work the same one, and press Set timers. Use the toggle to be notified by DM (falls back to the channel if your DMs are closed) or with a ping in the channel where you set the timer.",
     "ping": "Checks that the bot is online and shows its latency.",
     "iroh": "Like a magic 8-ball: ask Uncle Iroh any yes/no question and he answers with a bit of tea-flavoured wisdom, plus an Iroh GIF.",
     "benderquiz": "A six-question quiz: pick the option that fits you best each time and you're told whether you're a Waterbender, Earthbender, Firebender or Airbender. Only you can answer your quiz, and it times out after 3 minutes.",
     "help": "Without `command` you get the sectioned menu. Give a command name to see exactly what it does and what its options mean.",
-    "setserver": "Sets the in-game server/state number your alliance plays on. Event schedules and reminders depend on it because it isn't part of sync exports.",
+    "setup": "Two steps: type your in-game server number, then which of its alliances to track. The bot then refreshes those alliances' rosters once a day, which fills `/stats`, `/playerstats`, `/inactives` and the weekly report without any export. Event schedules and reminders use the server too. The last step, optional, sets the channel and role for event reminders (the same as `/setupeventpanel`). Run it again to change the alliances; pick another server and the old selection is cleared (Change server button). A Discord server can follow several alliances (for example a server-wide Discord).",
     "setupsyncpanel": "Picks the private officer channel the bot watches for `.owstcanonical` files. Anything uploaded there is imported automatically.",
     "sync": "Manually import an alliance export. Re-uploading an identical file does nothing.",
-    "setupeventpanel": "Registers where event reminders are posted and which role is pinged. Requires `/setserver` first, and the bot needs permission to send messages, embed links and mention that role there.",
+    "setupeventpanel": "Registers where event reminders are posted and which role is pinged. Requires `/setup` first, and the bot needs permission to send messages, embed links and mention that role there.",
     "eventreminders": "Choose which events are included in reminders. Everything is on by default; newly added events are on automatically.",
     "rolesettings": "Use the buttons to pick the roles for `/stats`, `/playerstats` and `/mgmteams`; only members with one of the chosen roles (and administrators) can then use the command. Leave the popup empty to open a command back up to its default: `/stats` and `/playerstats` start open to everyone, `/mgmteams` starts for administrators only. A third button picks the roles allowed to use the uploads (`/inputinvasion`, and in the special servers `/uploadplayerstats` and `/uploadlog`), which are for administrators only until a role is chosen. The last button changes the role event reminders ping (needs `/setupeventpanel` first).",
     "linkplayer": "Links an in-game player to a Discord member so `/playerstats` can default to them and profiles show who they are. A member can have several players (alts); a player has one owner, and re-linking replaces the old owner.",
@@ -164,7 +164,7 @@ DETAILS: dict[str, str] = {
     "matchavatar": "Walks through the player avatars the automatic matcher couldn't place and lets you pick their frame and portrait by hand.",
     "rematch": "Review avatars that are already matched and change their frame or portrait. Give `avatar` to review just one.",
     "avatarskins": "Labelled galleries of the avatars, frames and portraits that are still unmatched, to help you spot them.",
-    "addserver": "Registers a newly opened game server and its release date so `/setserver` accepts it and `/events` can use the date. Running it again with the same number corrects the date.",
+    "addserver": "Registers a newly opened game server and its release date so `/setup` accepts it and `/events` can use the date. Running it again with the same number corrects the date.",
     "customservers": "Lists servers added with `/addserver` that aren't in `INITIAL_SERVERS` in `events/data.py` yet, as lines ready to paste there.",
     "playerlinks": "Lists current members and who they're linked to. Use `show` to see only linked or only unlinked players, which makes it easy to find who still needs linking.",
 }

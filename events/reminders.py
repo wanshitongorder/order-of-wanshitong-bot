@@ -384,7 +384,7 @@ async def send_test_reminders(bot: discord.Client, guild_id: int, offset_hours: 
     """
     target = next((t for t in await database.get_event_reminder_targets() if t["guild_id"] == guild_id), None)
     if target is None:
-        return "❌ No event channel set up for this server. Run `/setupeventpanel` (and `/setserver`) first."
+        return "❌ No event channel set up for this server. Run `/setupeventpanel` (and `/setup`) first."
     release_date = SERVERS.get(target["server_number"])
     if release_date is None:
         return "❌ Unknown server number."

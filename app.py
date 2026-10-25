@@ -29,6 +29,7 @@ from events.avatars import existing_avatar, start_avatar_loop
 from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
 from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
 from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE, register_event_panel
+from views.setup_view import open_setup
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
 from views.invasion_input_view import InvasionInputView
@@ -49,7 +50,7 @@ TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
 # The one guild whose administrators may run /addserver (the bot owner's own server). Unset -> the command isn't registered.
 ADMIN_GUILD_ID = os.getenv("ADMIN_GUILD_ID")
-# Guilds whose roster is refreshed by the daily scheduler (plus the admin guild), alongside /sync.
+# Guilds with the upload commands (plus the admin guild). They follow the top alliances of their server until they run /setup.
 SPECIAL_GUILD_IDS = [
     int(g) for g in dict.fromkeys(
         [g.strip() for g in os.getenv("SPECIAL_GUILD_IDS", "").split(",") if g.strip()] + ([ADMIN_GUILD_ID] if ADMIN_GUILD_ID else [])
@@ -94,7 +95,7 @@ class AllianceBot(commands.Bot):
         start_reminder_loop(self)
         start_gather_loop(self)
         start_sweep_loop(self, SPECIAL_GUILD_IDS)
-        start_observed_loop(self, SPECIAL_GUILD_IDS)
+        start_observed_loop(self)
         start_avatar_loop(self)
         start_web_api(self)
 
@@ -746,7 +747,7 @@ async def playerlinks(
 async def events(interaction: discord.Interaction):
     """
     Public, read-only command, same visibility model as /stats. Requires the
-    guild's server/state number to have been set via /setserver
+    guild's server/state number to have been set via /setup
     """
     await interaction.response.defer(thinking=True)
 
@@ -964,21 +965,12 @@ if DEV_GUILD_ID:
         await interaction.response.defer(ephemeral=True)
         await interaction.followup.send(await send_test_reminders(bot, interaction.guild_id, offset_hours), ephemeral=True)
 
-@bot.tree.command(name="setserver",description="Set the in-game server/state number this alliance plays on.")
-@app_commands.describe(number="The server/state number, e.g. 1081")
+@bot.tree.command(name="setup", description="Choose your in-game server and the alliances the bot keeps up to date.")
 @app_commands.default_permissions(administrator=True)
 @app_commands.checks.has_permissions(administrator=True)
-async def setserver(interaction: discord.Interaction, number: int):
-    """Officer/Admin-only command: records the alliance's game server number, since it's not present in .owstcanonical exports."""
-    if not min_server() <= number <= max_server():
-        await interaction.response.send_message(
-            f"❌ Server number must be between {min_server()} and {max_server()}.", ephemeral=True)
-        return
-    await database.set_server_number(interaction.guild_id, number)
-    await interaction.response.send_message(
-        f"✅ Server number set to **{number}**.",
-        ephemeral=True,
-    )
+async def setup(interaction: discord.Interaction):
+    """Admin-only: pick the guild's game server (events and reminders use it), then the alliances the daily sweep follows."""
+    await open_setup(interaction)
 
 
 @bot.tree.command(name="inputinvasion", description="Enter an invasion by typing each player's damage (name, damage per line).")
@@ -1038,7 +1030,7 @@ if ADMIN_GUILD_ID:
     @app_commands.default_permissions(administrator=True)
     @app_commands.checks.has_permissions(administrator=True)
     async def addserver(interaction: discord.Interaction, number: app_commands.Range[int, 1001, 99999], release_date: str):
-        """Registers a server so /setserver accepts it and /events uses its release date. Re-running it corrects a date."""
+        """Registers a server so /setup accepts it and /events uses its release date. Re-running it corrects a date."""
         if interaction.guild_id != int(ADMIN_GUILD_ID):  # guild-scoped already; this stays as a second lock
             await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
             return
@@ -1271,15 +1263,12 @@ async def setupsyncpanel_error(interaction: discord.Interaction, error: app_comm
             await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
 
 
-@setserver.error
-async def setserver_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+@setup.error
+async def setup_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.MissingPermissions):
-        await interaction.response.send_message(
-            "❌ You need **Administrator** permissions to set the server number.",
-            ephemeral=True,
-        )
+        await interaction.response.send_message("❌ You need **Administrator** permissions to run `/setup`.", ephemeral=True)
     else:
-        logger.exception("Unhandled error in /setserver", exc_info=error)
+        logger.exception("Unhandled error in /setup", exc_info=error)
         if interaction.response.is_done():
             await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
         else:
