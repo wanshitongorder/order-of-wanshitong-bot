@@ -28,7 +28,7 @@ from events.observed import start_observed_loop
 from events.avatars import existing_avatar, start_avatar_loop
 from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
 from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
-from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
+from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE, register_event_panel
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
 from views.invasion_input_view import InvasionInputView
@@ -930,49 +930,10 @@ async def setupeventpanel(
         )
         return
 
-    # Check up front so admins learn exactly what's missing now, not when the first reminder silently fails.
-    perms = target_channel.permissions_for(interaction.guild.me)
-    missing = [
-        label for label, ok in (
-            ("View Channel", perms.view_channel),
-            ("Send Messages", perms.send_messages),
-            ("Embed Links", perms.embed_links),
-            # A non-mentionable role can only be pinged by a bot with this permission.
-            ("Mention @everyone, @here, and All Roles", role.mentionable or perms.mention_everyone),
-        ) if not ok
-    ]
-    if missing:
-        await interaction.response.send_message(
-            f"❌ I can't post event reminders in {target_channel.mention}. I'm missing these permissions there:\n"
-            + "\n".join(f"• **{p}**" for p in missing)
-            + "\n\nGrant them to the bot's role (or the channel's permission overrides), then run the command again.",
-            ephemeral=True,
-        )
+    error = await register_event_panel(interaction.guild, target_channel, role)
+    if error:
+        await interaction.response.send_message(error.replace("then try again.", "then run the command again."), ephemeral=True)
         return
-
-    embed = discord.Embed(
-        title="📅 Alliance Event Reminders",
-        description=(
-            f"**Event reminders for {role.mention} will be posted in this channel.**\n\n"
-            "You'll get one combined reminder whenever new events start (usually at the daily reset). "
-            "Admins can choose which events are included with `/eventreminders`.\n\n"
-            "Use `/events` to see what's running right now and `/eventinfo` for full details on any event. "
-            "Reminders need the alliance's server set with `/setserver`."
-        ),
-        color=discord.Color.gold(),
-    )
-
-    try:
-        await target_channel.send(embed=embed)
-    except discord.Forbidden:
-        await interaction.response.send_message(
-            f"❌ This bot does not have permission to send messages or embeds in {target_channel.mention}. "
-            "Please check the channel roles and permissions, then try again.",
-            ephemeral=True
-        )
-        return
-
-    await database.set_event_channel(interaction.guild_id, target_channel.id, role.id)
 
     success = f"✅ Event panel successfully set up in {target_channel.mention}."
 
