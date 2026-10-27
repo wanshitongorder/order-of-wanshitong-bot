@@ -3614,7 +3614,7 @@ BENDER_CALL_RANKING = [
 
 # Throne of the G.O.A.T.: damage dealt to the Giant Goat Gorilla in the Land of the Abyss' invasions. It runs alongside
 # Bender Call to Arms (days 3-4) and returns on days 8-9. Task tiers: (damage, Darkstone reward, AP Potion 200s, 5m
-# Healing Speedups, Lv.5 resource chests); only these four are visible, more may follow below them.
+# Healing Speedups, Lv.5 resource chests).
 GOAT_DAYS = 2
 GOAT_RETURN_OFFSET_DAYS = 7  # days after the Land of the Abyss opens
 GOAT_MIN_POINTS = 5_000_000
@@ -3686,8 +3686,7 @@ def _master_task_line(points: int, darkstone: int, anima: int, healing: int, che
 
 
 # World Mobilization: resources and speedups used in the Land of the Abyss, running alongside Master of the Battlefield.
-# Tasks: (what to use, target, Darkstone reward, AP Potion 200s, 5m Healing Speedups, Lv.5 resource chests); only these
-# are visible, more may follow below them.
+# Tasks: (what to use, target, Darkstone reward, AP Potion 200s, 5m Healing Speedups, Lv.5 resource chests).
 WORLD_MOBILIZATION_MIN_POINTS = 300_000
 WORLD_MOBILIZATION_TASKS = [
     ('Use Food', '30,000,000', 2_500, 2, 30, 3),
@@ -3784,6 +3783,54 @@ def _destruction_task_line(task: str, target: int, darkstone: int, special: str,
 def _bender_call_ranking_line(rank: str, chests: int, speedups: int, resources: int) -> str:
     return (
         f"• **{rank}** ➔ **{chests}x** {_prelude_emoji('gear_chest')}Gear Material Custom Chest, **{speedups}x** {_prelude_emoji('healing')}Speedup 60m, "
+        f"**{resources}x** each of {_prelude_emoji('food')}500K Food, {_prelude_emoji('wood')}500K Wood, "
+        f"{_prelude_emoji('stone')}500K Stone and {_prelude_emoji('gold')}250K Gold"
+    )
+
+
+# All-Out War: the last event in the Glowworm's Ruse menu. Tasks: (what to do, target, Anima Crystals, AP Potion 200s,
+# 5m Healing Speedups, Lv.5 resource chests).
+ALL_OUT_WAR_DAYS = 2
+ALL_OUT_WAR_OFFSET_DAYS = 12  # days after the Land of the Abyss opens: its last 2 days
+ALL_OUT_WAR_MIN_POINTS = 1_000_000
+ALL_OUT_WAR_TASKS = [
+    ("Acquire War Points in Glowworm's Ruse", 10_000_000, 20, 1, 20, 10),
+    ("Acquire War Points in Glowworm's Ruse", 50_000_000, 50, 3, 50, 20),
+    ('Defeat Gnawed Skulls', 30, 10, 1, 10, 5),
+    ("Destroy Lv.9 or higher Gnawed Skulls' Fortress", 10, 10, 1, 10, 5),
+    ('Recruit Tier 4 or Higher Benders', 30_000, 10, 1, 10, 5),
+    ('Use Speedup (minutes)', 10_000, 10, 1, 10, 5),
+]
+
+# Ranking: (rank, Gear Material Custom Chests, 60m Speedups, count of each of 500K Food, Wood, Stone and 250K Gold).
+ALL_OUT_WAR_RANKING = [
+    ('1', 200, 100, 50),
+    ('2', 150, 80, 40),
+    ('3', 100, 60, 30),
+    ('4-5', 80, 50, 25),
+    ('6-10', 60, 40, 20),
+    ('11-15', 50, 30, 15),
+    ('16-20', 40, 20, 10),
+    ('21-25', 30, 10, 8),
+    ('26-50', 20, 5, 6),
+    ('51-100', 10, 3, 4),
+    ('101-200', 5, 2, 2),
+]
+
+
+def _all_out_war_task_line(task: str, target: int, anima: int, potions: int, healing: int, chests: int) -> str:
+    return (
+        f"• **{task}** ({target:,})\n└ **{anima}x** {_prelude_emoji('anima')}Anima Crystal, "
+        f"**{potions}x** <:potion:1552249662960836678> AP Potion 200, "
+        f"**{healing}x** {_prelude_emoji('healing')}Healing Speedup 5m, "
+        f"**{chests}x** {_prelude_emoji('resource_chest')}Lv.5 Custom Resource Chest"
+    )
+
+
+def _all_out_war_ranking_line(rank: str, chests: int, speedups: int, resources: int) -> str:
+    return (
+        f"• **{rank}** ➔ **{chests}x** {_prelude_emoji('gear_chest')}Gear Material Custom Chest, "
+        f"**{speedups}x** {_prelude_emoji('healing')}Speedup 60m, "
         f"**{resources}x** each of {_prelude_emoji('food')}500K Food, {_prelude_emoji('wood')}500K Wood, "
         f"{_prelude_emoji('stone')}500K Stone and {_prelude_emoji('gold')}250K Gold"
     )
@@ -3977,6 +4024,37 @@ SVS_PAGES[1:1] = [
             f'Requires at least {WORLD_MOBILIZATION_MIN_POINTS:,} points.',
             '',
             *[_world_mobilization_ranking_line(*row) for row in WORLD_MOBILIZATION_RANKING],
+        ],
+    },
+    {
+        'key': 'all_out_war',
+        'label': '🔥 All-Out War',
+        'title': 'All-Out War',
+        'lines': [
+            'Loud battle cries echo across all fronts. There is no stepping back now. Commit everything you have to '
+            'expand your power and crush your enemies. Prove your might to the World through the All-Out War! A 2-day '
+            'event that runs on the last 2 days of the Land of the Abyss.',
+            '',
+            '1. Claim rewards based on the completion of each mission during the event.',
+            '2. War Points can only be earned through battles against Leaders from other Worlds (not by attacking '
+            'Leaders from the same World).',
+            '3. Earn Ranking Points through battles, recruitment, and the use of speedups and resources.',
+            '4. Rankings are determined based on accumulated Ranking Points during the event, and individual rewards '
+            'can be claimed according to your rank.',
+            f'5. You must earn at least {ALL_OUT_WAR_MIN_POINTS:,} points to receive ranking rewards!',
+            '',
+            '**Missions** (each claimed once you reach the target)',
+            *[_all_out_war_task_line(*row) for row in ALL_OUT_WAR_TASKS],
+        ],
+    },
+    {
+        'key': 'all_out_war_ranking',
+        'label': '🔥 All-Out War Ranking',
+        'title': 'All-Out War Ranking',
+        'lines': [
+            f'Requires at least {ALL_OUT_WAR_MIN_POINTS:,} points.',
+            '',
+            *[_all_out_war_ranking_line(*row) for row in ALL_OUT_WAR_RANKING],
         ],
     },
     {

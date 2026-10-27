@@ -14,7 +14,7 @@ from discord.ext import tasks
 
 import database
 from events.content import (
-    ABYSS_CHAPTERS, ABYSS_CHAPTERS_END, BENDER_CALL_DAYS, BENDER_CALL_OFFSET_DAYS, BENDER_CALL_RETURN_OFFSET_DAYS, DESTRUCTION_DAYS, DESTRUCTION_OFFSET_DAYS,
+    ABYSS_CHAPTERS, ABYSS_CHAPTERS_END, ALL_OUT_WAR_DAYS, ALL_OUT_WAR_OFFSET_DAYS, BENDER_CALL_DAYS, BENDER_CALL_OFFSET_DAYS, BENDER_CALL_RETURN_OFFSET_DAYS, DESTRUCTION_DAYS, DESTRUCTION_OFFSET_DAYS,
     GOAT_DAYS, GOAT_RETURN_OFFSET_DAYS,
     EVENT_CONTENT, MASTER_BATTLEFIELD_DAYS, MASTER_BATTLEFIELD_OFFSET_DAYS, _utc_timestamp,
 )
@@ -200,6 +200,7 @@ MASTER_BATTLEFIELD_INDEX = 201  # Master of the Battlefield (days 5-6)
 GOAT_RETURN_INDEX = 202         # Throne of the G.O.A.T. returning (days 8-9)
 DESTRUCTION_INDEX = 203         # Destruction Operation (days 7-8)
 BENDER_CALL_RETURN_INDEX = 204  # Bender Call to Arms returning (days 9-10)
+ALL_OUT_WAR_INDEX = 205         # All-Out War (the last 2 days)
 # They change over with the Abyss Chronicles chapters at 22:00 UTC, 2 hours before the day boundary.
 ABYSS_DAY_EVENT_SHIFT_MS = -2 * 60 * 60 * 1000
 # Events inside the Land of the Abyss that get a parent line of their own when they open:
@@ -211,6 +212,7 @@ ABYSS_DAY_EVENTS = (
     (DESTRUCTION_INDEX, DESTRUCTION_OFFSET_DAYS, (("Destruction Operation", DESTRUCTION_DAYS),)),
     (GOAT_RETURN_INDEX, GOAT_RETURN_OFFSET_DAYS, (("Throne of the G.O.A.T.", GOAT_DAYS),)),
     (BENDER_CALL_RETURN_INDEX, BENDER_CALL_RETURN_OFFSET_DAYS, (("Bender Call to Arms", BENDER_CALL_DAYS),)),
+    (ALL_OUT_WAR_INDEX, ALL_OUT_WAR_OFFSET_DAYS, (("All-Out War", ALL_OUT_WAR_DAYS),)),
 )
 
 
