@@ -1,6 +1,6 @@
 """
-The `/guide` page: a tabbed guide with a Discord Bot panel (Getting Started, Upload a Sync
-File, Commands, plus a sticky Contents menu) and a Desktop App panel that is a coming-soon
+The `/guide` page: a tabbed guide with a Discord Bot panel (Getting Started, Add Your Own Data,
+Commands, plus a sticky Contents menu) and a Desktop App panel that is a coming-soon
 placeholder for now.
 """
 from __future__ import annotations
@@ -8,10 +8,8 @@ from __future__ import annotations
 import os
 from html import escape
 
-from web.homepage import DISCORD_INVITE_URL, _shell, download_button
+from web.homepage import DISCORD_INVITE_URL, SUPPORT_EMAIL, _shell, download_button
 
-# Invite to the support server. Unset -> the button shows as a disabled "coming soon" placeholder.
-SUPPORT_SERVER_URL = os.getenv("SUPPORT_SERVER_URL", "")
 
 # Hand-written, grouped like `/help` (onboarding.PUBLIC_GROUPS / ADMIN_GROUPS). Keep in sync
 # when commands are added or changed. Each command is (usage, description, admin_only).
@@ -63,7 +61,8 @@ COMMAND_GROUPS: list[tuple[str, str, list[tuple[str, str, bool]]]] = [
     (
         "setup", "Setup",
         [
-            ("/setserver <number>", "Set the in-game server number. Events and reminders depend on it.", True),
+            ("/setup", "Pick your in-game server and the alliances the bot tracks every day, then optionally the event reminder channel and role.", True),
+            ("/inputinvasion", "Enter an invasion by typing each player's damage, then pick the boss, difficulty, level and date. Undo button included.", True),
             ("/setupsyncpanel [channel]", "Pick the private channel where the bot imports sync files automatically.", True),
             ("/sync [file]", "Upload a .owstcanonical export manually to store a new snapshot.", True),
             ("/setupeventpanel <role> [channel]", "Choose the channel and role for automatic event reminders.", True),
@@ -144,48 +143,53 @@ _GUIDE_BODY = """  <section class="guide">
           <div class="guide-section" id="getting-started">
             <h2 class="guide-h reveal"><span class="guide-num">01</span>Getting Started</h2>
             <p class="guide-lede reveal">
-              The bot works from your alliance's own data, so setup starts the desktop app, not in Discord.
-              Follow these three steps in order.
+              The bot reads your alliance's stats from the game's public rankings every day, so there is nothing to
+              install or upload. Follow these three steps in order.
             </p>
             <ol class="steps">
               <li class="step reveal" style="--i:0">
                 <div class="step-num">1</div>
                 <div class="step-body">
-                  <h3>Download the desktop app first</h3>
-                  <p>The Order of Wan Shi Tong desktop app collects your alliance's stats and produces the file the bot reads.</p>
-                  __DOWNLOAD_BUTTON__
+                  <h3>Add the bot to your Discord server</h3>
+                  <p>Invite the bot to the server where your alliance talks. You need to be an administrator there.</p>
+                  <a class="btn btn-primary" href="__INVITE_URL__">Add to Discord</a>
                 </div>
               </li>
               <li class="step reveal" style="--i:1">
                 <div class="step-num">2</div>
                 <div class="step-body">
-                  <h3>Create a sync file</h3>
+                  <h3>Run /setup</h3>
                   <p>
-                    In the app, export your alliance data as a sync file. It is a single <code>.owstcanonical</code>
-                    file holding your members, weekly power and resources, and invasion history.
+                    Type your in-game server number (for example <code>1081</code>), then pick the alliances of that
+                    server the bot should follow. A server can follow several alliances, and you can run
+                    <code>/setup</code> again at any time to change them.
                   </p>
                 </div>
               </li>
               <li class="step reveal" style="--i:2">
                 <div class="step-num">3</div>
                 <div class="step-body">
-                  <h3>Add the bot to your Discord server</h3>
-                  <p>Invite the bot, then upload your sync file as shown in the next section.</p>
-                  <a class="btn btn-primary" href="__INVITE_URL__">Add to Discord</a>
+                  <h3>Use the stats</h3>
+                  <p>
+                    The first roster arrives with the next daily update (the bot checks every hour). After that, commands like
+                    <code>/stats</code>, <code>/playerstats</code> and <code>/inactives</code> fill in on their own.
+                  </p>
                 </div>
               </li>
             </ol>
             <div class="callout reveal">
-              <strong>NOTE:</strong> the bot has nothing to show until a sync file has been uploaded.
-              Upload one first, then commands like <code>/stats</code> fill in.
+              <strong>NOTE:</strong> your server number is also what event schedules and reminders use, so
+              <code>/setup</code> sets up <code>/events</code> too.
             </div>
           </div>
 
           <div class="guide-section" id="upload-sync">
-            <h2 class="guide-h reveal"><span class="guide-num">02</span>Upload a Sync File</h2>
+            <h2 class="guide-h reveal"><span class="guide-num">02</span>Add Your Own Data <span class="nav-tag">OPTIONAL</span></h2>
             <p class="guide-lede reveal">
-              Once you have a <code>.owstcanonical</code> file, get it into the bot one of two ways.
-              Both need a server administrator.
+              The daily update covers power, resources and PVP points. For more, such as the history your alliance
+              already keeps, create a sync file in the desktop app: a single
+              <code>.owstcanonical</code> file holding your members, weekly power and resources, and invasion history.
+              Both ways of getting it into the bot need a server administrator.
             </p>
             <div class="option-grid">
               <div class="option reveal" style="--i:0">
@@ -249,7 +253,7 @@ _GUIDE_BODY = """  <section class="guide">
             <ul class="notes reveal">
               <li>Only <code>.owstcanonical</code> files are read. Other files posted in the sync channel are ignored.</li>
               <li>Re-uploading an identical export does nothing. The bot will notify you if it was already synced.</li>
-              <li>After your first sync, run <code>/setserver</code> with your in-game server number. Event schedules and reminders need your server information to work.</li>
+              <li>No sync file for an invasion? <code>/inputinvasion</code> lets you type its damage in by hand.</li>
               <li>Then try <code>/stats</code> to see your alliance.</li>
             </ul>
           </div>
@@ -275,7 +279,7 @@ __COMMAND_GROUPS__
           <div class="toc-progress" aria-hidden="true"><span></span></div>
           <ul class="toc-list">
             <li><a class="toc-link" href="#getting-started">Getting Started</a></li>
-            <li><a class="toc-link" href="#upload-sync">Upload a Sync File</a></li>
+            <li><a class="toc-link" href="#upload-sync">Add Your Own Data</a></li>
             <li>
               <a class="toc-link" href="#commands">Commands</a>
               <ul class="toc-sub">
@@ -307,8 +311,7 @@ __TOC_SUB_LINKS__
     <div class="cta reveal">
       <div class="name">Stuck on a step?</div>
       <div class="desc">
-        Ask in our Discord server. Whether it's a sync file that won't upload, a command that isn't
-        behaving, or an idea for the bot, we're happy to help.
+__SUPPORT_TEXT__
       </div>
       <div class="cta-actions">
 __SUPPORT_BUTTON__
@@ -321,9 +324,15 @@ __SUPPORT_BUTTON__
 
 
 def _support_button() -> str:
-    if SUPPORT_SERVER_URL:
-        return f'        <a class="btn btn-primary" href="{escape(SUPPORT_SERVER_URL, quote=True)}">Join our Discord</a>'
-    return '        <span class="btn btn-primary btn-disabled" aria-disabled="true">Join our Discord <span class="btn-tag">SOON</span></span>'
+    return f'        <a class="btn btn-primary" href="mailto:{escape(SUPPORT_EMAIL, quote=True)}">Email us</a>'
+
+
+def _support_text() -> str:
+    return (
+        "        Whether it's a /setup question, a sync file that won't upload, a command that isn't behaving, or an idea "
+        f"for the bot, email us at <a href=\"mailto:{escape(SUPPORT_EMAIL, quote=True)}\">{escape(SUPPORT_EMAIL)}</a> "
+        "and we'll get back to you."
+    )
 
 
 def render_guide() -> str:
@@ -332,11 +341,12 @@ def render_guide() -> str:
         .replace("__COMMAND_GROUPS__", _command_groups())
         .replace("__TOC_SUB_LINKS__", _toc_sub_links())
         .replace("__INVITE_URL__", DISCORD_INVITE_URL)
+        .replace("__SUPPORT_TEXT__", _support_text())
         .replace("__SUPPORT_BUTTON__", _support_button())
         .replace("__DOWNLOAD_BUTTON__", download_button("btn-primary", "Download"))
     )
     return _shell(
         title="Guide · Order of Wan Shi Tong",
-        description="How to set up and use the Order of Wan Shi Tong Discord bot: getting started, uploading a sync file, and every command.",
+        description="How to set up and use the Order of Wan Shi Tong Discord bot: getting started with /setup, adding your own data, and every command.",
         body=body,
     )

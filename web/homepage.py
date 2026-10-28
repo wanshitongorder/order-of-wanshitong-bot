@@ -9,6 +9,8 @@ from html import escape
 
 # Falls back to "#" if unset, so a missing env var doesn't crash rendering
 DISCORD_INVITE_URL = os.getenv("DISCORD_INVITE_URL", "#")
+# Support contact shown in the footer of every page and in the guide's help card (a mailto link).
+SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "wanshitongorder@protonmail.com").strip()
 # Desktop app download link. Unset -> download buttons render as a disabled "coming soon" placeholder.
 DESKTOP_APP_URL = os.getenv("DESKTOP_APP_URL", "")
 # Where images are served from. Defaults to this server; set ASSET_BASE_URL to a CDN prefix
@@ -37,7 +39,7 @@ _NAV = """  <header class="nav">
 
 _FOOTER = """  <footer>
     <div class="legal-links">
-      <a href="/privacy">Privacy Policy</a><span class="sep">·</span><a href="/terms">Terms of Service</a>
+      <a href="/privacy">Privacy Policy</a><span class="sep">·</span><a href="/terms">Terms of Service</a><span class="sep">·</span><a href="mailto:__SUPPORT_EMAIL__">Contact</a>
     </div>
     Made by [CDXX] SmokingCabbages &middot; 1081
   </footer>
@@ -96,7 +98,7 @@ def _shell(title: str, description: str, body: str) -> str:
         .replace("__DESCRIPTION__", description)
         .replace("__NAV__", _NAV)
         .replace("__BODY__", body)
-        .replace("__FOOTER__", _FOOTER)
+        .replace("__FOOTER__", _FOOTER.replace("__SUPPORT_EMAIL__", escape(SUPPORT_EMAIL, quote=True)))
         .replace('"/static/img/', f'"{ASSET_BASE_URL}/')
     )
 
@@ -552,8 +554,8 @@ __BOT_ROWS__
     <div class="cta reveal">
       <div class="name">Ready to set up your alliance?</div>
       <div class="desc">
-        Create a sync file in the desktop app, add the bot to your server, then upload it with
-        <code>/sync</code>. The guide covers every step.
+        Add the bot to your server and run <code>/setup</code> to pick your server and alliances. Sync files from
+        the desktop app are optional extras. The guide covers every step.
       </div>
       <div class="cta-actions">
         __CTA_DOWNLOAD_BUTTON__
