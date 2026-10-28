@@ -965,6 +965,22 @@ if DEV_GUILD_ID:
         await interaction.response.defer(ephemeral=True)
         await interaction.followup.send(await send_test_reminders(bot, interaction.guild_id, offset_hours), ephemeral=True)
 
+    @bot.tree.command(name="forcewelcome", description="[Dev] Show the welcome message the bot posts when it joins a server.")
+    @app_commands.describe(post="Post it in the channel a real join would use, instead of showing it only to you")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def forcewelcome(interaction: discord.Interaction, post: bool = False):
+        embed = build_welcome_embed()
+        if not post:
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            return
+        channel = welcome_channel(interaction.guild)
+        if channel is None:
+            await interaction.response.send_message("❌ No channel here where I can post an embed.", ephemeral=True)
+            return
+        await channel.send(embed=embed)
+        await interaction.response.send_message(f"✅ Posted the welcome message in {channel.mention}.", ephemeral=True)
+
 @bot.tree.command(name="setup", description="Choose your in-game server and the alliances the bot keeps up to date.")
 @app_commands.default_permissions(administrator=True)
 @app_commands.checks.has_permissions(administrator=True)
