@@ -23,6 +23,7 @@ DEFAULT_SERVER = 81  # used to seed a special guild that has no server or follow
 TOP_ALLIANCES = 4  # what such a special guild follows until it runs /setup
 MAX_BOARD_PAGES = 40  # safety stop when reading the whole alliance board
 TAG_SAMPLE_SIZE = 3  # member profiles read per alliance when only the tag is missing
+MAX_EARLIER_NAMES = 3  # extra profile lookups per player (under former names) when the current name isn't found
 CHECK_EVERY_HOURS = 1  # how often to look for a new snapshot; the source refreshes around 07:00 UTC but skips some days
 REQUEST_DELAY_SEC = 0.2
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
@@ -153,15 +154,23 @@ async def _alliance_members(session: aiohttp.ClientSession, server: int, top: li
     return members or None
 
 
-async def _player_stats(session: aiohttp.ClientSession, server: int, row: dict) -> dict:
-    """One member's record; falls back to the board's power value if the profile can't be loaded."""
+async def _player_stats(session: aiohttp.ClientSession, server: int, row: dict, earlier_names: list[str] = ()) -> dict:
+    """One member's record; falls back to the board's power value if the profile can't be loaded. The roster shows a
+    player's current name, but the source's name index can lag behind a rename, so the profile is also tried under the
+    names the player had before (`earlier_names`, newest first).
+    """
     record = {
         "player_id": int(row["player_id"]), "name": row["name"],
         "power": _to_int(row.get("value")), "resources": None, "pvp_points": None, "alliance": row.get("alliance"), "tag": "", "avatar": row.get("avatar") or "",
         "alliance_role": row.get("alliance_role"),
     }
-    data = await _get_json(session, "player", server=server, name=row["name"])
-    if not data or _to_int(data.get("player_id")) != record["player_id"]:  # unreachable, or a different player with the same name
+    data = None
+    for name in [row["name"], *[n for n in earlier_names if n != row["name"]][:MAX_EARLIER_NAMES]]:
+        found = await _get_json(session, "player", server=server, name=name)
+        if found and _to_int(found.get("player_id")) == record["player_id"]:  # not a different player with the same name
+            data = found
+            break
+    if not data:
         return record
     stats = data.get("stats") or {}
     record["tag"] = stats.get("ally_tag") or ""
@@ -191,16 +200,20 @@ async def _snapshot_time(session: aiohttp.ClientSession) -> float | None:
         return None
 
 
-async def collect_server(server: int, board: list[dict], names: list[str]) -> tuple[list[dict], list[dict]] | None:
+async def collect_server(
+    server: int, board: list[dict], names: list[str], earlier_names: dict[int, list[str]] | None = None,
+) -> tuple[list[dict], list[dict]] | None:
     """Fetch the players of the named alliances (found on `board`) for one API server, once however many guilds follow
-    them. Returns (players, alliances) or None when none of them could be read.
+    them. `earlier_names` maps a player id to the names it had before (database.get_earlier_names). Returns
+    (players, alliances) or None when none of them could be read.
     """
     top = _tracked_entries(board, names)
     async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
         rows = await _alliance_members(session, server, top)
         if not rows:
             return None
-        players = [await _player_stats(session, server, row) for row in rows]
+        earlier_names = earlier_names or {}
+        players = [await _player_stats(session, server, row, earlier_names.get(row["player_id"], [])) for row in rows]
     tags = _majority_tags(players)
     alliances = [{"name": a["name"], "tag": tags.get(a["name"]) or a["tag"], "avatar": a["avatar"]} for a in top]
     return players, alliances
@@ -321,7 +334,7 @@ def start_sweep_loop(bot, special_guild_ids: list[int] | None = None) -> None:
                     continue
                 wanted = sorted({n for g in guilds_due for n in runs[g][1]}, key=str.lower)
                 logger.info("Sync is starting for server %s (guilds %s, %s alliances)", server, guilds_due, len(wanted))
-                collected = await collect_server(server, board, wanted)
+                collected = await collect_server(server, board, wanted, await database.get_earlier_names(guilds_due))
                 if not collected:
                     logger.warning("Sweep for server %s found no data", server)
                     continue

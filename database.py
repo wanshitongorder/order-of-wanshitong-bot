@@ -808,7 +808,8 @@ async def store_sweep(
 ) -> int:
     """
     Upsert one daily sweep into the current ISO week: a player's row for the week is overwritten by each run,
-    so the week ends up holding its last-day values. Each player dict has player_id, name, alliance, avatar, alliance_role
+    so the week ends up holding its last-day values (resources and PVP points a run couldn't read are left as they were).
+    Each player dict has player_id, name, alliance, avatar, alliance_role
     (R1-R5 from the source's grade, None if unknown), power, resources and pvp_points; `alliances` ({name, tag, avatar}) are
     stored once in swept_alliances. Sweep players missing from this run are marked 'Historical'. The role is refreshed
     whenever the source gives one; the other /sync-only fields (Discord info) survive. `snapshot_at` and `fingerprint` are
@@ -898,7 +899,8 @@ async def store_sweep(
             VALUES (?, ?, ?, ?, ?, ?, ?, 'swept')
             ON CONFLICT(guild_id, week_id, player_id) DO UPDATE SET
                 player_name_snapshot = excluded.player_name_snapshot, power = excluded.power,
-                resources = excluded.resources, pvp_points = excluded.pvp_points
+                resources = COALESCE(excluded.resources, weekly_players.resources),
+                pvp_points = COALESCE(excluded.pvp_points, weekly_players.pvp_points)
             """,
             [(guild_id_str, week_id, p["player_id"], p["name"], p["power"], p["resources"], p["pvp_points"]) for p in players],
         )
@@ -2458,6 +2460,41 @@ async def get_aliases(guild_id: int) -> dict[str, int]:
         async with db.execute("SELECT alias_key, player_id FROM player_aliases WHERE guild_id = ?", (guild,)) as cur:
             aliases.update({key: pid async for key, pid in cur})
     return aliases
+
+
+async def get_earlier_names(guild_ids: list[int]) -> dict[int, list[str]]:
+    """The names each player of these guilds was stored under, newest first: the current stored name, then the names in
+    the weekly records from the latest week back (a tag prefix like `[CDXX] ` is dropped). The sweep tries them when the
+    source can't find a player by the name the roster shows.
+    """
+    if not guild_ids:
+        return {}
+    marks = ",".join("?" * len(guild_ids))
+    ids = [str(g) for g in guild_ids]
+    names: dict[int, list[str]] = {}
+
+    def add(pid: int, name: str | None) -> None:
+        name = re.sub(r"^\[[^\]]*\]\s*", "", name or "").strip()
+        if name and name not in names.setdefault(pid, []):
+            names[pid].append(name)
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            f"SELECT player_id, player_name FROM players WHERE guild_id IN ({marks}) AND source = 'sweep'", ids
+        ) as cur:
+            async for pid, name in cur:
+                add(pid, name)
+        async with db.execute(
+            f"""
+            SELECT wp.player_id, wp.player_name_snapshot FROM weekly_players wp
+            JOIN weeks w ON w.guild_id = wp.guild_id AND w.week_id = wp.week_id
+            WHERE wp.guild_id IN ({marks}) AND wp.player_name_snapshot IS NOT NULL
+            ORDER BY w.year DESC, w.week_number DESC
+            """, ids,
+        ) as cur:
+            async for pid, name in cur:
+                add(pid, name)
+    return names
 
 
 async def save_aliases(guild_id: int, aliases: list[tuple[str, int]], user_id: int) -> None:
