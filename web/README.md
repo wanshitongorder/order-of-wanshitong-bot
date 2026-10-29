@@ -52,7 +52,7 @@ Pages are rendered once at import (`_HOME_PAGE`, `_GUIDE_PAGE`, ...), so a chang
 | `API_KEY` | Unlocks `/api/alliance`; unset means every call is rejected |
 | `DISCORD_INVITE_URL` | "Add to Discord" buttons (falls back to `#`) |
 | `DESKTOP_APP_URL` | Desktop download buttons; unset shows a disabled "SOON" placeholder |
-| `SUPPORT_SERVER_URL` | Support button in the guide; unset shows a disabled placeholder |
+| `SUPPORT_EMAIL` | Address the guide's help card shows and links with `mailto:` (default `wanshitongorder@protonmail.com`) |
 | `ASSET_BASE_URL` | Serve `/static/img/` from a CDN prefix instead of this server |
 
 ## UI design
@@ -101,7 +101,7 @@ Under 640 px the links collapse behind a hamburger button (`.nav-toggle`). It op
 
 **Guide menus** (`/guide`):
 - **Tabs:** "Discord Bot" and "Desktop App" (the latter is a coming-soon placeholder). A sliding gold ink bar tracks the active tab; the URL hash (`#bot`, `#desktop`) selects a tab.
-- **Contents** (sticky aside on wide screens, a horizontal scroller on narrow ones): Getting Started, Upload a Sync File, Commands, with one sub-link per command group. A scroll-spy highlights the section in view and a thin progress bar shows how far down the page you are.
+- **Contents** (sticky aside on wide screens, a horizontal scroller on narrow ones): Getting Started, Add Your Own Data, Commands, with one sub-link per command group. A scroll-spy highlights the section in view and a thin progress bar shows how far down the page you are.
 - **Command filter:** chips above the command list show All, Public or Admin only.
 
 ## Pages
@@ -112,8 +112,8 @@ Under 640 px the links collapse behind a hamburger button (`.nav-toggle`). It op
 - *Support:* a call-to-action card with the three buttons.
 
 **Guide `/guide`**
-1. *Getting Started:* three numbered steps (desktop app, create a sync file, add the bot).
-2. *Upload a Sync File:* two option cards (automatic sync channel, manual `/sync`), an animated upload mockup, and notes.
+1. *Getting Started:* three numbered steps (add the bot, run `/setup`, use the stats).
+2. *Add Your Own Data (optional):* the desktop app's sync file, two option cards (automatic sync channel, manual `/sync`), an animated upload mockup, and notes.
 3. *Commands:* the command list, grouped like `/help`.
 4. *Need more help:* support card.
 
@@ -134,7 +134,7 @@ Share & Export (`mgm-io.js`, talking to `mgm.js` through `window.MGM`): Copy ima
 
 ## Editing guide
 
-- **Command list:** edit `COMMAND_GROUPS` in `guide.py` (usage, description, admin flag). Keep it in step with `onboarding.py` and the root `README.md`. Commands that are special-guild only (`/invasions`, `/alliancestats`, uploads, `/addserver`) stay out of the guide.
+- **Command list:** edit `COMMAND_GROUPS` in `guide.py` (usage, description, admin flag). Keep it in step with `onboarding.py` and the root `README.md`. Commands that are special-guild only (the screenshot uploads, `/addserver`) stay out of the guide.
 - **New page:** write a `render_*()` that wraps its body in `_shell(title, description, body)`, then add a route in `start_web_api` and a nav link if it needs one.
 - **Colours and spacing:** change the tokens on `:root` in `style.css`, not individual rules.
 - **Screenshots:** add the file to `static/img/` and its row to `DESKTOP_SHOWCASE_ROWS` in `homepage.py` (with its pixel size so the browser reserves space).

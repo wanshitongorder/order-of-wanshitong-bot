@@ -28,10 +28,11 @@ from events.observed import start_observed_loop
 from events.avatars import existing_avatar, start_avatar_loop
 from events.gather import start_gather_loop, RARITIES, RESOURCES as GATHER_RESOURCES
 from views.gather_view import GatherPanelView, PANEL_BUTTONS, start_timer_from_command
-from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE
+from views.reminder_settings import EventReminderSettingsView, NO_SERVER_MESSAGE, register_event_panel
+from views.setup_view import open_setup
 from views.avatar_match_view import MatchAvatarView
 from views.skin_gallery_view import SkinGalleryView
-from views.invasion_upload_view import InvasionUploadView
+from views.invasion_input_view import InvasionInputView
 from views.invasion_attendance_view import AttendanceView
 from views.invasions_view import InvasionsView
 from views.inactives_view import InactivesView
@@ -49,7 +50,7 @@ TOKEN = os.getenv('DISCORD_TOKEN')
 DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
 # The one guild whose administrators may run /addserver (the bot owner's own server). Unset -> the command isn't registered.
 ADMIN_GUILD_ID = os.getenv("ADMIN_GUILD_ID")
-# Guilds whose roster is refreshed by the daily scheduler (plus the admin guild), alongside /sync.
+# Guilds with the upload commands (plus the admin guild). They follow the top alliances of their server until they run /setup.
 SPECIAL_GUILD_IDS = [
     int(g) for g in dict.fromkeys(
         [g.strip() for g in os.getenv("SPECIAL_GUILD_IDS", "").split(",") if g.strip()] + ([ADMIN_GUILD_ID] if ADMIN_GUILD_ID else [])
@@ -94,7 +95,7 @@ class AllianceBot(commands.Bot):
         start_reminder_loop(self)
         start_gather_loop(self)
         start_sweep_loop(self, SPECIAL_GUILD_IDS)
-        start_observed_loop(self, SPECIAL_GUILD_IDS)
+        start_observed_loop(self)
         start_avatar_loop(self)
         start_web_api(self)
 
@@ -313,8 +314,8 @@ async def stats(interaction: discord.Interaction):
         return
     await interaction.response.defer(thinking=True)
 
-    # Special guilds see the whole server's tracked alliances instead of a single alliance.
-    view = StatsView(guild_id=interaction.guild_id, alliance=database.ALL_SWEPT if interaction.guild_id in SPECIAL_GUILD_IDS else None)
+    # Guilds with swept data see all their tracked alliances instead of a single alliance.
+    view = StatsView(guild_id=interaction.guild_id, alliance=database.ALL_SWEPT if await is_swept(interaction.guild_id) else None)
     try:
         embed = await view.initial_embed()
     except Exception:
@@ -326,16 +327,27 @@ async def stats(interaction: discord.Interaction):
     view.message = await interaction.original_response()
 
 
+async def is_swept(guild_id: int) -> bool:
+    """True when the daily sweep keeps the guild's roster (it follows alliances, or is a special guild); else /sync only."""
+    return guild_id in SPECIAL_GUILD_IDS or bool(await database.get_tracked_alliances(guild_id))
+
+
+NOT_SET_UP_MESSAGE = "❌ This server isn't tracking any alliances yet. An administrator can run `/setup` to pick them."
+
+
 async def swept_alliance_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
-    if interaction.guild_id not in SPECIAL_GUILD_IDS:
+    if not await is_swept(interaction.guild_id):
         return []
     names = await alliance_choices(interaction.guild_id)
     return [app_commands.Choice(name=n, value=n) for n in names if current.lower() in n.lower()][:25]
 
 
 async def alliance_choices(guild_id: int) -> list[str]:
-    """Alliances with stored data; before the first sweep has stored any, the current top alliances."""
-    return await database.get_swept_alliances(guild_id) or await top_alliance_names(guild_id)
+    """Alliances with stored data; before the first sweep has stored any, the ones the guild follows (or the top ones)."""
+    return (
+        await database.get_swept_alliances(guild_id) or await database.get_tracked_alliances(guild_id)
+        or await top_alliance_names(guild_id)
+    )
 
 
 @bot.tree.command(
@@ -351,11 +363,11 @@ async def invasionattendance(
     interaction: discord.Interaction, alliance: str | None = None,
     count: app_commands.Range[int, 1, 10] = 5,
 ):
-    """Attendance of the last invasions per player, missers first. The special guilds pick an alliance; others use their own."""
+    """Attendance of the last invasions per player, missers first. Swept guilds pick an alliance; others use their own."""
     if not await can_view(interaction, "stats"):
         await deny(interaction, "stats")
         return
-    if interaction.guild_id in SPECIAL_GUILD_IDS:
+    if await is_swept(interaction.guild_id):
         known = await alliance_choices(interaction.guild_id)
         if not known:
             await interaction.response.send_message("❌ No alliances are stored for this server yet.", ephemeral=True)
@@ -390,11 +402,11 @@ async def invasionattendance(
 )
 @app_commands.default_permissions(administrator=True)
 async def reportpanel(interaction: discord.Interaction):
-    """Admin-only panel: one report channel per alliance in the special guilds, one for the whole guild elsewhere."""
+    """Admin-only panel: one report channel per alliance in swept guilds, one for the whole guild elsewhere."""
     if not interaction.user.guild_permissions.administrator:
         await interaction.response.send_message("❌ You need **Administrator** permissions to use this.", ephemeral=True)
         return
-    special = interaction.guild_id in SPECIAL_GUILD_IDS
+    special = await is_swept(interaction.guild_id)
     view = ObservedSettingsView(interaction.guild, await alliance_choices(interaction.guild_id) if special else [])
     await view.load()
     await interaction.response.send_message(embed=await view.build_embed(), view=view, ephemeral=True)
@@ -413,7 +425,7 @@ async def mgmteams(interaction: discord.Interaction, alliance: str | None = None
         await deny(interaction, "mgmteams")
         return
     match = None  # a /sync-only server has one alliance: its own members
-    if interaction.guild_id in SPECIAL_GUILD_IDS:
+    if await is_swept(interaction.guild_id):
         known = await alliance_choices(interaction.guild_id)
         if not known:
             await interaction.response.send_message("❌ No alliances are stored for this server yet.", ephemeral=True)
@@ -439,11 +451,11 @@ async def mgmteams(interaction: discord.Interaction, alliance: str | None = None
 @app_commands.describe(alliance="The alliance (servers with several alliances; default: the strongest)")
 @app_commands.autocomplete(alliance=swept_alliance_autocomplete)
 async def inactives(interaction: discord.Interaction, alliance: str | None = None):
-    """Lists the flagged players. The special guilds pick an alliance; other servers see their own members."""
+    """Lists the flagged players. Swept guilds pick an alliance; /sync-only servers see their own members."""
     if not await can_view(interaction, "stats"):
         await deny(interaction, "stats")
         return
-    if interaction.guild_id in SPECIAL_GUILD_IDS:
+    if await is_swept(interaction.guild_id):
         known = await alliance_choices(interaction.guild_id)
         if not known:
             await interaction.response.send_message("❌ No alliances are stored for this server yet.", ephemeral=True)
@@ -471,71 +483,69 @@ async def inactives(interaction: discord.Interaction, alliance: str | None = Non
     view.message = await interaction.original_response()
 
 
-if SPECIAL_GUILD_IDS:
-    @bot.tree.command(
-        name="alliancestats",
-        description="View stats for one alliance of the server: power/resource leaderboards and more.",
-        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
-    )
-    @app_commands.describe(alliance="The alliance to show")
-    @app_commands.autocomplete(alliance=swept_alliance_autocomplete)
-    async def alliancestats(interaction: discord.Interaction, alliance: str):
-        """Same view as /stats, restricted to one alliance. Only registered in the special guilds."""
-        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
-            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
-            return
-        if not await can_view(interaction, "stats"):
-            await deny(interaction, "stats")
-            return
-        known = await alliance_choices(interaction.guild_id)
+@bot.tree.command(
+    name="alliancestats",
+    description="View stats for one alliance of the server: power/resource leaderboards and more.",
+)
+@app_commands.describe(alliance="The alliance to show")
+@app_commands.autocomplete(alliance=swept_alliance_autocomplete)
+async def alliancestats(interaction: discord.Interaction, alliance: str):
+    """Same view as /stats, restricted to one alliance."""
+    if not await is_swept(interaction.guild_id):
+        await interaction.response.send_message(NOT_SET_UP_MESSAGE, ephemeral=True)
+        return
+    if not await can_view(interaction, "stats"):
+        await deny(interaction, "stats")
+        return
+    known = await alliance_choices(interaction.guild_id)
+    match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
+    if match is None:
+        await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
+        return
+    await interaction.response.defer(thinking=True)
+    view = StatsView(guild_id=interaction.guild_id, alliance=match)
+    try:
+        embed = await view.initial_embed()
+    except Exception:
+        logger.exception("Unexpected error building initial /alliancestats embed")
+        await interaction.followup.send("❌ Something went wrong loading stats. This has been logged.")
+        return
+    await interaction.followup.send(embed=embed, view=view, files=view.avatar_file())
+    view.message = await interaction.original_response()
+
+
+@bot.tree.command(
+    name="invasions",
+    description="View the invasions of each alliance of the server, with their times and damage rankings.",
+)
+@app_commands.describe(alliance="Only this alliance's invasions (default: all)")
+@app_commands.autocomplete(alliance=swept_alliance_autocomplete)
+async def invasions(interaction: discord.Interaction, alliance: str | None = None):
+    """Lists the stored invasions newest first; a dropdown opens one invasion's ranking."""
+    if not await is_swept(interaction.guild_id):
+        await interaction.response.send_message(NOT_SET_UP_MESSAGE, ephemeral=True)
+        return
+    if not await can_view(interaction, "stats"):
+        await deny(interaction, "stats")
+        return
+    known = await alliance_choices(interaction.guild_id)
+    match = None
+    if alliance:
         match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
         if match is None:
             await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
             return
-        await interaction.response.defer(thinking=True)
-        view = StatsView(guild_id=interaction.guild_id, alliance=match)
-        try:
-            embed = await view.initial_embed()
-        except Exception:
-            logger.exception("Unexpected error building initial /alliancestats embed")
-            await interaction.followup.send("❌ Something went wrong loading stats. This has been logged.")
-            return
-        await interaction.followup.send(embed=embed, view=view, files=view.avatar_file())
-        view.message = await interaction.original_response()
-
-    @bot.tree.command(
-        name="invasions",
-        description="View the invasions of each alliance of the server, with their times and damage rankings.",
-        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
-    )
-    @app_commands.describe(alliance="Only this alliance's invasions (default: all)")
-    @app_commands.autocomplete(alliance=swept_alliance_autocomplete)
-    async def invasions(interaction: discord.Interaction, alliance: str | None = None):
-        """Lists the stored invasions newest first; a dropdown opens one invasion's ranking. Only registered in the special guilds."""
-        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
-            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
-            return
-        if not await can_view(interaction, "stats"):
-            await deny(interaction, "stats")
-            return
-        known = await alliance_choices(interaction.guild_id)
-        match = None
-        if alliance:
-            match = next((n for n in known if n.lower() == alliance.strip().lower()), None)
-            if match is None:
-                await interaction.response.send_message("❌ Pick an alliance from the list.", ephemeral=True)
-                return
-        await interaction.response.defer(thinking=True)
-        view = InvasionsView(interaction.guild_id, known, match)
-        try:
-            await view.load()
-            embed = await view.list_embed()
-        except Exception:
-            logger.exception("Unexpected error building /invasions")
-            await interaction.followup.send("❌ Something went wrong loading invasions. This has been logged.")
-            return
-        await interaction.followup.send(embed=embed, view=view)
-        view.message = await interaction.original_response()
+    await interaction.response.defer(thinking=True)
+    view = InvasionsView(interaction.guild_id, known, match)
+    try:
+        await view.load()
+        embed = await view.list_embed()
+    except Exception:
+        logger.exception("Unexpected error building /invasions")
+        await interaction.followup.send("❌ Something went wrong loading invasions. This has been logged.")
+        return
+    await interaction.followup.send(embed=embed, view=view)
+    view.message = await interaction.original_response()
 
 
 async def player_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
@@ -737,7 +747,7 @@ async def playerlinks(
 async def events(interaction: discord.Interaction):
     """
     Public, read-only command, same visibility model as /stats. Requires the
-    guild's server/state number to have been set via /setserver
+    guild's server/state number to have been set via /setup
     """
     await interaction.response.defer(thinking=True)
 
@@ -921,49 +931,10 @@ async def setupeventpanel(
         )
         return
 
-    # Check up front so admins learn exactly what's missing now, not when the first reminder silently fails.
-    perms = target_channel.permissions_for(interaction.guild.me)
-    missing = [
-        label for label, ok in (
-            ("View Channel", perms.view_channel),
-            ("Send Messages", perms.send_messages),
-            ("Embed Links", perms.embed_links),
-            # A non-mentionable role can only be pinged by a bot with this permission.
-            ("Mention @everyone, @here, and All Roles", role.mentionable or perms.mention_everyone),
-        ) if not ok
-    ]
-    if missing:
-        await interaction.response.send_message(
-            f"❌ I can't post event reminders in {target_channel.mention}. I'm missing these permissions there:\n"
-            + "\n".join(f"• **{p}**" for p in missing)
-            + "\n\nGrant them to the bot's role (or the channel's permission overrides), then run the command again.",
-            ephemeral=True,
-        )
+    error = await register_event_panel(interaction.guild, target_channel, role)
+    if error:
+        await interaction.response.send_message(error.replace("then try again.", "then run the command again."), ephemeral=True)
         return
-
-    embed = discord.Embed(
-        title="📅 Alliance Event Reminders",
-        description=(
-            f"**Event reminders for {role.mention} will be posted in this channel.**\n\n"
-            "You'll get one combined reminder whenever new events start (usually at the daily reset). "
-            "Admins can choose which events are included with `/eventreminders`.\n\n"
-            "Use `/events` to see what's running right now and `/eventinfo` for full details on any event. "
-            "Reminders need the alliance's server set with `/setserver`."
-        ),
-        color=discord.Color.gold(),
-    )
-
-    try:
-        await target_channel.send(embed=embed)
-    except discord.Forbidden:
-        await interaction.response.send_message(
-            f"❌ This bot does not have permission to send messages or embeds in {target_channel.mention}. "
-            "Please check the channel roles and permissions, then try again.",
-            ephemeral=True
-        )
-        return
-
-    await database.set_event_channel(interaction.guild_id, target_channel.id, role.id)
 
     success = f"✅ Event panel successfully set up in {target_channel.mention}."
 
@@ -994,41 +965,42 @@ if DEV_GUILD_ID:
         await interaction.response.defer(ephemeral=True)
         await interaction.followup.send(await send_test_reminders(bot, interaction.guild_id, offset_hours), ephemeral=True)
 
-@bot.tree.command(name="setserver",description="Set the in-game server/state number this alliance plays on.")
-@app_commands.describe(number="The server/state number, e.g. 1081")
+    @bot.tree.command(name="forcewelcome", description="[Dev] Show the welcome message the bot posts when it joins a server.")
+    @app_commands.describe(post="Post it in the channel a real join would use, instead of showing it only to you")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    async def forcewelcome(interaction: discord.Interaction, post: bool = False):
+        embed = build_welcome_embed()
+        if not post:
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            return
+        channel = welcome_channel(interaction.guild)
+        if channel is None:
+            await interaction.response.send_message("❌ No channel here where I can post an embed.", ephemeral=True)
+            return
+        await channel.send(embed=embed)
+        await interaction.response.send_message(f"✅ Posted the welcome message in {channel.mention}.", ephemeral=True)
+
+@bot.tree.command(name="setup", description="Choose your in-game server and the alliances the bot keeps up to date.")
 @app_commands.default_permissions(administrator=True)
 @app_commands.checks.has_permissions(administrator=True)
-async def setserver(interaction: discord.Interaction, number: int):
-    """Officer/Admin-only command: records the alliance's game server number, since it's not present in .owstcanonical exports."""
-    if not min_server() <= number <= max_server():
-        await interaction.response.send_message(
-            f"❌ Server number must be between {min_server()} and {max_server()}.", ephemeral=True)
+async def setup(interaction: discord.Interaction):
+    """Admin-only: pick the guild's game server (events and reminders use it), then the alliances the daily sweep follows."""
+    await open_setup(interaction)
+
+
+@bot.tree.command(name="inputinvasion", description="Enter an invasion by typing each player's damage (name, damage per line).")
+async def inputinvasion(interaction: discord.Interaction):
+    """Opens the invasion form; players are typed in, and in the special guilds also read from screenshots with a button."""
+    if not await can_view(interaction, "upload"):
+        await deny(interaction, "upload")
         return
-    await database.set_server_number(interaction.guild_id, number)
-    await interaction.response.send_message(
-        f"✅ Server number set to **{number}**.",
-        ephemeral=True,
-    )
+    await interaction.response.defer(thinking=True, ephemeral=True)
+    view = InvasionInputView(interaction.user.id, interaction.guild_id, screenshots=interaction.guild_id in SPECIAL_GUILD_IDS)
+    await view.start(interaction)
 
 
 if SPECIAL_GUILD_IDS:
-    @bot.tree.command(
-        name="uploadinvasion",
-        description="Upload an invasion from Invasion Rankings screenshots (special servers only).",
-        guilds=[discord.Object(id=g) for g in SPECIAL_GUILD_IDS],
-    )
-    async def uploadinvasion(interaction: discord.Interaction):
-        """Opens the invasion form (boss, difficulty, level, date, time); screenshots are added with its button, as many as needed."""
-        if interaction.guild_id not in SPECIAL_GUILD_IDS:  # guild-scoped already; this stays as a second lock
-            await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
-            return
-        if not await can_view(interaction, "upload"):
-            await deny(interaction, "upload")
-            return
-        await interaction.response.defer(thinking=True, ephemeral=True)
-        view = InvasionUploadView(interaction.user.id, interaction.guild_id)
-        await view.start(interaction)
-
     @bot.tree.command(
         name="uploadplayerstats",
         description="Correct a player's PVP points and resources from profile screenshots (special servers only).",
@@ -1074,7 +1046,7 @@ if ADMIN_GUILD_ID:
     @app_commands.default_permissions(administrator=True)
     @app_commands.checks.has_permissions(administrator=True)
     async def addserver(interaction: discord.Interaction, number: app_commands.Range[int, 1001, 99999], release_date: str):
-        """Registers a server so /setserver accepts it and /events uses its release date. Re-running it corrects a date."""
+        """Registers a server so /setup accepts it and /events uses its release date. Re-running it corrects a date."""
         if interaction.guild_id != int(ADMIN_GUILD_ID):  # guild-scoped already; this stays as a second lock
             await interaction.response.send_message("❌ This command isn't available in this server.", ephemeral=True)
             return
@@ -1307,15 +1279,12 @@ async def setupsyncpanel_error(interaction: discord.Interaction, error: app_comm
             await interaction.response.send_message("❌ An unexpected error occurred.", ephemeral=True)
 
 
-@setserver.error
-async def setserver_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+@setup.error
+async def setup_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.MissingPermissions):
-        await interaction.response.send_message(
-            "❌ You need **Administrator** permissions to set the server number.",
-            ephemeral=True,
-        )
+        await interaction.response.send_message("❌ You need **Administrator** permissions to run `/setup`.", ephemeral=True)
     else:
-        logger.exception("Unhandled error in /setserver", exc_info=error)
+        logger.exception("Unhandled error in /setup", exc_info=error)
         if interaction.response.is_done():
             await interaction.followup.send("❌ An unexpected error occurred.", ephemeral=True)
         else:

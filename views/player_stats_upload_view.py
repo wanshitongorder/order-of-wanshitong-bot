@@ -13,7 +13,7 @@ import logging
 import discord
 
 import database
-from utils import name_match, profile_reader
+from utils import name_history, name_match, profile_reader
 
 logger = logging.getLogger("wan-shi-tong-bot.player_stats_upload_view")
 
@@ -98,7 +98,7 @@ class AddScreenshotsModal(discord.ui.Modal, title="Add screenshots"):
 class AddButton(discord.ui.Button):
     def __init__(self, first: bool):
         super().__init__(
-            label="Add screenshots (start here)" if first else "Add screenshots", row=3,
+            label="Add screenshots (start here)" if first else "Add screenshots", emoji="📷", row=3,
             style=discord.ButtonStyle.primary if first else discord.ButtonStyle.secondary,
         )
 
@@ -176,7 +176,8 @@ class PlayerStatsUploadView(discord.ui.View):
             if not entry["read_name"]:
                 entry["error"] = "the player name could not be read."
                 continue
-            res = name_match.match_row(entry["read_name"], index)
+            res = (await name_history.resolve_renames(
+                self.guild_id, [entry["read_name"]], [name_match.match_row(entry["read_name"], index)], index))[0]
             entry.update(status=res["status"], player_id=res["player_id"], name=res["name"] or entry["read_name"], alternatives=res["alternatives"])
             if entry["player_id"]:
                 entry["current"] = await database.get_player_latest_stats(self.guild_id, entry["player_id"])

@@ -1,5 +1,5 @@
 """
-/eventreminders (also shown at the end of /setupeventpanel): pick which events get a reminder when they start.
+/eventreminders (also shown at the end of /setupeventpanel and /setup): pick which events get a reminder when they start.
 """
 from __future__ import annotations
 
@@ -156,7 +156,51 @@ class EventReminderSettingsView(discord.ui.View):
                 pass
 
 
+async def register_event_panel(guild: discord.Guild, channel: discord.TextChannel, role: discord.Role) -> str | None:
+    """Check the bot can post and ping there, post the info panel and save the channel and role for event reminders.
+
+    Returns an error message to show the admin, or None once it is set up.
+    """
+    # Check up front so admins learn exactly what's missing now, not when the first reminder silently fails.
+    perms = channel.permissions_for(guild.me)
+    missing = [
+        label for label, ok in (
+            ("View Channel", perms.view_channel),
+            ("Send Messages", perms.send_messages),
+            ("Embed Links", perms.embed_links),
+            # A non-mentionable role can only be pinged by a bot with this permission.
+            ("Mention @everyone, @here, and All Roles", role.mentionable or perms.mention_everyone),
+        ) if not ok
+    ]
+    if missing:
+        return (
+            f"❌ I can't post event reminders in {channel.mention}. I'm missing these permissions there:\n"
+            + "\n".join(f"• **{p}**" for p in missing)
+            + "\n\nGrant them to the bot's role (or the channel's permission overrides), then try again."
+        )
+    embed = discord.Embed(
+        title="📅 Alliance Event Reminders",
+        description=(
+            f"**Event reminders for {role.mention} will be posted in this channel.**\n\n"
+            "You'll get one combined reminder whenever new events start (usually at the daily reset). "
+            "Admins can choose which events are included with `/eventreminders`.\n\n"
+            "Use `/events` to see what's running right now and `/eventinfo` for full details on any event. "
+            "Reminders need the alliance's server set with `/setup`."
+        ),
+        color=discord.Color.gold(),
+    )
+    try:
+        await channel.send(embed=embed)
+    except discord.Forbidden:
+        return (
+            f"❌ This bot does not have permission to send messages or embeds in {channel.mention}. "
+            "Please check the channel roles and permissions, then try again."
+        )
+    await database.set_event_channel(guild.id, channel.id, role.id)
+    return None
+
+
 NO_SERVER_MESSAGE = (
     "This alliance's in-game server isn't set (or has no schedule data yet), and which events exist "
-    "depends on it. Run `/setserver` first."
+    "depends on it. Run `/setup` first."
 )

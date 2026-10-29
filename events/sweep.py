@@ -1,6 +1,6 @@
 """
-Daily data sweep for the special guilds: stores the roster of the top alliances on the guild's game server into the same
-weekly tables /sync fills, so /stats and /playerstats work without an uploaded export.
+Daily data sweep: stores the roster of the alliances each guild follows (/setup) into the same weekly tables /sync
+fills, so /stats and /playerstats work without an uploaded export. Alliances followed by several guilds are read once.
 """
 from __future__ import annotations
 
@@ -19,8 +19,9 @@ from events.observed import post_weekly_reports
 logger = logging.getLogger("wan-shi-tong-bot.sweep")
 
 API_BASE = os.getenv("SWEEP_API_BASE", "https://dengsden.com/avatar/api")
-DEFAULT_SERVER = 81  # used when a special guild hasn't set its server with /setserver
-TOP_ALLIANCES = 4
+DEFAULT_SERVER = 81  # used to seed a special guild that has no server or followed alliances yet
+TOP_ALLIANCES = 4  # what such a special guild follows until it runs /setup
+MAX_BOARD_PAGES = 40  # safety stop when reading the whole alliance board
 TAG_SAMPLE_SIZE = 3  # member profiles read per alliance when only the tag is missing
 CHECK_EVERY_HOURS = 1  # how often to look for a new snapshot; the source refreshes around 07:00 UTC but skips some days
 REQUEST_DELAY_SEC = 0.2
@@ -54,27 +55,46 @@ def _role(grade) -> str | None:
     return f"R{grade}" if grade and grade > 0 else None
 
 
+def _board_entry(row: dict) -> dict:
+    return {"name": row["name"], "avatar": row.get("avatar") or "", "power": str(row.get("value")), "tag": row.get("ally_tag") or ""}
+
+
+async def _alliance_board(session: aiohttp.ClientSession, server: int, pages: int | None = None) -> list[dict] | None:
+    """The server's alliances as {"name", "avatar", "power", "tag"}, strongest first (all pages, or the first `pages`),
+    or None if the board couldn't be read.
+    """
+    entries: list[dict] = []
+    seen: set[str] = set()
+    for page in range(pages or MAX_BOARD_PAGES):
+        data = await _get_json(session, "board", board="alliance_power", server=server, page=page)
+        rows = (data or {}).get("rows") or []
+        if not rows:
+            break
+        for row in rows:
+            if row.get("name") and row["name"] not in seen:
+                seen.add(row["name"])
+                entries.append(_board_entry(row))
+        per = _to_int(data.get("per")) or len(rows)
+        if len(rows) < per:
+            break
+    return entries or None
+
+
 async def _top_alliances(session: aiohttp.ClientSession, server: int) -> list[dict] | None:
-    """The top alliances as {"name", "avatar", "power"}, strongest first, or None if the board couldn't be read."""
-    alliances = await _get_json(session, "board", board="alliance_power", server=server, page=0)
-    if not alliances or not alliances.get("rows"):
-        return None
-    return [
-        {"name": row["name"], "avatar": row.get("avatar") or "", "power": str(row.get("value"))}
-        for row in alliances["rows"][:TOP_ALLIANCES]
-    ]
+    """The top alliances as {"name", "avatar", "power", "tag"}, strongest first, or None if the board couldn't be read."""
+    board = await _alliance_board(session, server, pages=1)
+    return board[:TOP_ALLIANCES] if board else None
 
 
-def _fingerprint(top: list[dict]) -> str:
-    """Identifies one snapshot of the alliance board: the top alliances and their power."""
-    return "|".join(f"{a['name']}={a['power']}" for a in top)
+def _fingerprint(entries: list[dict]) -> str:
+    """Identifies one snapshot of the alliance board: the alliances given (strongest first) and their power."""
+    return "|".join(f"{a['name']}={a['power']}" for a in entries)
 
 
-async def current_fingerprint(server: int) -> str | None:
-    """The fingerprint of the board as the source serves it right now (one request), or None if it can't be read."""
-    async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
-        top = await _top_alliances(session, server)
-    return _fingerprint(top) if top else None
+def _tracked_entries(board: list[dict], names: list[str]) -> list[dict]:
+    """The board entries of the followed alliances, in board order; a name the board no longer lists is left out."""
+    wanted = {n.lower() for n in names}
+    return [a for a in board if a["name"].lower() in wanted]
 
 
 def _api_server(configured: int | None) -> int:
@@ -82,27 +102,37 @@ def _api_server(configured: int | None) -> int:
     return (configured % 1000 or configured) if configured else DEFAULT_SERVER
 
 
-_names_cache: dict[int, tuple[float, list[str]]] = {}
+_names_cache: dict[int, tuple[float, list[dict]]] = {}
 
 
-async def top_alliance_names(guild_id: int) -> list[str]:
-    """Names of the top alliances on the guild's server, cached for a few minutes (used by /alliancestats autocomplete).
+async def server_alliances(server_number: int | None) -> list[dict]:
+    """Every alliance on the game server as {"name", "tag"}, strongest first, cached for a few minutes (the /setup picker
+    and autocomplete). `server_number` is the world number the guild stored (e.g. 1081).
     """
-    server = _api_server(await database.get_server_number(guild_id))
+    server = _api_server(server_number)
     cached = _names_cache.get(server)
     if cached and dt.datetime.now().timestamp() - cached[0] < 600:
         return cached[1]
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=2.5)) as session:
-        top = await _top_alliances(session, server)
-    names = [a["name"] for a in top] if top else []
-    if names:
-        _names_cache[server] = (dt.datetime.now().timestamp(), names)
-    return names or (cached[1] if cached else [])
+    async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
+        board = await _alliance_board(session, server)
+    entries = [{"name": a["name"], "tag": a["tag"]} for a in board] if board else []
+    if entries:
+        _names_cache[server] = (dt.datetime.now().timestamp(), entries)
+    return entries or (cached[1] if cached else [])
 
 
-async def _top_alliance_members(session: aiohttp.ClientSession, server: int, top: list[dict] | None = None) -> list[dict] | None:
-    """Board rows of every player in the top alliances, or None if the alliance list couldn't be read."""
-    top = top or await _top_alliances(session, server)
+async def server_alliance_names(server_number: int | None) -> list[str]:
+    """Names of every alliance on the game server, strongest first."""
+    return [a["name"] for a in await server_alliances(server_number)]
+
+
+async def top_alliance_names(guild_id: int) -> list[str]:
+    """The strongest alliances on the guild's server (what a special guild follows before /setup)."""
+    return (await server_alliance_names(await database.get_server_number(guild_id)))[:TOP_ALLIANCES]
+
+
+async def _alliance_members(session: aiohttp.ClientSession, server: int, top: list[dict]) -> list[dict] | None:
+    """Board rows of every player in the given alliances, or None if there are none."""
     if not top:
         return None
 
@@ -161,19 +191,19 @@ async def _snapshot_time(session: aiohttp.ClientSession) -> float | None:
         return None
 
 
-async def collect_server(server: int) -> tuple[list[dict], list[dict], str] | None:
-    """Fetch the top alliances, their players and the board's fingerprint for one API server (once, however many
-    guilds share it).
+async def collect_server(server: int, board: list[dict], names: list[str]) -> tuple[list[dict], list[dict]] | None:
+    """Fetch the players of the named alliances (found on `board`) for one API server, once however many guilds follow
+    them. Returns (players, alliances) or None when none of them could be read.
     """
+    top = _tracked_entries(board, names)
     async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
-        top = await _top_alliances(session, server)
-        rows = await _top_alliance_members(session, server, top)
+        rows = await _alliance_members(session, server, top)
         if not rows:
             return None
         players = [await _player_stats(session, server, row) for row in rows]
     tags = _majority_tags(players)
-    alliances = [{"name": a["name"], "tag": tags.get(a["name"], ""), "avatar": a["avatar"]} for a in top]
-    return players, alliances, _fingerprint(top)
+    alliances = [{"name": a["name"], "tag": tags.get(a["name"]) or a["tag"], "avatar": a["avatar"]} for a in top]
+    return players, alliances
 
 
 def _majority_tags(players: list[dict]) -> dict[str, str]:
@@ -185,19 +215,20 @@ def _majority_tags(players: list[dict]) -> dict[str, str]:
     return {alliance: c.most_common(1)[0][0] for alliance, c in counts.items()}
 
 
-async def collect_backfill(server: int, missing: set[str]) -> dict | None:
-    """Fetch only what `missing` needs. The alliance avatars come with the alliance board (1 request), the members'
-    alliance/avatar with each alliance's roster (1 per alliance), and the tags from a few member profiles per
+async def collect_backfill(server: int, missing: set[str], names: list[str]) -> dict | None:
+    """Fetch only what `missing` needs for the named alliances. The alliance avatars come with the alliance board, the
+    members' alliance/avatar with each alliance's roster (1 per alliance), and the tags from a few member profiles per
     alliance.
     """
     async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
-        top = await _top_alliances(session, server)
+        board = await _alliance_board(session, server)
+        top = _tracked_entries(board or [], names)
         if not top:
             return None
         result: dict = {"members": None, "alliance_avatars": {a["name"]: a["avatar"] for a in top}, "alliance_tags": {}}
         if not missing & {"alliance", "avatar", "tag", "role"}:
             return result
-        members = await _top_alliance_members(session, server, top)
+        members = await _alliance_members(session, server, top)
         if not members:
             return None
         result["members"] = members
@@ -218,20 +249,43 @@ async def store_for_guild(guild_id: int, players: list[dict], alliances: list[di
     )
 
 
-def start_sweep_loop(bot, guild_ids: list[int]) -> None:
-    if not guild_ids:
-        return
+async def _seed_special_guilds(special_guild_ids: list[int]) -> None:
+    """A special guild that never ran /setup follows the top alliances of its server, as the sweep always did."""
+    followed = await database.list_sweep_guilds()
+    for guild_id in special_guild_ids:
+        if guild_id in followed or await database.get_tracked_alliances(guild_id):
+            continue
+        try:
+            names = await top_alliance_names(guild_id)
+            if names:
+                await database.set_tracked_alliances(guild_id, names, await database.get_server_number(guild_id) or DEFAULT_SERVER)
+                logger.info("Guild %s follows the top alliances %s until it runs /setup", guild_id, names)
+        except Exception:
+            logger.exception("Couldn't seed the followed alliances of guild %s", guild_id)
 
+
+def _for_guild(players: list[dict], alliances: list[dict], names: list[str]) -> tuple[list[dict], list[dict]]:
+    """The part of a server fetch a guild follows; each guild must store only its own alliances."""
+    wanted = {n.lower() for n in names}
+    return (
+        [p for p in players if (p["alliance"] or "").lower() in wanted],
+        [a for a in alliances if a["name"].lower() in wanted],
+    )
+
+
+def start_sweep_loop(bot, special_guild_ids: list[int] | None = None) -> None:
     async def sweep_all() -> None:
         async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
             taken_at = await _snapshot_time(session)
         if taken_at is None:
             logger.warning("Sync check skipped: couldn't read when the data was last updated")
             return
-        # Guilds on the same game server share one fetch; its result is copied into each guild.
-        due: dict[int, dict[int, dict | None]] = {}  # server -> guild -> its last stored sweep, for guilds on an older snapshot
-        backfill: dict[int, dict[int, set[str]]] = {}  # server -> guild -> data missing from its stored rows
-        for guild_id in guild_ids:
+        await _seed_special_guilds(special_guild_ids or [])
+        guilds = await database.list_sweep_guilds()
+        # Guilds on the same game server share one fetch; each stores only the alliances it follows.
+        due: dict[int, dict[int, tuple[dict | None, list[str]]]] = {}  # server -> guild -> (its last sweep, followed alliances)
+        backfill: dict[int, dict[int, tuple[set[str], list[str]]]] = {}  # server -> guild -> (data missing, followed alliances)
+        for guild_id, names in guilds.items():
             try:
                 server = _api_server(await database.get_server_number(guild_id))
                 run = await database.get_sweep_run(guild_id)
@@ -242,9 +296,9 @@ def start_sweep_loop(bot, guild_ids: list[int]) -> None:
                     "newer snapshot" if run is None or taken_at > run["snapshot_at"] else "up to date",
                 )
                 if run is None or taken_at > run["snapshot_at"]:
-                    due.setdefault(server, {})[guild_id] = run
+                    due.setdefault(server, {})[guild_id] = (run, names)
                 elif missing := await database.get_missing_sweep_data(guild_id):  # swept before those columns existed
-                    backfill.setdefault(server, {})[guild_id] = missing
+                    backfill.setdefault(server, {})[guild_id] = (missing, names)
             except Exception:
                 logger.exception("Sweep failed for guild %s", guild_id)
         if not due and not backfill:
@@ -253,24 +307,35 @@ def start_sweep_loop(bot, guild_ids: list[int]) -> None:
 
         for server, runs in due.items():
             try:
-                # The snapshot time can run ahead of the data, so confirm the board really changed before the full fetch.
-                fingerprint = await current_fingerprint(server)
-                guilds = [g for g, run in runs.items() if run is None or run["fingerprint"] != fingerprint]
-                if not guilds:
+                # The snapshot time can run ahead of the data, so confirm the followed alliances really changed before
+                # the full fetch.
+                async with aiohttp.ClientSession(timeout=REQUEST_TIMEOUT) as session:
+                    board = await _alliance_board(session, server)
+                if not board:
+                    logger.warning("Sweep for server %s couldn't read the alliance board", server)
+                    continue
+                fingerprints = {g: _fingerprint(_tracked_entries(board, names)) for g, (_, names) in runs.items()}
+                guilds_due = [g for g, (run, _) in runs.items() if fingerprints[g] and (run is None or run["fingerprint"] != fingerprints[g])]
+                if not guilds_due:
                     logger.info("Server %s: the snapshot is newer but its data hasn't changed yet, checking again later", server)
                     continue
-                logger.info("Sync is starting for server %s (guilds %s)", server, guilds)
-                collected = await collect_server(server)
+                wanted = sorted({n for g in guilds_due for n in runs[g][1]}, key=str.lower)
+                logger.info("Sync is starting for server %s (guilds %s, %s alliances)", server, guilds_due, len(wanted))
+                collected = await collect_server(server, board, wanted)
                 if not collected:
                     logger.warning("Sweep for server %s found no data", server)
                     continue
-                players, alliances, fingerprint = collected
+                players, alliances = collected
             except Exception:
                 logger.exception("Sweep failed for server %s", server)
                 continue
-            for guild_id in guilds:
+            for guild_id in guilds_due:
                 try:
-                    stored = await store_for_guild(guild_id, players, alliances, taken_at, fingerprint)
+                    own_players, own_alliances = _for_guild(players, alliances, runs[guild_id][1])
+                    if not own_players:
+                        logger.warning("Sweep for guild %s found none of its alliances %s", guild_id, runs[guild_id][1])
+                        continue
+                    stored = await store_for_guild(guild_id, own_players, own_alliances, taken_at, fingerprints[guild_id])
                     logger.info("Sweep stored %s players for guild %s", stored, guild_id)
                 except Exception:
                     logger.exception("Sweep failed for guild %s", guild_id)
@@ -283,15 +348,19 @@ def start_sweep_loop(bot, guild_ids: list[int]) -> None:
         # Data is current but some columns are empty: fetch only what those need, not every player's profile.
         for server, per_guild in backfill.items():
             try:
-                needed = set().union(*per_guild.values())
+                needed = set().union(*(m for m, _ in per_guild.values()))
+                wanted = sorted({n for _, names in per_guild.values() for n in names}, key=str.lower)
                 logger.info("Filling missing %s for server %s (guilds %s)", sorted(needed), server, list(per_guild))
-                data = await collect_backfill(server, needed)
+                data = await collect_backfill(server, needed, wanted)
                 if data is None:
                     logger.warning("Backfill for server %s found no data", server)
                     continue
-                for guild_id, missing in per_guild.items():
+                for guild_id, (missing, names) in per_guild.items():
+                    own = {n.lower() for n in names}
+                    members = None if data["members"] is None else [m for m in data["members"] if m["alliance"].lower() in own]
                     await database.backfill_sweep(
-                        guild_id, data["members"], data["alliance_avatars"], data["alliance_tags"], missing
+                        guild_id, members, {n: v for n, v in data["alliance_avatars"].items() if n.lower() in own},
+                        {n: v for n, v in data["alliance_tags"].items() if n.lower() in own}, missing,
                     )
                     logger.info("Filled %s for guild %s", sorted(missing), guild_id)
             except Exception:

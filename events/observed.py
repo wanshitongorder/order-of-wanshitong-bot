@@ -102,15 +102,16 @@ async def post_weekly_reports(bot: discord.Client, guild_id: int) -> None:
         await database.mark_observed_posted(guild_id, alliance, week)
 
 
-def start_observed_loop(bot: discord.Client, sweep_guild_ids: list[int]) -> None:
+def start_observed_loop(bot: discord.Client) -> None:
     """
     Hourly: post the weekly report to the single channel of every guild the sweep doesn't cover (once per ISO week).
     """
 
     @tasks.loop(hours=1)
     async def observed_loop():
+        swept = await database.list_sweep_guilds()
         for guild_id in await database.list_single_observed_guilds():
-            if guild_id in sweep_guild_ids:
+            if guild_id in swept:
                 continue
             try:
                 await post_weekly_reports(bot, guild_id)

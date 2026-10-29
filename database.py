@@ -18,6 +18,7 @@ from typing import Iterable, Optional
 import aiosqlite
 
 from events.data import INITIAL_SERVERS
+from utils.name_match import normalize
 from utils.parser import ParsedArchive
 
 logger = logging.getLogger("wan-shi-tong-bot.database")
@@ -142,6 +143,14 @@ CREATE TABLE IF NOT EXISTS swept_alliances (
     tag TEXT,
     avatar TEXT,
     PRIMARY KEY (guild_id, name)
+);
+
+-- Alliances a guild chose to follow with /setup (names on the guild's game server). The sweep fetches the union of these
+-- per server, so an alliance followed by several guilds is read once; each guild only stores its own.
+CREATE TABLE IF NOT EXISTS guild_tracked_alliances (
+    guild_id TEXT NOT NULL,
+    alliance TEXT NOT NULL,
+    PRIMARY KEY (guild_id, alliance)
 );
 
 -- What the last daily sweep of a guild stored: the source's snapshot time (not the time we stored it, which /sync can
@@ -358,7 +367,7 @@ CREATE INDEX IF NOT EXISTS idx_players_name ON players(guild_id, player_name);
 """
 
 
-# Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /uploadinvasion, /uploadplayerstats and /uploadlog.
+# Commands whose use an admin can restrict to roles (/rolesettings); "upload" covers /inputinvasion, /uploadplayerstats and /uploadlog.
 # Roles live in command_roles; guild_settings.stats_role_id / playerstats_role_id are the old single-role columns, only
 # read once to fill command_roles.
 COMMAND_ROLE_KEYS = ("stats", "playerstats", "upload", "mgmteams")
@@ -382,7 +391,14 @@ async def init_db() -> None:
         await db.execute("PRAGMA foreign_keys = ON;")
         async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'command_roles'") as cur:
             had_command_roles = await cur.fetchone() is not None
+        async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'guild_tracked_alliances'") as cur:
+            had_tracked = await cur.fetchone() is not None
         await db.executescript(SCHEMA)
+        # Migration: guilds swept before /setup existed keep following the alliances they already have data for.
+        if not had_tracked:
+            await db.execute(
+                "INSERT OR IGNORE INTO guild_tracked_alliances (guild_id, alliance) SELECT guild_id, name FROM swept_alliances"
+            )
 
         # Migration: MGM teams became per alliance (a table made before that has no alliance column).
         async with db.execute("PRAGMA table_info(mgm_teams)") as cur:
@@ -457,6 +473,12 @@ async def init_db() -> None:
         if "duration_min" in gather_columns:
             await db.execute("ALTER TABLE gather_timers RENAME COLUMN duration_min TO duration_sec")
             await db.execute("UPDATE gather_timers SET duration_sec = duration_sec * 60")
+
+        # Migration: the Goat Gorilla has no difficulty or level of its own; it is always Special, level 1.
+        await db.execute(
+            "UPDATE invasions SET difficulty = 'Special', level = 1 "
+            "WHERE boss = 'Goat Gorilla' AND (difficulty IS NOT 'Special' OR level IS NOT 1)"
+        )
 
         # Migration: servers added with /addserver used to live in custom_servers; they now share the servers table.
         async with db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'custom_servers'") as cur:
@@ -821,6 +843,15 @@ async def store_sweep(
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [(guild_id_str, *row, now) for row in _roster_diff(previous, players, alliances)],
             )
+            # A player id keeps its number through a rename, so the old name becomes an alias: a screenshot taken before
+            # the rename still resolves to the player. A name an admin already mapped by hand is left alone.
+            await db.executemany(
+                "INSERT OR IGNORE INTO player_aliases (guild_id, alias_key, player_id, created_by, updated_at) "
+                "VALUES (?, ?, ?, 'sweep', ?)",
+                [(guild_id_str, normalize(previous[p["player_id"]][0]), p["player_id"], now) for p in players
+                 if p["player_id"] in previous and p["name"] and previous[p["player_id"]][0]
+                 and previous[p["player_id"]][0] != p["name"]],
+            )
         await db.execute(
             "DELETE FROM roster_changes WHERE detected_at < ?", (now - ROSTER_KEEP_DAYS * 86400,)
         )
@@ -959,12 +990,28 @@ async def get_resource_leaderboard(guild_id: int, week_id: str, limit: Optional[
             return [dict(r) for r in await cur.fetchall()]
 
 
+def _alltime_alliance_clause(guild_id: int, alliance: Optional[str]) -> tuple[str, str, list, list]:
+    """
+    (WHERE clause on `p`, SELECT expression for the player's status, clause params, status params) for an all-time board.
+    All time keeps a player who moved to another alliance on their old alliance's board, flagged as having left, using the
+    'left' rows the sweep recorded in roster_changes; a plain alliance filter would only know the current alliance.
+    """
+    if alliance is None or alliance == ALL_SWEPT:
+        clause, extra = _alliance_clause(alliance)
+        return clause, "p.active", extra, []
+    clause = (
+        " AND (p.alliance = ? OR r.player_id IN (SELECT player_id FROM roster_changes "
+        "WHERE guild_id = ? AND alliance = ? AND kind = 'left'))"
+    )
+    return clause, "CASE WHEN p.alliance = ? THEN p.active ELSE 'Historical' END", [alliance, str(guild_id), alliance], [alliance]
+
+
 async def get_power_alltime(guild_id: int, limit: Optional[int] = None, alliance: Optional[str] = None) -> list[dict]:
     """
     "All time" for a snapshot metric (power) means each player's highest
     recorded value across every synced week.
     """
-    clause, extra = _alliance_clause(alliance)
+    clause, status, extra, status_params = _alltime_alliance_clause(guild_id, alliance)
     query = f"""
         WITH ranked AS (
             SELECT player_id, power, player_name_snapshot,
@@ -972,13 +1019,13 @@ async def get_power_alltime(guild_id: int, limit: Optional[int] = None, alliance
             FROM weekly_players
             WHERE guild_id = ? AND power IS NOT NULL
         )
-        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.power AS value, p.active AS active
+        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.power AS value, {status} AS active
         FROM ranked r
         LEFT JOIN players p ON p.guild_id = ? AND p.player_id = r.player_id
         WHERE r.rn = 1{clause}
         ORDER BY r.power DESC
     """
-    params: list = [str(guild_id), str(guild_id), *extra]
+    params: list = [str(guild_id), *status_params, str(guild_id), *extra]
     if limit is not None:
         query += " LIMIT ?"
         params.append(limit)
@@ -990,7 +1037,7 @@ async def get_power_alltime(guild_id: int, limit: Optional[int] = None, alliance
 
 async def get_resources_alltime(guild_id: int, limit: Optional[int] = None, alliance: Optional[str] = None) -> list[dict]:
     """Peak resources ever recorded per player, across all synced weeks. See get_power_alltime."""
-    clause, extra = _alliance_clause(alliance)
+    clause, status, extra, status_params = _alltime_alliance_clause(guild_id, alliance)
     query = f"""
         WITH ranked AS (
             SELECT player_id, resources, player_name_snapshot,
@@ -998,13 +1045,13 @@ async def get_resources_alltime(guild_id: int, limit: Optional[int] = None, alli
             FROM weekly_players
             WHERE guild_id = ? AND resources IS NOT NULL
         )
-        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.resources AS value, p.active AS active
+        SELECT COALESCE(p.player_name, r.player_name_snapshot) AS name, r.resources AS value, {status} AS active
         FROM ranked r
         LEFT JOIN players p ON p.guild_id = ? AND p.player_id = r.player_id
         WHERE r.rn = 1{clause}
         ORDER BY r.resources DESC
     """
-    params: list = [str(guild_id), str(guild_id), *extra]
+    params: list = [str(guild_id), *status_params, str(guild_id), *extra]
     if limit is not None:
         query += " LIMIT ?"
         params.append(limit)
@@ -1790,6 +1837,55 @@ async def set_server_number(guild_id: int, server_number: int) -> None:
         await db.commit()
 
 
+async def get_tracked_alliances(guild_id: int) -> list[str]:
+    """Alliances the guild follows (chosen in /setup, or seeded for a special guild), sorted by name."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT alliance FROM guild_tracked_alliances WHERE guild_id = ? ORDER BY alliance COLLATE NOCASE", (str(guild_id),)
+        ) as cur:
+            return [r[0] for r in await cur.fetchall()]
+
+
+async def set_tracked_alliances(guild_id: int, alliances: list[str], server_number: Optional[int] = None) -> None:
+    """
+    Replace the alliances the guild follows, and the guild's server too when `server_number` is given. The guild's stored
+    sweep run is dropped, so the next hourly check treats the guild as due and fetches the new selection.
+    """
+    guild_id_str = str(guild_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        if server_number is not None:
+            await db.execute(
+                """
+                INSERT INTO guild_settings (guild_id, server_number) VALUES (?, ?)
+                ON CONFLICT(guild_id) DO UPDATE SET server_number = excluded.server_number
+                """,
+                (guild_id_str, server_number),
+            )
+        await db.execute("DELETE FROM guild_tracked_alliances WHERE guild_id = ?", (guild_id_str,))
+        await db.executemany(
+            "INSERT OR IGNORE INTO guild_tracked_alliances (guild_id, alliance) VALUES (?, ?)",
+            [(guild_id_str, name) for name in alliances],
+        )
+        await db.execute("DELETE FROM sweep_runs WHERE guild_id = ?", (guild_id_str,))
+        await db.commit()
+
+
+async def list_sweep_guilds() -> dict[int, list[str]]:
+    """Every guild with a server and at least one followed alliance, as {guild_id: [alliance names]}."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            """
+            SELECT t.guild_id, t.alliance FROM guild_tracked_alliances t
+            JOIN guild_settings g ON g.guild_id = t.guild_id AND g.server_number IS NOT NULL
+            """
+        ) as cur:
+            rows = await cur.fetchall()
+    guilds: dict[int, list[str]] = {}
+    for guild_id, alliance in rows:
+        guilds.setdefault(int(guild_id), []).append(alliance)
+    return guilds
+
+
 async def get_server_number(guild_id: int) -> Optional[int]:
     """Retrieve the in-game server/state number for a guild, if set."""
     async with aiosqlite.connect(DB_PATH) as db:
@@ -2344,10 +2440,24 @@ async def list_guild_player_names(guild_id: int) -> list[dict]:
 
 
 async def get_aliases(guild_id: int) -> dict[str, int]:
-    """Names the admin resolved by hand before: normalized read name -> player id."""
+    """Names the admin resolved by hand before: normalized read name -> player id. Every name a player carried in the
+    stored weekly records and invasions counts too (a rename leaves the old name in the older rows), unless that name was
+    used by two players; a name picked by hand wins over those.
+    """
+    guild = str(guild_id)
     async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT alias_key, player_id FROM player_aliases WHERE guild_id = ?", (str(guild_id),)) as cur:
-            return {key: pid async for key, pid in cur}
+        async with db.execute(
+            "SELECT player_id, player_name_snapshot FROM weekly_players WHERE guild_id = ? AND player_name_snapshot IS NOT NULL "
+            "UNION SELECT player_id, player_name_snapshot FROM invasion_players WHERE guild_id = ? AND player_name_snapshot IS NOT NULL",
+            (guild, guild),
+        ) as cur:
+            seen: dict[str, set[int]] = {}
+            async for pid, name in cur:
+                seen.setdefault(normalize(name), set()).add(pid)
+        aliases = {key: next(iter(ids)) for key, ids in seen.items() if len(ids) == 1}
+        async with db.execute("SELECT alias_key, player_id FROM player_aliases WHERE guild_id = ?", (guild,)) as cur:
+            aliases.update({key: pid async for key, pid in cur})
+    return aliases
 
 
 async def save_aliases(guild_id: int, aliases: list[tuple[str, int]], user_id: int) -> None:
@@ -2455,7 +2565,7 @@ async def save_invasion(guild_id: int, meta: dict, players: list[dict], user_id:
             [(gid, meta["invasion_id"], p["player_id"], p["name"], p["score"]) for p in players],
         )
         participants, total, mvp_id, mvp_name, mvp_damage = await _recompute_invasion(db, gid, meta["invasion_id"])
-        await db.execute(
+        log = await db.execute(
             "INSERT INTO upload_log (guild_id, kind, user_id, user_name, created_at, summary, ref, snapshot) "
             "VALUES (?, 'invasion', ?, ?, ?, ?, ?, ?)",
             (
@@ -2468,7 +2578,7 @@ async def save_invasion(guild_id: int, meta: dict, players: list[dict], user_id:
         await db.commit()
     return {
         **meta, "participants": participants, "total_damage": total or 0,
-        "mvp_player_id": mvp_id, "mvp_name": mvp_name, "mvp_damage": mvp_damage,
+        "mvp_player_id": mvp_id, "mvp_name": mvp_name, "mvp_damage": mvp_damage, "log_id": log.lastrowid,
     }
 
 
@@ -2500,18 +2610,26 @@ async def get_stored_invasion(guild_id: int, invasion_id: str) -> Optional[dict]
     return dict(row) if row else None
 
 
-async def get_player_damage_history(guild_id: int, player_ids: list[int], exclude_invasion_id: str = "", per_player: int = 10) -> dict[int, list[int]]:
-    """Each player's damage in their latest `per_player` stored invasions (newest first), without exclude_invasion_id."""
+async def get_player_damage_history(guild_id: int, player_ids: list[int], exclude_invasion_id: str = "", per_player: int = 10,
+                                  boss: Optional[str] = None) -> dict[int, list[int]]:
+    """Each player's damage in their latest `per_player` stored invasions (newest first), without exclude_invasion_id.
+
+    With `boss` set, only invasions against that boss count when it is the Goat Gorilla, and only the other bosses when
+    it is not, since the Goat Gorilla is far harder and its damage is not comparable.
+    """
     if not player_ids:
         return {}
     history: dict[int, list[int]] = {}
+    boss_filter = ""
+    if boss is not None:
+        boss_filter = f" AND i.boss {'=' if boss == 'Goat Gorilla' else '!='} 'Goat Gorilla'"
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             f"""
             SELECT ip.player_id, ip.damage FROM invasion_players ip
             JOIN invasions i ON i.guild_id = ip.guild_id AND i.invasion_id = ip.invasion_id
             WHERE ip.guild_id = ? AND ip.invasion_id != ? AND ip.damage IS NOT NULL
-              AND ip.player_id IN ({','.join('?' * len(player_ids))})
+              AND ip.player_id IN ({','.join('?' * len(player_ids))}){boss_filter}
             ORDER BY i.date_utc DESC
             """,
             (str(guild_id), exclude_invasion_id, *player_ids),

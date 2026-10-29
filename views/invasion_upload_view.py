@@ -1,5 +1,5 @@
 """
-/uploadinvasion: form shown after the screenshots were read. The admin picks boss, difficulty and level, enters the date
+/inputinvasion: the form shown once the players were read from screenshots (special guilds) or typed. The admin picks boss, difficulty and level, enters the date
 and time, resolves names the matcher wasn't sure about, checks the rows and confirms; the result is stored as an
 invasion (invasions + invasion_players), the same tables /sync fills. The MVP is the player with the highest damage.
 Names picked by hand are remembered as aliases so the same misread resolves by itself next time.
@@ -13,7 +13,7 @@ import statistics
 import discord
 
 import database
-from utils import invasion_reader
+from utils import invasion_reader, name_history
 from utils.name_match import normalize
 
 logger = logging.getLogger("wan-shi-tong-bot.invasion_upload_view")
@@ -26,12 +26,13 @@ BOSSES = ("Dragon Eel", "Hei Bai", "Wan Shi Tong", "General Old Iron", "Goat Gor
 BOSS_NOTES = {"Goat Gorilla": "SvS only"}  # shown beside the boss in the dropdown; the stored name stays plain
 DIFFICULTIES = ("Normal", "Hard", "Very Hard", "Expert")
 LEVELS = tuple(range(1, 11))
+SPECIAL_BOSS = "Goat Gorilla"  # always fought on "Special" difficulty at level 1
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 UPLOAD_LIMIT = 10  # Discord's file upload field takes at most 10 files per submit
 MAX_PAGES = 30  # screenshots per import, to protect the free OCR quotas
 NEAR_HOURS = 6  # another stored invasion this close to the chosen time is flagged
-OUTLIER_MIN_HISTORY = 3  # earlier invasions a player needs before their damage is compared with their usual
+OUTLIER_MIN_HISTORY = 3  # earlier invasions (of the same kind: Goat Gorilla or not) a player needs before their damage is compared with their usual
 OUTLIER_LOW, OUTLIER_HIGH = 0.25, 4.0  # damage under 25% or over 400% of the player's median is flagged
 OUTLIER_LIMIT = 10  # listed outliers before "and N more"
 
@@ -107,6 +108,9 @@ class SearchModal(discord.ui.Modal, title="Search players"):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         found = await database.search_players(self.step.form.guild_id, self.query.value, SELECT_LIMIT)
         used = self.step.form.used_ids()
+        renamed = await name_history.guild_player_by_history(self.step.form.guild_id, self.query.value.strip())
+        if renamed and renamed["player_id"] not in {p["player_id"] for p in found}:
+            found.insert(0, renamed)
         found = [p for p in found if p["player_id"] not in used]
         if not found:
             await interaction.response.send_message("❌ No unused player matches that. Try fewer letters.", ephemeral=True)
@@ -245,6 +249,8 @@ class ResolveNamesView(discord.ui.View):
 
 
 class InvasionUploadView(discord.ui.View):
+    command_name = "/inputinvasion"  # shown when someone else presses the buttons
+
     def __init__(self, owner_id: int, guild_id: int):
         super().__init__(timeout=VIEW_TIMEOUT_SECONDS)
         self.owner_id = owner_id
@@ -301,11 +307,11 @@ class InvasionUploadView(discord.ui.View):
                 level = f" L{near['level']}" if near.get("level") else ""
                 checks.append(f"Another invasion is stored close to this time: {near['boss']}{level} at {near['date_utc'].replace('T', ' ')} UTC.")
             ids = [r["player_id"] for r in self.saved_rows]
-            history = await database.get_player_damage_history(self.guild_id, ids, inv_id)
+            history = await database.get_player_damage_history(self.guild_id, ids, inv_id, boss=self.boss)
             odd = []
             for row in self.saved_rows:
                 past = history.get(row["player_id"], [])
-                if len(past) < OUTLIER_MIN_HISTORY:
+                if self.boss is None or len(past) < (2 if self.boss == SPECIAL_BOSS else OUTLIER_MIN_HISTORY):
                     continue
                 usual = statistics.median(past)
                 if usual > 0 and not OUTLIER_LOW * usual <= row["score"] <= OUTLIER_HIGH * usual:
@@ -316,8 +322,13 @@ class InvasionUploadView(discord.ui.View):
         self.checks = checks
 
     @property
+    def has_source(self) -> bool:
+        """True once the rows have been read from screenshots (the manual form overrides this)."""
+        return bool(self.pages)
+
+    @property
     def ready(self) -> bool:
-        return bool(self.pages and self.date and self.time and self.boss and self.difficulty and self.level and self.saved_rows and not self.busy)
+        return bool(self.has_source and self.date and self.time and self.boss and self.difficulty and self.level and self.saved_rows and not self.busy)
 
     async def add_attachments(self, attachments: list[discord.Attachment]) -> str | None:
         """Read the screenshots and merge them into the list. Returns an error message (safe to show), or None on
@@ -352,6 +363,23 @@ class InvasionUploadView(discord.ui.View):
         ]
         return None
 
+    def source_button(self) -> discord.ui.Button:
+        """The button that supplies the rows: here it opens the screenshot pop-up."""
+        add = discord.ui.Button(
+            label="Add screenshots" if self.pages else "Add screenshots (start here)", emoji="📷", row=3,
+            style=discord.ButtonStyle.secondary if self.pages else discord.ButtonStyle.primary,
+        )
+
+        async def open_upload(interaction: discord.Interaction) -> None:
+            await interaction.response.send_modal(AddScreenshotsModal(self))
+
+        add.callback = open_upload
+        return add
+
+    def source_buttons(self) -> list[discord.ui.Button]:
+        """The buttons that supply the rows (one here; the typed form adds the screenshot button next to its own)."""
+        return [self.source_button()]
+
     def _select(self, placeholder: str, values, current, on_pick, row: int) -> discord.ui.Select:
         select = discord.ui.Select(
             placeholder=placeholder, row=row,
@@ -371,24 +399,24 @@ class InvasionUploadView(discord.ui.View):
         select.callback = callback
         return select
 
+    def _pick_boss(self, boss: str) -> None:
+        self.boss = boss
+        if boss == SPECIAL_BOSS:
+            self.difficulty, self.level = "Special", 1
+        elif self.difficulty == "Special":
+            self.difficulty, self.level = None, None
+
     def rebuild(self) -> "InvasionUploadView":
         self.clear_items()
-        self.add_item(self._select("Boss", BOSSES, self.boss, lambda v: setattr(self, "boss", v), 0))
-        self.add_item(self._select("Difficulty", DIFFICULTIES, self.difficulty, lambda v: setattr(self, "difficulty", v), 1))
-        self.add_item(self._select("Level (1-10)", LEVELS, self.level, lambda v: setattr(self, "level", int(v)), 2))
+        self.add_item(self._select("Boss", BOSSES, self.boss, self._pick_boss, 0))
+        special = self.boss == SPECIAL_BOSS
+        self.add_item(self._select("Difficulty", ("Special",) if special else DIFFICULTIES, self.difficulty, lambda v: setattr(self, "difficulty", v), 1))
+        self.add_item(self._select("Level (1-10)", (1,) if special else LEVELS, self.level, lambda v: setattr(self, "level", int(v)), 2))
 
-        add = discord.ui.Button(
-            label="Add screenshots" if self.pages else "Add screenshots (start here)", row=3,
-            style=discord.ButtonStyle.secondary if self.pages else discord.ButtonStyle.primary,
-        )
+        for button in self.source_buttons():
+            self.add_item(button)
 
-        async def open_upload(interaction: discord.Interaction) -> None:
-            await interaction.response.send_modal(AddScreenshotsModal(self))
-
-        add.callback = open_upload
-        self.add_item(add)
-
-        when = discord.ui.Button(
+        when =discord.ui.Button(
             label="Change date & time" if self.date else "Set date & time", row=3,
             style=discord.ButtonStyle.primary if not self.date else discord.ButtonStyle.secondary,
         )
@@ -460,7 +488,7 @@ class InvasionUploadView(discord.ui.View):
         elif self.pages:
             description = "No ranking rows were found in the screenshots. Add clearer ones."
         else:
-            description = f"No screenshots yet. Press **Add screenshots** to upload the Invasion Rankings images (up to {UPLOAD_LIMIT} at a time, as often as you need)."
+            description = self.empty_hint()
         embed = discord.Embed(
             title="Invasion import",
             description=description,
@@ -474,13 +502,23 @@ class InvasionUploadView(discord.ui.View):
             embed.add_field(name="📷 Screenshots", value=self._screenshot_lines(), inline=False)
         if self.all_warnings:
             embed.add_field(name="⚠️ Check these", value=_clip(["• " + w for w in self.all_warnings]), inline=False)
-        footer = f"{len(self.pages)} screenshot(s) read • {len(saved)} of {len(self.rows)} players will be saved"
+        footer = f"{self.source_summary()} • {len(saved)} of {len(self.rows)} players will be saved"
         if self.busy:
             footer = "⏳ Reading the screenshots, this takes a few seconds per image…"
         if self.exists:
             footer += " • this invasion already exists; these players' damage is updated"
         embed.set_footer(text=footer)
         return embed
+
+    def empty_hint(self) -> str:
+        return f"No screenshots yet. Press **Add screenshots** to upload the Invasion Rankings images (up to {UPLOAD_LIMIT} at a time, as often as you need)."
+
+    def source_summary(self) -> str:
+        return f"{len(self.pages)} screenshot(s) read"
+
+    def result_view(self, summary: dict) -> discord.ui.View | None:
+        """A view to attach to the posted result, if any (the manual form adds an Undo button)."""
+        return None
 
     async def _confirm(self, interaction: discord.Interaction) -> None:
         meta = {
@@ -496,7 +534,8 @@ class InvasionUploadView(discord.ui.View):
         )
         self.stop()
         await interaction.response.edit_message(content=f"✅ Saved **{summary['boss']}** invasion of {meta['date_utc'].replace('T', ' ')} UTC.", embed=None, view=None)
-        await interaction.followup.send(embed=build_result_embed(summary, self.saved_rows), ephemeral=False)
+        extra = {"view": view} if (view := self.result_view(summary)) else {}
+        await interaction.followup.send(embed=build_result_embed(summary, self.saved_rows), ephemeral=False, **extra)
 
     async def _cancel(self, interaction: discord.Interaction) -> None:
         self.stop()
@@ -504,7 +543,7 @@ class InvasionUploadView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("❌ This isn't your import. Run `/uploadinvasion` yourself.", ephemeral=True)
+            await interaction.response.send_message(f"❌ This isn't your import. Run `{self.command_name}` yourself.", ephemeral=True)
             return False
         return True
 

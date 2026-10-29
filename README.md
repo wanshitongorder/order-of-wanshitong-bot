@@ -20,7 +20,7 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 * **Event Guide (`/eventinfo`):** Look up any event by name (with autocomplete) for its full tasks, rewards, and tips.
 * **Event Reminders (`/setupeventpanel`, `/eventreminders`):** Get one combined, role-pinged post in a channel of your choice whenever new events start (usually at the daily reset), for only the events your alliance cares about.
 * **Gatherer & Airship Timers (`/gathertimer`):** Set manual timers for your food, wood, stone and gold gatherers (manually entered) and for your two airship slots (by rarity). Or upload Troop Management screenshots on the panel to set the gatherer timers from them. Get a DM, or a ping in the channel, for each timer.
-* **Security & Permission Controls:** Administrator-gated commands (`/sync`, `/setupsyncpanel`, `/setupeventpanel`, `/eventreminders`, `/setserver`) use hidden responses to prevent unauthorized personel to view admin-only command history.
+* **Security & Permission Controls:** Administrator-gated commands (`/sync`, `/setupsyncpanel`, `/setupeventpanel`, `/eventreminders`, `/setup`) use hidden responses to prevent unauthorized personel to view admin-only command history.
 * **Multi-Server Isolation:** Scoped database architecture ensuring multiple alliance servers can use the same bot instance without cross-contaminating other alliances' data!
 
 ---
@@ -34,20 +34,23 @@ The **Order of Wan Shi Tong** is a custom Discord companion bot designed for *Av
 | `/benderquiz` | Take a six-question quiz to find out whether you're a Waterbender, Earthbender, Firebender or Airbender. | **Public** |
 | `/help [command]` | Show the available commands in a menu (admins also see the admin commands and first-time setup steps), or give a command name for detailed help on it. | **Public** |
 | `/stats` | View interactive leaderboards and alliance metrics. | **Public** (or roles chosen in `/rolesettings`) |
+| `/alliancestats <alliance>` | The `/stats` leaderboards for one of the alliances your server tracks with `/setup`. | **Public** (or roles chosen in `/rolesettings`) |
+| `/invasions [alliance]` | The stored invasions, newest first, with times and damage rankings. | **Public** (or roles chosen in `/rolesettings`) |
 | `/playerstats [player]` | View one player's power, resource, and invasion history. Leave `player` empty to use the player linked to you. | **Public** (or roles chosen in `/rolesettings`) |
 | `/invasionattendance [alliance] [count]` | See who joined each of the last invasions (up to 10) and who missed them; shows the players who missed every one, with a switch to show everyone. Pick an alliance on servers that track several. | **Public** (or roles chosen in `/rolesettings`) |
 | `/inactives [alliance]` | See players with no movement in power, resources and PVP points for 2+ weeks, and players recovering from a power drop. Pick an alliance on servers that track several. | **Public** (or roles chosen in `/rolesettings`) |
 | `/mgmteams <alliance>` | Build an alliance's MGM teams (name, purpose, colour, leader, members picked from its roster; on servers that track several alliances you name the alliance) and export them as a JSON file that the MGM planner on the website opens (Share & Export → Open teams file), or import a teams or plan file saved by the planner. | **Administrator** (or roles chosen in `/rolesettings`) |
-| `/events` | View the events running now and coming up in the next 7 days for your alliance's server. Requires `/setserver`. | **Public** |
+| `/events` | View the events running now and coming up in the next 7 days for your alliance's server. Requires `/setup`. | **Public** |
 | `/eventinfo <event>` | Look up full details (tasks, rewards, tips) for a specific event. | **Public** |
 | `/gathertimer [resource] [hours] [minutes] [seconds] [rarity]` | Set manual food, wood, stone and gold gatherer timers and timers for your two airship slots (3h-4.5h by slot rarity); get a DM or channel ping when each is done. Without options it opens a panel (with an Upload screenshots button that reads your Troop Management screens); with a resource it starts that timer directly (no time/rarity reuses the last one). | **Public** |
 | `/sync [file]` | Manually upload a `.owstcanonical` export file to store a new snapshot. | **Administrator** |
 | `/linkplayer <player> <member>` | Link an in-game player to a Discord member (a member can have several, e.g. alts). | **Administrator** |
 | `/unlinkplayer <player>` | Remove a player's Discord link. | **Administrator** |
 | `/playerlinks [show] [member]` | List current members and who they're linked to (all, linked only, or not linked yet), so you can see who still needs `/linkplayer`. | **Administrator** |
-| `/setserver <number>` | Set the in-game server/state number your alliance plays on. Needed for `/events` and event reminders, since it isn't in sync exports. | **Administrator** |
+| `/setup` | Pick your in-game server and the alliances of it the bot keeps up to date every day, then (optional) the channel and role for event reminders. Also sets the server `/events` uses. | **Administrator** |
 | `/setupsyncpanel [channel]` | Registers a channel as an automated sync listener with an embedded info panel. | **Administrator** |
-| `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setserver`. | **Administrator** |
+| `/inputinvasion` | Enter an invasion by typing each player's damage (`name, damage` per line), then pick the boss, difficulty, level and date. Has an Undo button. | **Administrator** (or roles chosen in `/rolesettings`) |
+| `/setupeventpanel <role> [channel]` | Registers a channel and ping role for automatic event reminders (one combined post whenever events start). Requires `/setup`. | **Administrator** |
 | `/eventreminders` | Choose which events are included in start reminders (all on by default). | **Administrator** |
 | `/reportpanel` | Choose the channel for the weekly report of inactive and recovering players, plus joins and leaves with copy-name buttons on servers that track several alliances (once a week, only when there is something to list). | **Administrator** |
 | `/rolesettings` | Restrict `/stats` and `/playerstats` to one or more roles each (default: everyone), choose who may use `/mgmteams` (default: administrators), and change the role event reminders ping. Administrators always keep access. | **Administrator** |

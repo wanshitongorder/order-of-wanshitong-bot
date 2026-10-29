@@ -51,7 +51,7 @@ def min_server() -> int:
 
 
 def max_server() -> int:
-    """Highest known server; /setserver accepts anything up to it."""
+    """Highest known server; /setup accepts anything up to it."""
     return max(SERVERS, default=0)
 
 
