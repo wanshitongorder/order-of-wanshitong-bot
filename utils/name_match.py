@@ -31,7 +31,10 @@ def build_index(players: list[dict], aliases: dict[str, int]) -> dict:
     keyed: dict[str, list[dict]] = {}
     for p in players:
         keyed.setdefault(normalize(p["player_name"]), []).append(p)
-    return {"players": players, "by_id": by_id, "keyed": keyed, "aliases": {k: v for k, v in aliases.items() if v in by_id}}
+    # An alias whose name now belongs to another player (a freed name taken by someone else) is stale.
+    live = {k: v for k, v in aliases.items()
+            if v in by_id and (k not in keyed or any(p["player_id"] == v for p in keyed[k]))}
+    return {"players": players, "by_id": by_id, "keyed": keyed, "aliases": live}
 
 
 def _is_active(player: dict) -> bool:
@@ -46,14 +49,16 @@ def _result(status: str, player: dict | None, alternatives: list[dict]) -> dict:
 def suggest(name: str, index: dict, limit: int = SUGGESTIONS) -> list[dict]:
     """Best candidates by similarity: [{player_id, player_name, active, ratio}], best first."""
     key = normalize(name)
-    scored = []
-    for p in index["players"]:
-        matcher = difflib.SequenceMatcher(None, key, normalize(p["player_name"]))
+    best: dict[int, dict] = {}
+    # A player is compared under its current name and every earlier one (the aliases), so a misread old name still finds it.
+    for other, p in [(normalize(p["player_name"]), p) for p in index["players"]] + [(k, index["by_id"][v]) for k, v in index["aliases"].items()]:
+        matcher = difflib.SequenceMatcher(None, key, other)
         if matcher.real_quick_ratio() < SUGGEST_CUTOFF or matcher.quick_ratio() < SUGGEST_CUTOFF:
             continue
-        ratio = matcher.ratio()
-        if ratio >= SUGGEST_CUTOFF:
-            scored.append({**p, "ratio": round(ratio, 3)})
+        ratio = round(matcher.ratio(), 3)
+        if ratio >= SUGGEST_CUTOFF and ratio > best.get(p["player_id"], {}).get("ratio", 0):
+            best[p["player_id"]] = {**p, "ratio": ratio}
+    scored = list(best.values())
     scored.sort(key=lambda c: (c["ratio"] + (ACTIVE_BONUS if _is_active(c) else 0), c["player_name"]), reverse=True)
     return scored[:limit]
 

@@ -18,6 +18,7 @@ from typing import Iterable, Optional
 import aiosqlite
 
 from events.data import INITIAL_SERVERS
+from utils.name_match import normalize
 from utils.parser import ParsedArchive
 
 logger = logging.getLogger("wan-shi-tong-bot.database")
@@ -841,6 +842,15 @@ async def store_sweep(
                 "INSERT INTO roster_changes (guild_id, player_id, player_name, alliance, kind, other_alliance, detected_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [(guild_id_str, *row, now) for row in _roster_diff(previous, players, alliances)],
+            )
+            # A player id keeps its number through a rename, so the old name becomes an alias: a screenshot taken before
+            # the rename still resolves to the player. A name an admin already mapped by hand is left alone.
+            await db.executemany(
+                "INSERT OR IGNORE INTO player_aliases (guild_id, alias_key, player_id, created_by, updated_at) "
+                "VALUES (?, ?, ?, 'sweep', ?)",
+                [(guild_id_str, normalize(previous[p["player_id"]][0]), p["player_id"], now) for p in players
+                 if p["player_id"] in previous and p["name"] and previous[p["player_id"]][0]
+                 and previous[p["player_id"]][0] != p["name"]],
             )
         await db.execute(
             "DELETE FROM roster_changes WHERE detected_at < ?", (now - ROSTER_KEEP_DAYS * 86400,)
@@ -2430,10 +2440,24 @@ async def list_guild_player_names(guild_id: int) -> list[dict]:
 
 
 async def get_aliases(guild_id: int) -> dict[str, int]:
-    """Names the admin resolved by hand before: normalized read name -> player id."""
+    """Names the admin resolved by hand before: normalized read name -> player id. Every name a player carried in the
+    stored weekly records and invasions counts too (a rename leaves the old name in the older rows), unless that name was
+    used by two players; a name picked by hand wins over those.
+    """
+    guild = str(guild_id)
     async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT alias_key, player_id FROM player_aliases WHERE guild_id = ?", (str(guild_id),)) as cur:
-            return {key: pid async for key, pid in cur}
+        async with db.execute(
+            "SELECT player_id, player_name_snapshot FROM weekly_players WHERE guild_id = ? AND player_name_snapshot IS NOT NULL "
+            "UNION SELECT player_id, player_name_snapshot FROM invasion_players WHERE guild_id = ? AND player_name_snapshot IS NOT NULL",
+            (guild, guild),
+        ) as cur:
+            seen: dict[str, set[int]] = {}
+            async for pid, name in cur:
+                seen.setdefault(normalize(name), set()).add(pid)
+        aliases = {key: next(iter(ids)) for key, ids in seen.items() if len(ids) == 1}
+        async with db.execute("SELECT alias_key, player_id FROM player_aliases WHERE guild_id = ?", (guild,)) as cur:
+            aliases.update({key: pid async for key, pid in cur})
+    return aliases
 
 
 async def save_aliases(guild_id: int, aliases: list[tuple[str, int]], user_id: int) -> None:

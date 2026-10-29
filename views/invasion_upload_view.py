@@ -13,7 +13,7 @@ import statistics
 import discord
 
 import database
-from utils import invasion_reader
+from utils import invasion_reader, name_history
 from utils.name_match import normalize
 
 logger = logging.getLogger("wan-shi-tong-bot.invasion_upload_view")
@@ -108,6 +108,9 @@ class SearchModal(discord.ui.Modal, title="Search players"):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         found = await database.search_players(self.step.form.guild_id, self.query.value, SELECT_LIMIT)
         used = self.step.form.used_ids()
+        renamed = await name_history.guild_player_by_history(self.step.form.guild_id, self.query.value.strip())
+        if renamed and renamed["player_id"] not in {p["player_id"] for p in found}:
+            found.insert(0, renamed)
         found = [p for p in found if p["player_id"] not in used]
         if not found:
             await interaction.response.send_message("❌ No unused player matches that. Try fewer letters.", ephemeral=True)
@@ -363,7 +366,7 @@ class InvasionUploadView(discord.ui.View):
     def source_button(self) -> discord.ui.Button:
         """The button that supplies the rows: here it opens the screenshot pop-up."""
         add = discord.ui.Button(
-            label="Add screenshots" if self.pages else "Add screenshots (start here)", row=3,
+            label="Add screenshots" if self.pages else "Add screenshots (start here)", emoji="📷", row=3,
             style=discord.ButtonStyle.secondary if self.pages else discord.ButtonStyle.primary,
         )
 

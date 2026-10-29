@@ -10,7 +10,7 @@ import logging
 import os
 
 import database
-from utils import gemini_ocr, groq_ocr, huggingface_ocr, name_match, ocrspace_ocr
+from utils import gemini_ocr, groq_ocr, huggingface_ocr, name_history, name_match, ocrspace_ocr
 
 logger = logging.getLogger("wan-shi-tong-bot.invasion_reader")
 
@@ -140,7 +140,9 @@ async def match_names(guild_id: int, rows: list[dict]) -> None:
     stored one.
     """
     index = name_match.build_index(await database.list_guild_player_names(guild_id), await database.get_aliases(guild_id))
-    for row, res in zip(rows, name_match.match_rows([r["name"] for r in rows], index)):
+    names = [r["name"] for r in rows]
+    results = await name_history.resolve_renames(guild_id, names, name_match.match_rows(names, index), index)
+    for row, res in zip(rows, results):
         row["read_name"] = row["name"]
         row["status"] = res["status"]
         row["player_id"] = res["player_id"]
