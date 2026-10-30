@@ -1974,6 +1974,41 @@ EVENT_CONTENT: dict[str, dict] = {
         }],
         'rewards': []
     },
+    'guardians-trial': {
+        'id': 'guardians-trial',
+        'name': "Guardian's Trial / GT",
+        'description': 'Prove yourself worthy to be assigned as the Guardian of Harmony. Capture and hold the Temple of Corruption until the event ends.',
+        'duration': 1,
+        'repeat': 28,
+        'start_date': '2026-10-30',
+        'seed_start_date': None,
+        'image': 'temple.png',
+        'disclaimer': None,
+        'tips': [],
+        'informations': [
+            "Guardian's Trial replaces the Temple War.",
+            'Control of the Temple of Corruption may change hands several times; only the Alliance holding it when the event ends is credited with the win.'
+        ],
+        'details_lines': [
+            '**[Overview]**',
+            'Capture and hold the [Temple of Corruption] with your Alliance members until the end of the event.',
+            '',
+            '**[Schedule]**',
+            "The Guardian's Trial starts every 28 days and lasts for 1 day. The first one started on October 30, 2026.",
+            '',
+            '**[Participation]**',
+            "1. While the Guardian's Trial is not in progress, the [Temple of Corruption] is protected by a Shield.",
+            "2. When the Guardian's Trial starts, the Shield disappears and the [Temple of Corruption] can be captured.",
+            '',
+            '**[Victory Conditions]**',
+            "The Alliance holding the [Temple of Corruption] when the event ends wins the Guardian's Trial. Only the Alliance holding it at the end is credited with the win.",
+            '',
+            '**[Rewards]**',
+            'Rewards are sent via in-game mail to all members of the winning Alliance (Winning Alliance Reward: **1x** Guardian Alliance Skin (14 days), **200x** Gem, **20x** Anima Crystal, **10x** Companion Material Custom Chest, **10x** Lv.5 Custom Resource Chest).'
+        ],
+        'tasks': [],
+        'rewards': []
+    },
     'temple-war': {
         'id': 'temple-war',
         'name': 'Temple War / TW',
@@ -2088,7 +2123,7 @@ EVENT_CONTENT: dict[str, dict] = {
             'Worlds with a World Age of 78 days or more at the start of a round take part automatically.',
             'Entering the Land of the Abyss requires Town Hall Lv.20 (and Chapter Quest 4). Anyone can join the Glowworm Prelude regardless of level.',
             'Alliances in the same Glowworm\'s Ruse World are labeled "Allies" but can still attack each other. War Points only come from battles against other Worlds.',
-            'The Temple War is being revamped and renamed Guardian\'s Trial; details will follow in a separate announcement.'
+            "The Temple War was replaced by Guardian's Trial."
         ],
         'details_lines': [
             '**[Schedule]** (round of Oct 3)',
@@ -2120,7 +2155,7 @@ EVENT_CONTENT: dict[str, dict] = {
         'start_date': None,
         'seed_start_date': None,
         'image': "murong.png",
-        'disclaimer': 'Beta event. Schedule and rewards may change between servers.',
+        'disclaimer': None,
         'tips': [],
         'informations': [
             'Available on early-game servers; replaced by Murong\'s Grand Melee once a server finishes Chronicle of Harmony.',

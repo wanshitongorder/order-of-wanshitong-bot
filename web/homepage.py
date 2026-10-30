@@ -227,7 +227,7 @@ SHOWCASE_ROWS: list[tuple[str, str, str, str, str, list[tuple[str, str, bool]], 
         "📅 SmokingCabbages &mdash; Events &mdash; Server 1081",
         [
             ("🟢 Active Now", "Murong's Grand Melee &mdash; ends in 23 hours", False),
-            ("🔜 Upcoming (next 7 days)", "Temple War (TW) &mdash; starts in 3 days", False),
+            ("🔜 Upcoming (next 7 days)", "Guardian&#39;s Trial (GT) &mdash; starts in 3 days", False),
         ],
         "Schedule data is community-sourced and may not be 100% accurate.",
     ),
@@ -379,7 +379,7 @@ _REMINDER_MESSAGE = """
                     <div class="discord-mock__card-title">Event Reminders</div>
                     <div class="discord-mock__card-section">
                       <div class="discord-mock__field-name">📅 New Events Started</div>
-                      <div class="discord-mock__field-value">Temple War / TW &mdash; ends in 21 hours</div>
+                      <div class="discord-mock__field-value">Guardian&#39;s Trial / GT &mdash; ends in 21 hours</div>
                     </div>
                     <div class="discord-mock__card-section">
                       <div class="discord-mock__field-name">⏳ Ending Soon</div>

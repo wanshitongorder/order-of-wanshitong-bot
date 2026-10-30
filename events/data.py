@@ -165,6 +165,7 @@ EVENTS: list[EventDef] = [
     {"id": "vault-of-murong", "name": "Vault of Murong / Vault", "description": "Capture the Vault of Murong and claim amazing rewards with your alliance!", "type": "VOM", "duration": 1, "repeat": "Unregularly", "start_date": None, "keywords": ["murong", "vom", "pvp"]},
     {"id": "murongs-grand-melee", "name": "Murong's Grand Melee / MGM", "description": "Lead your alliance's strongest into cross-server combat for the Grand Melee!", "type": "MGM", "duration": 1, "repeat": 14, "start_date": "2026-04-11", "keywords": ["murong", "mgm", "pvp"]},
     {"id": "temple-war", "name": "Temple War / TW", "description": "The fate of this land is stirring once more. Capture the Temple of Corruption and claim its rewards.", "type": "TEMPLE_WAR", "duration": 1, "repeat": 14, "start_date": "2026-03-31", "keywords": ["tw", "guardian", "trial", "pvp"]},
+    {"id": "guardians-trial", "name": "Guardian's Trial / GT", "description": "Prove yourself worthy as the Guardian of Harmony. Capture and hold the Temple of Corruption.", "type": "MINOR", "duration": 1, "repeat": 28, "start_date": "2026-10-30", "keywords": ["gt", "temple", "tw", "guardian", "trial", "pvp"]},
 
     {"id": "glowworms-ruse", "name": "Glowworm's Ruse / SvS", "description": "Worlds clash in the Land of the Abyss to stop Father Glowworm's resurrection!", "type": "GLOWWORMS_RUSE", "duration": 28, "repeat": 56, "start_date": "2026-10-03", "keywords": ["svs", "glowworm", "abyss", "darkstone", "ruse"]},
 
